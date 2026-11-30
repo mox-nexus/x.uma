@@ -170,6 +170,12 @@ What each ⚠️ needs to become ✅:
 Decisions of record live in [`DECISIONS.md`](DECISIONS.md). Read it before
 revisiting anything below.
 
+**The 0.1.0 surface is decided and not yet built** (D-070 to D-073, 2026-11-29):
+one `Matcher.from_config(domain, config).match(context)`, a Claude domain that
+reads the payload by path or CEL, six crates. Everything below this line that
+describes classes, crates or the Claude domain describes the tree as it is, which
+those decisions replace.
+
 **Publish status — nothing is published yet.** Names are *chosen, not reserved*.
 There are **five** crates, not three: `rumi-core` (lib name = `rumi`),
 `rumi-proto`, `rumi-kv`, `rumi-http`, `rumi-cli`. This paragraph listed three

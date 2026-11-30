@@ -8,9 +8,210 @@ in `scratch/` and gets summarized here.
 
 ---
 
+## 2026-11-29 · The release surface
+
+The argument, the measurements and the alternatives weighed are in
+`scratch/RFC-0001-domain-surface.md`; these entries are its rulings. They are
+decided and not yet built: until the implementation lands, the tree and
+`CLAUDE.md` describe the surface these entries replace.
+
+**Vocabulary (D-067).** A **domain** is a name (`kv`, `http`, `claude`) for
+one context shape, the inputs that read it, the actions it accepts, and how a
+result is rendered for its host. A **context** is the one value a match reads.
+A **host** is the program that loads a config and calls `match`; a
+**provider** is code that registers its own inputs, matchers or actions. A
+`Domain` value is a convenience for hosts whose context is JSON; it excludes
+nothing, and a provider that never builds one is first-class. **Undecided**
+keeps D-069's meaning, a `required` input was absent, and gains one case in
+D-071.
+
+### D-070 · One client surface: `Matcher.from_config(domain, config).match(context)`
+
+**Decided.** Revises D-056 (the result object) and D-069 item 4 (the typed
+`evaluate` methods go).
+
+1. Bindings: one class, `Matcher`. `Matcher.from_config(domain, config)`
+   (`fromConfig` in JS); `matcher.match(context)` returns an
+   `ActionMatchResult`; `matcher.trace(context)` returns `Trace{result,
+   steps}`, each step `{rule, result, detail}` with `rule` and `result`
+   contract (D-063) and `detail` text for a person; `domains()` lists what the
+   build ships. `HttpMatcher`, `KvMatcher`, `HookMatcher`, `compile`,
+   `evaluate`, `decide`, `Decision`, `actions`, `action_metadata` and the
+   Python `HookMatch` and `StringMatch` classes are removed.
+2. `ActionMatchResult` is `{kind, action, fallback}`. `kind` is `"action"`,
+   `"no_match"` or `"undecided"`, and a caller treats an unknown `kind` as not
+   an action. `action` is `{index, name, type_url, config}` or nothing.
+   `fallback` is true when the action came from `on_no_match`. The xDS spec
+   ends a match in a final `OnMatch` or in no match; `undecided`, `fallback`
+   and `action.index` are rumi's additions, and the contract page says so.
+3. Contexts: `kv` is an object of string values; `http` is `{"headers":
+   {...}}` with the pseudo-headers `:method`, `:path` (query included),
+   `:authority` and `:scheme` beside the request headers; `claude` is the
+   hook payload as sent, an object with a string `hook_event_name`.
+4. Errors: `LoadError` (fix the config) and `ContextError` (fix what was
+   passed to `match`), each with a `reason` a program branches on
+   (`UNKNOWN_DOMAIN`, `DOCUMENT_INVALID`, `UNKNOWN_TYPE_URL`,
+   `INCOMPATIBLE_TYPES`, `INVALID_PATTERN`, `LIMIT_EXCEEDED`, `UNSUPPORTED`,
+   `CONTEXT_INVALID`; the set can grow) and a `metadata` map holding every
+   value the message mentions.
+5. CLI: `rumi match <domain> <config> [--trace]` reads one context from stdin;
+   `--trace` writes to stderr and changes neither stdout nor the exit code.
+   `rumi check <domain> <config>` loads, validates and prints the domain's
+   warnings. `rumi info [<domain>]` lists domains and their type URLs. Exit 0:
+   evaluated, stdout holds the answer (for `kv` and `http`, the result as one
+   JSON line). Exit 1: evaluated, but the result has no expression for this
+   context. Exit 2: could not evaluate. `run`, `--stdin`, `--context`,
+   `--deny-action` and every per-domain flag are removed.
+6. The loader refuses what it does not know, so readers upgrade before
+   writers, and the docs say so.
+
+**Why.** Today each domain is a class in each binding and a set of flags on
+the CLI, so a new domain is a release of everything; with the domain as an
+argument it is a crate that registers itself. `rumi run claude` is one name
+for two jobs, and its flag form does not work as a hook. The result's name is
+Envoy's for the matcher-level result (`MatchResult` there is the
+predicate-level one), which is what the maintainer asked for on 2026-11-19.
+Error wording that a caller must parse is wording that can never improve.
+
+**What it entails.** Fixtures first: one context document per domain, run
+through the CLI and both bindings by the same cases. The cost of a nested
+JSON context is measured on the D-066 gate before the typed paths are
+deleted.
+
+**Revisit if.** The JSON context fails the D-066 gate for a host that
+evaluates in a loop; then a packed context is added beside it, not instead.
+
+### D-071 · The Claude domain: the payload by path or by CEL, one typed decision, fail closed
+
+**Decided.** Revises D-057 for this domain, and D-064's deferral of CEL.
+
+1. `xuma.claude.v1.PayloadInput{repeated string path, string type, bool
+   required}` reads one value from the hook payload. `path` is keys and array
+   indices from the root, non-empty, at most 32 segments; `"*"` is reserved
+   and refused at load. `type` is `"string"` (the default), `"int"` or
+   `"bool"`. A missing key, `null`, an object, an array or a value of another
+   type is absent, and nothing is turned into text.
+2. `xuma.claude.v1.PayloadCelInput`, an empty message, hands the payload to
+   `xds.type.matcher.v3.CelMatcher` with each top-level key as a CEL variable.
+3. `xuma.claude.v1.PermissionDecision{decision, reason}`, with `decision` one
+   of `ALLOW`, `DENY`, `ASK`, `DEFER`, is the only action the domain loads.
+   `DECISION_UNSPECIFIED` is refused at load.
+4. A CEL expression that errors leaves the match undecided in this domain.
+   The xDS spec says it reads as no match, and `http` and `kv` follow the
+   spec.
+5. `rumi match claude` answers: a `PermissionDecision` on a `PreToolUse`
+   payload, the `hookSpecificOutput` JSON, exit 0; no match, nothing, exit 0;
+   undecided on `PreToolUse`, a `deny` whose reason names the input, exit 0;
+   an action or undecided on any other event, a message on stderr, exit 1;
+   malformed payload, config that did not load, usage error or panic, exit 2.
+6. `rumi check claude` warns about paths outside a list of documented fields
+   kept as data in the crate; `match` never opens that list.
+7. `EventTypeInput`, `ToolNameInput`, `ToolArgInput`, `SessionIdInput`,
+   `CwdInput`, `GitBranchInput`, `HookContext`, `HookEvent` and the
+   `HookMatch` compiler are removed.
+
+**Why.** The domain enumerates nine hook events and Claude Code has dozens;
+an unknown one blocks. D-057 refused a free field path so the legal fields
+would not become host convention, but here the fields are the host's, and
+Claude Code grows them without us. Exit 0 with no output means "no decision"
+to Claude Code, so the hook could block and never approve; a typed decision
+rendered as JSON can do both. A deny rule whose CEL errors on a typo'd field
+never fires under the spec's rule, which is a gate failing open; undecided,
+answered with deny, fails closed. The same reasoning answers a `required`
+field that is absent: the author marked it so that absence is not an answer,
+and "no decision" lets the call through in a permissive mode. The matcher
+still invents no policy: the engine reports undecided, and the deny is the
+hook adapter's, which is the host side of D-069.
+
+**What it entails.** Fixtures first, from real payloads. A rule set proven as
+a working Claude Code hook before the freeze. The `Stop` hook's behaviour on
+exit 2 is read from Claude Code's documentation before the table is final. A
+compact authoring form that compiles to this one comes after 0.1.0, shaped by
+the rules written here.
+
+**Revisit if.** Claude Code changes what exit codes or silence mean. Or a
+second gate-like domain needs CEL errors to fail closed; then it becomes a
+property a domain declares, not a Claude special case.
+
+### D-072 · The engine's result is three-valued through the provider traits; CEL is `rumi-cel`
+
+**Decided.** Revises D-069 item 3's framing and D-064's deferral of CEL.
+
+1. `Outcome<A>` becomes `ActionMatchResult<A> { Action(A), NoMatch,
+   Undecided }`. `Matcher::evaluate` returns it, and `into_action()` is the
+   explicit step that discards the distinction. Both result enums stay
+   closed. `MatcherError` and the trace types become `#[non_exhaustive]`.
+2. `InputMatcher::matches` returns the three-valued predicate result, as
+   Envoy's does, so a matcher can say it could not tell.
+3. `Undecided` is rumi's state, not Envoy's `InsufficientData`. Envoy's
+   single-field matcher returns that only when data has not arrived, or when
+   a predicate missed and more might arrive; a key missing from complete data
+   is a plain no-match there. D-069's heading and its item 3 call ours
+   Envoy's; the semantics D-069 decided stand, and the attribution is
+   withdrawn. `InsufficientData` stays unused so streaming input can take it
+   with Envoy's meaning.
+4. `rumi-cel` implements `CelMatcher` on the `cel` crate with only its
+   `regex` feature, and both bindings and the CLI link it. CEL has no
+   timestamp or duration functions at 0.1.0.
+5. HTTP keeps its six inputs and `xuma.core.v1.NamedAction` with `metadata`
+   carried; the Gateway API compiler stays a Rust API.
+
+**Why.** A provider trait cannot change after the freeze, and a CEL error has
+no honest answer in a `bool`. CEL is in the xDS spec and writes a hook
+condition in one line where the predicate form takes several; D-064 deferred
+it as a runtime with its own dependency, which it is: measured 2026-11-29,
+the wasm crust goes from 513 kB to 834 kB gzipped and the wheel from 1.21 MB
+to 1.94 MB, and CEL's default features would add another megabyte of
+timezone data to the wasm. A config that loads in Python and is refused in JS
+costs more than that size, so it is linked everywhere. Timestamps can be
+added; a function cannot be removed.
+
+**What it entails.** The three-valued `matches` is measured on the D-066
+gate. CEL's `matches` compiles its regex on every call (55 µs measured
+against 310 ns for `contains`): `rumi-cel` registers its own with a cache, or
+the docs send regex to `valueMatch`; decided when built. D-064's ranges and
+lists stay after 0.1.0.
+
+**Revisit if.** The `cel` crate, which is pre-1.0, breaks its evaluation
+semantics across a release; then `rumi-cel` pins it and the pin is a
+documented part of the config contract.
+
+### D-073 · Six crates: the Claude domain leaves core, kv folds in, loading is `rumi-config`
+
+**Decided.** `rumi-core` (engine, provider traits, the kv domain; library
+name `rumi_core`), `rumi-config` (today's `rumi-proto`: config loading and
+the `Domain` type), `rumi-http`, `rumi-claude` (new), `rumi-cel` (new),
+`rumi-cli`. `rumi-kv` folds into core. Each domain crate exports one `Domain`
+value; the CLI and both crusts hold a list of them and no other domain code.
+The 0.1.0 release note says the client surface (D-070) is stable and the
+provider traits may break in 0.2.
+
+**Why.** `rumi` is taken on crates.io, PyPI and npm, so a library imported as
+`rumi` and installed as `rumi-core` sends `cargo install rumi` to someone
+else's binary; `rumi_core` matches the package. A domain inside core can
+reach core's private items, so it never proves the provider surface is
+enough; in its own crate it does. The provider side has had one user, its
+author. matra will register its own inputs over a parsed document and host
+the engine in its own package, never building a `Domain`, and geist brings
+its own domain; until both build on public items alone, calling the traits
+stable would be a claim without evidence.
+
+**What it entails.** kv's config type lives in core with serde only; if it
+cannot, kv goes to `rumi-config` and the reason is recorded here.
+`scripts/check-publishable.mjs` and `release.yml` follow the new list and
+order. `CLAUDE.md`'s structure sections are rewritten with the code, not
+before it.
+
+**Revisit if.** matra or geist cannot build without a private item; that is
+a provider-surface bug to fix before 0.1.0, not after.
+
+---
+
 ## 2026-09-24 · Budgets and declared inputs, before publish
 
 ### D-069 · D-057 before publish: `MapInput` in core, `required` as Envoy's insufficient data, typed evaluate stays
+
+*Revised by D-070 (item 4) and D-072 (the attribution to Envoy in the heading and item 3).*
 
 **Decided.** Narrows D-057 to what publishing freezes, and says what its
 `required` flag does, which D-057 named and did not define.
@@ -258,6 +459,8 @@ the flag is the migration path away from their legacy behaviour.
 
 ### D-056 · The engine returns action indices; the crust holds the table; the user sees a result object
 
+*The result object is revised by D-070.*
+
 **Decided.** Across the FFI the engine returns `[ActionIndex]`, a slice, today
 of length zero or one, with a scalar convenience beside it. In Rust the result
 is `Option<ActionIndex>`; a sentinel exists only at the encoding, never in a
@@ -295,6 +498,8 @@ result needs the action's typed config per call, in which case the table
 crosses per call and the index is redundant.
 
 ### D-057 · Inputs are declared by the domain proto messages, resolved at load, and extracted natively from a flat context
+
+*Revised for the Claude domain by D-071; the flat context is replaced by D-070.*
 
 **Narrowed by D-069** (2026-09-24): what lands before publish, and what
 `required` does.
@@ -521,6 +726,8 @@ that traces by default. None does; the cost is paid only by the caller that
 asks.
 
 ### D-064 · Core completeness: ranges and lists first; CEL, IP and SNI deferred
+
+*The deferral of CEL is revised by D-071 and D-072.*
 
 **Decided.** The comparators added next are numeric ranges (xDS `Int64Range`,
 `DoubleRange`) and list-of-string (`ListStringMatcher`). Deferred, with
