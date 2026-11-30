@@ -204,6 +204,35 @@ the implementation under `~/oss/reference/envoy/source/common/matcher/` and
 `~/oss/reference/envoy/envoy/matcher/`. When a behaviour is unclear, read Envoy's code before
 deciding. When rumi departs from it, the departure is a decision with a D-entry.
 
+**Read the spec before designing on it.** The Unified Matcher API is defined by the xDS protos,
+not by Envoy's C++ and not by this repo's notes about either. Before proposing an input, an
+action, a result shape or an authoring form, reread `matcher.proto` and its neighbours in that
+directory (`string.proto`, `cel.proto`, `http_inputs.proto`, `ip.proto`, `range.proto`,
+`domain.proto`) and ask what the spec already offers for the job. A release design in November
+2026 was drafted from memory of Envoy: it wrote a dispatch on one field as an `and_matcher`
+where the spec has `matcher_tree`, invented a path input without weighing `CelMatcher`, and
+borrowed Envoy's `InsufficientData` for a case Envoy calls no match. The maintainer caught all
+three by asking whether the spec had been read.
+
+The spec says matching ends in one of two ways: a final `OnMatch`, or no match. Anything else a
+result carries (which rule, whether the fallback fired, a third state) is rumi's, and is named
+as rumi's.
+
+What rumi implements of the spec, so a gap is a known gap:
+
+| Spec piece | rumi |
+|---|---|
+| `Matcher`, `MatcherList`, `FieldMatcher`, `OnMatch`, `on_no_match` | implemented |
+| `Predicate`: single, `and_matcher`, `or_matcher`, `not_matcher` | implemented |
+| `MatcherTree` with `exact_match_map`, `prefix_match_map` | implemented |
+| `StringMatcher`: exact, prefix, suffix, contains, `safe_regex`, `ignore_case` | implemented |
+| `SinglePredicate.custom_match` | implemented through the registry |
+| `OnMatch.keep_matching` | refused at load, which the spec allows a context to do |
+| `MatcherTree.custom_match`, `StringMatcher.custom` | refused at load |
+| `CelMatcher`, `IPMatcher`, `ServerNameMatcher`, the range matchers | not implemented |
+
+Update this table in the change that moves a row.
+
 | Concept | xDS / Envoy | rumi |
 |---|---|---|
 | `OnMatch` | `oneof { matcher; action }`, never both | `enum OnMatch { Action(A), Matcher(Box<…>) }` |
@@ -212,7 +241,7 @@ deciding. When rumi departs from it, the departure is a decision with a D-entry.
 | List vs tree | `oneof matcher_type` | `MatcherKind::List` or `MatcherKind::Tree`, exclusive |
 | First match wins | yes; `keep_matching` records an action and continues | first match wins; `keep_matching: true` is refused at load because it is not implemented |
 | Prefix tree | on a nested miss under the longest prefix, retry the next shorter (Envoy 1.35) | every matching prefix is tried, longest first, and the trace records each attempt |
-| Missing data | three states: not available, more might arrive, all available | an absent value makes a predicate false; for a `required` input it leaves the match undecided. That is the "required value absent" case of Envoy's richer model; streaming ("more might arrive") is not implemented |
+| Missing data | three states: not available, more might arrive, all available | an absent value makes a predicate false, as in Envoy when all data is available. For a `required` input it leaves the match undecided: that is rumi's addition (D-069), not Envoy's. Envoy returns `InsufficientData` only when the data is not yet available, or when it did not match and more might arrive; rumi does not implement that streaming case |
 | Regex | RE2 | Rust's `regex` crate: linear time, close to RE2 but not identical |
 
 **What the table helps you catch.** A "fix" that makes rumi friendlier but different from
