@@ -104,6 +104,45 @@ cases:
     expect: fallback
 
 ---
+name: tree_prefix_keys_share_the_first_byte_of_a_character
+description: >
+  `é` and `è` are two bytes each and share the first. A prefix tree that splits
+  a key where two keys diverge splits inside the character, which must neither
+  fail the load nor confuse the lookup.
+implementations: [rust, python, typescript]
+proto_matcher:
+  matcherTree:
+    input:
+      name: word
+      typedConfig:
+        "@type": type.googleapis.com/xuma.core.v1.MapInput
+        key: word
+    prefixMatchMap:
+      map:
+        "é":
+          action:
+            name: acute
+            typedConfig:
+              "@type": type.googleapis.com/xuma.core.v1.NamedAction
+              name: acute
+        "è":
+          action:
+            name: grave
+            typedConfig:
+              "@type": type.googleapis.com/xuma.core.v1.NamedAction
+              name: grave
+cases:
+  - name: each_key_answers_for_its_own_prefix
+    context: { word: "école" }
+    expect: acute
+  - name: the_sibling_key_answers_for_its_own
+    context: { word: "ère" }
+    expect: grave
+  - name: a_third_character_with_the_same_first_byte_matches_neither
+    context: { word: "être" }
+    expect: null
+
+---
 name: a_tree_with_no_map_is_rejected
 description: >
   `MatcherTree.tree_type` is a oneof, so a tree carrying none of
