@@ -187,9 +187,7 @@ impl<V> Node<V> {
                 let remaining = &key[common_len..];
                 let mut new_leaf = Node::new(remaining.to_vec());
                 new_leaf.value = Some(value);
-                split_node
-                    .children
-                    .insert(remaining[0], new_leaf);
+                split_node.children.insert(remaining[0], new_leaf);
             }
 
             self.children.insert(first_byte, split_node);
@@ -357,7 +355,10 @@ mod tests {
         assert_eq!(tree.get("é"), Some(&1));
         assert_eq!(tree.find_longest_prefix("èx"), Some(&2));
         assert_eq!(tree.find_longest_prefix_entry("éab"), Some(("éa", &3)));
-        assert_eq!(tree.find_all_prefix_entries("éab"), vec![("éa", &3), ("é", &1)]);
+        assert_eq!(
+            tree.find_all_prefix_entries("éab"),
+            vec![("éa", &3), ("é", &1)]
+        );
         assert_eq!(tree.find_longest_prefix("ê"), None);
     }
 
