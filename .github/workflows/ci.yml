@@ -173,6 +173,9 @@ jobs:
         with:
           command: check bans
           manifest-path: rumi/Cargo.toml
+          # The action defaults to --all-features, which would pull tokio in
+          # through rumi-http's opt-in ext-proc feature. deny.toml sets the graph.
+          arguments: ""
 
       # The rule tests run first: a rule that stopped matching its own bad
       # example would otherwise pass the scan by finding nothing.
