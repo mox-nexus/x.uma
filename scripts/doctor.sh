@@ -2,8 +2,8 @@
 #
 # Check that every tool this repo needs is present, and report versions.
 #
-# A fresh clone needs cargo, just, uv, bun, buf, maturin, wasm-pack and
-# cargo-audit. Without a check, a tool missing from one PATH and present on
+# A fresh clone needs cargo, just, uv, bun, buf, maturin, wasm-pack,
+# cargo-audit, cargo-deny and ast-grep. Without a check, a tool missing from one PATH and present on
 # another passes locally and fails in CI.
 #
 # Exits non-zero if anything is missing, so it is usable as a gate.
@@ -41,6 +41,8 @@ check buf        buf        --version  "proto codegen (just gen)"
 check maturin    maturin    --version  "PyO3 crust wheel"
 check wasm-pack  wasm-pack  --version  "wasm crust package, docs site"
 check cargo-audit cargo-audit --version "dependency advisories (just audit)"
+check cargo-deny cargo-deny --version "banned crates (just structure)"
+check ast-grep  ast-grep   --version  "source invariants (just structure)"
 
 echo
 if [ "$missing" -gt 0 ]; then
@@ -55,6 +57,8 @@ if [ "$missing" -gt 0 ]; then
     echo "  maturin      uv tool install maturin"
     echo "  wasm-pack    cargo install wasm-pack"
     echo "  cargo-audit  cargo install cargo-audit"
+    echo "  cargo-deny   cargo install cargo-deny"
+    echo "  ast-grep     https://ast-grep.github.io/guide/quick-start.html"
     exit 1
 fi
 

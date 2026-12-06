@@ -1,0 +1,49 @@
+# PENDING (D-070, D-073): flip `severity: info` to `severity: error` once domains
+# register via Domain values and type URLs leave the CLI and crusts.
+#
+id: inv-crust-cli-domain-blind
+language: Rust
+severity: info
+message: "INV-CRUST-CLI-DOMAIN-BLIND (D-070, D-073, rust-mastery §4, design-mastery §2): crusts and CLI must not hardcode domain type-URL literals; register domains via Domain values."
+files:
+  - rumi/crusts/*/src/**/*.rs
+  - rumi/cli/src/**/*.rs
+ignores:
+  - rumi/proto/src/gen/**
+utils:
+  in-test:
+    any:
+      - inside:
+          stopBy: end
+          kind: mod_item
+          follows:
+            all:
+              - kind: attribute_item
+              - regex: (?s)^#\[cfg\(.*\btest\b.*\)\]$
+              - not:
+                  regex: \bnot\s*\(\s*test\s*\)
+            stopBy:
+              not:
+                any:
+                  - kind: attribute_item
+                  - kind: line_comment
+                  - kind: block_comment
+      - inside:
+          stopBy: end
+          kind: function_item
+          follows:
+            kind: attribute_item
+            regex: ^#\[test\]$
+            stopBy:
+              not:
+                any:
+                  - kind: attribute_item
+                  - kind: line_comment
+                  - kind: block_comment
+rule:
+  any:
+    - kind: string_literal
+    - kind: raw_string_literal
+  regex: (xuma\.[a-z0-9_]+\.v[0-9]+\.[A-Z]|type\.googleapis\.com/)
+  not:
+    matches: in-test

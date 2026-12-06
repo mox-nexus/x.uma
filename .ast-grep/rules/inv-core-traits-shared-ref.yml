@@ -1,0 +1,25 @@
+id: inv-core-traits-shared-ref
+language: Rust
+severity: error
+message: "INV-CORE-TRAITS-SHARED-REF (rust-mastery §2 'Core traits take &self', design-mastery §4): methods on DataInput, InputMatcher, and CustomMatchData must take `&self`, never `&mut self` or owned `self`."
+files:
+  - rumi/core/src/**/*.rs
+ignores:
+  - rumi/proto/src/gen/**
+rule:
+  kind: self_parameter
+  not:
+    regex: "^&\\s*('[a-zA-Z_][a-zA-Z0-9_]*\\s+)?self$"
+  inside:
+    kind: parameters
+    inside:
+      any:
+        - kind: function_signature_item
+        - kind: function_item
+      inside:
+        kind: declaration_list
+        inside:
+          kind: trait_item
+          has:
+            field: name
+            regex: ^(DataInput|InputMatcher|CustomMatchData)$

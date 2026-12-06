@@ -1,0 +1,21 @@
+id: inv-ir-no-deserialize
+language: Rust
+severity: error
+message: "INV-IR-NO-DESERIALIZE (protocol-mastery §3, CLAUDE.md, D-042): tree-shaped IR types in rumi/core/src/ir.rs are built from proto, never deserialized (only UnitConfig may implement Deserialize)."
+files:
+  - rumi/core/src/ir.rs
+ignores:
+  - rumi/proto/src/gen/**
+rule:
+  any:
+    - kind: attribute_item
+      regex: (?s)derive\([^)]*\bDeserialize\b
+    - kind: impl_item
+      all:
+        - has:
+            field: trait
+            regex: \bDeserialize\b
+        - has:
+            field: type
+            not:
+              regex: ^UnitConfig$

@@ -1,0 +1,23 @@
+# INV-BANNED-CRATES — bans only; advisories are checked by `just audit`.
+#
+# Checked against the default feature graph of every workspace crate:
+# `rumi-http`'s opt-in `ext-proc` feature (`default = []`) is the only place
+# `envoy-grpc-ext-proc` (and transitively `tokio`) is permitted. Enabling
+# `ext-proc` by default or from another crate immediately fails this check.
+
+[graph]
+all-features = false
+no-default-features = false
+
+[bans]
+multiple-versions = "allow"
+wildcards = "allow"
+deny = [
+    { crate = "fancy-regex", reason = "INV-BANNED-CRATES (CLAUDE.md ReDoS Protection): backtracking regex engine risks ReDoS; use linear-time `regex`." },
+    { crate = "inventory", reason = "INV-BANNED-CRATES (rust-mastery §4): link-time distributed registration does not survive wasm; register explicitly." },
+    { crate = "linkme", reason = "INV-BANNED-CRATES (rust-mastery §4): link-time distributed registration does not survive wasm; register explicitly." },
+    { crate = "typetag", reason = "INV-BANNED-CRATES (rust-mastery §4): link-time distributed registration does not survive wasm; register explicitly." },
+    { crate = "tokio", reason = "INV-BANNED-CRATES (rust-mastery §1): no async runtime outside rumi-http's opt-in `ext-proc` feature." },
+    { crate = "async-std", reason = "INV-BANNED-CRATES (rust-mastery §1): no async runtime in the workspace." },
+    { crate = "smol", reason = "INV-BANNED-CRATES (rust-mastery §1): no async runtime in the workspace." },
+]

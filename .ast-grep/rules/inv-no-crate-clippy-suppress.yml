@@ -1,0 +1,14 @@
+# PENDING (D-073): rumi-proto allows clippy crate-wide. Flip to `severity: error`
+# when it becomes rumi-config and the allow is scoped to the generated modules.
+id: inv-no-crate-clippy-suppress
+language: Rust
+severity: warning
+message: "INV-NO-CRATE-CLIPPY-SUPPRESS (CLAUDE.md, rust-mastery §6, maintainer §3.3): do not suppress clippy::all or clippy::pedantic crate-wide; scope generated-code allows to the generated module items only."
+files:
+  - rumi/**/src/lib.rs
+  - rumi/**/src/main.rs
+ignores:
+  - rumi/proto/src/gen/**
+rule:
+  kind: inner_attribute_item
+  regex: (?s)^#!\[.*allow\(.*clippy::(all|pedantic)\b
