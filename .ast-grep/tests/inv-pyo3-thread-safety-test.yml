@@ -1,0 +1,24 @@
+id: inv-pyo3-thread-safety
+valid:
+  - |
+    #[pyclass(frozen)]
+    pub struct HttpMatcher {}
+  - |
+    #[pyclass(frozen, name = "Decision")]
+    pub struct PyDecision {}
+  - |
+    #[pyclass(frozen, from_py_object)]
+    pub struct PyTraceStep {}
+invalid:
+  - |
+    #[pyclass(unsendable)]
+    pub struct Matcher {}
+  - |
+    #[pyclass(frozen, unsendable)]
+    pub struct Matcher {}
+  - |
+    #[pyclass]
+    pub struct Matcher {}
+  - |
+    #[pyclass(from_py_object)]
+    pub struct PyHookMatch {}

@@ -1,0 +1,44 @@
+id: inv-non-exhaustive
+valid:
+  - |
+    #[derive(Debug, Clone)]
+    #[non_exhaustive]
+    pub enum MatchingData {
+        String(String),
+    }
+  - |
+    #[non_exhaustive]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    /// Errors from matcher construction.
+    pub enum MatcherError {
+        InvalidConfig { source: String },
+    }
+  - |
+    // Closed result enum (D-072 item 1) — must not be flagged.
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Outcome<A> {
+        Action(A),
+        NoMatch,
+        Undecided,
+    }
+invalid:
+  - |
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum MatcherError {
+        DepthExceeded { depth: usize, max: usize },
+    }
+  - |
+    #[non_exhaustive]
+    pub enum MatchingData {
+        String(String),
+    }
+
+    pub enum PredicateTrace {
+        Single,
+    }
+  - |
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum TreeKind {
+        Exact,
+        Prefix,
+    }

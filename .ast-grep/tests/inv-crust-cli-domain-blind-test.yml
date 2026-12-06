@@ -1,0 +1,20 @@
+id: inv-crust-cli-domain-blind
+valid:
+  - |
+    fn build(domains: &[Domain]) -> usize {
+        domains.len()
+    }
+  - |
+    #[cfg(test)]
+    mod tests {
+        const URL: &str = "xuma.http.v1.HeaderInput";
+    }
+invalid:
+  - |
+    fn build_resolver() {
+        AnyResolverBuilder::new().register::<HeaderInput>("xuma.http.v1.HeaderInput");
+    }
+  - |
+    const DOC: &str = r#"
+      "@type": type.googleapis.com/xuma.core.v1.MapInput
+    "#;

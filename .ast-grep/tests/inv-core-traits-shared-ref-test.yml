@@ -1,0 +1,38 @@
+id: inv-core-traits-shared-ref
+valid:
+  - |
+    pub trait DataInput<Ctx>: Send + Sync + Debug {
+        fn get(&self, ctx: &Ctx) -> Option<MatchingData>;
+        fn data_type(&self) -> &'static str {
+            "string"
+        }
+    }
+  - |
+    pub trait InputMatcher: Send + Sync + Debug {
+        fn matches(&self, value: &MatchingData) -> bool;
+    }
+  - |
+    pub trait CustomMatchData: Send + Sync + Debug {
+        fn custom_type_name(&self) -> &'static str;
+        fn as_any(&self) -> &dyn Any;
+    }
+  - |
+    pub trait UnrelatedTrait {
+        fn reset(&mut self);
+    }
+invalid:
+  - |
+    pub trait InputMatcher: Send + Sync + Debug {
+        fn matches(&mut self, value: &MatchingData) -> bool;
+    }
+  - |
+    pub trait DataInput<Ctx>: Send + Sync + Debug {
+        fn get(&self, ctx: &Ctx) -> Option<MatchingData>;
+        fn identity(&mut self) -> Option<Cow<'_, str>> {
+            None
+        }
+    }
+  - |
+    pub trait CustomMatchData: Send + Sync + Debug {
+        fn into_inner(self) -> String;
+    }
