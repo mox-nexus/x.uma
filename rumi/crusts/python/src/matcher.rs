@@ -124,7 +124,9 @@ impl HookMatcher {
         git_branch: Option<&str>,
     ) -> PyResult<Option<Py<PyString>>> {
         let ctx = build_context(event, tool_name, arguments, cwd, session_id, git_branch)?;
-        Ok(self.actions.action(py, self.inner.evaluate(&ctx)))
+        Ok(self
+            .actions
+            .action(py, self.inner.evaluate(&ctx).into_action()))
     }
 
     /// The decision as an object: `matched`, `action`, `index`, `fallback`, `undecided`.
@@ -149,7 +151,7 @@ impl HookMatcher {
         git_branch: Option<&str>,
     ) -> PyResult<PyDecision> {
         let ctx = build_context(event, tool_name, arguments, cwd, session_id, git_branch)?;
-        Ok(self.actions.decide(py, self.inner.outcome(&ctx)))
+        Ok(self.actions.decide(py, self.inner.evaluate(&ctx)))
     }
 
     /// Every action this matcher can return, in index order.
@@ -311,8 +313,12 @@ impl Actions {
         self.fallback_start.is_some_and(|start| index >= start)
     }
 
-    pub(crate) fn decide(&self, py: Python<'_>, outcome: rumi::Outcome<ActionIndex>) -> PyDecision {
-        let undecided = matches!(outcome, rumi::Outcome::Undecided);
+    pub(crate) fn decide(
+        &self,
+        py: Python<'_>,
+        outcome: rumi::ActionMatchResult<ActionIndex>,
+    ) -> PyDecision {
+        let undecided = matches!(outcome, rumi::ActionMatchResult::Undecided);
         let index = outcome.into_action();
         PyDecision {
             matched: index.is_some(),
@@ -344,12 +350,13 @@ impl Actions {
         py: Python<'_>,
         trace: &rumi::EvalTrace<ActionIndex>,
     ) -> PyTraceResult {
+        let index = trace.result.clone().into_action();
         PyTraceResult {
-            result: self.action(py, trace.result),
-            index: trace.result.map(|i| i.0),
+            result: self.action(py, index),
+            index: index.map(|i| i.0),
             steps: trace_steps(&trace.steps),
             used_fallback: trace.used_fallback,
-            undecided: trace.undecided,
+            undecided: matches!(trace.result, rumi::ActionMatchResult::Undecided),
         }
     }
 }
@@ -465,6 +472,13 @@ pub fn trace_steps<A: std::fmt::Debug>(steps: &rumi::EvalSteps<A>) -> Vec<PyTrac
                 predicate: format!("{attempt:?}"),
             })
             .collect(),
+        // `EvalSteps` is `#[non_exhaustive]` (D-072): a kind added later
+        // reports itself whole until this function learns its shape.
+        other => vec![PyTraceStep {
+            index: 0,
+            matched: false,
+            predicate: format!("{other:?}"),
+        }],
     }
 }
 

@@ -169,10 +169,16 @@ mod proto_tests {
         let matcher = registry.load_matcher(config).unwrap();
 
         let msg = build_request(vec![(":path", "/api/users"), (":method", "GET")]);
-        assert_eq!(matcher.evaluate(&msg), Some("api_backend".to_string()));
+        assert_eq!(
+            matcher.evaluate(&msg).into_action(),
+            Some("api_backend".to_string())
+        );
 
         let msg = build_request(vec![(":path", "/health"), (":method", "GET")]);
-        assert_eq!(matcher.evaluate(&msg), Some("default".to_string()));
+        assert_eq!(
+            matcher.evaluate(&msg).into_action(),
+            Some("default".to_string())
+        );
     }
 
     #[test]
@@ -193,10 +199,13 @@ mod proto_tests {
         let matcher = registry.load_matcher(config).unwrap();
 
         let msg = build_request(vec![("content-type", "application/json")]);
-        assert_eq!(matcher.evaluate(&msg), Some("json_handler".to_string()));
+        assert_eq!(
+            matcher.evaluate(&msg).into_action(),
+            Some("json_handler".to_string())
+        );
 
         let msg = build_request(vec![("content-type", "text/html")]);
-        assert_eq!(matcher.evaluate(&msg), None);
+        assert_eq!(matcher.evaluate(&msg).into_action(), None);
     }
 
     #[test]
@@ -221,15 +230,18 @@ mod proto_tests {
         let matcher = registry.load_matcher(config).unwrap();
 
         let msg = build_request(vec![(":path", "/api/users"), (":method", "POST")]);
-        assert_eq!(matcher.evaluate(&msg), Some("api_write".to_string()));
+        assert_eq!(
+            matcher.evaluate(&msg).into_action(),
+            Some("api_write".to_string())
+        );
 
         // GET doesn't match POST
         let msg = build_request(vec![(":path", "/api/users"), (":method", "GET")]);
-        assert_eq!(matcher.evaluate(&msg), None);
+        assert_eq!(matcher.evaluate(&msg).into_action(), None);
 
         // Wrong path
         let msg = build_request(vec![(":path", "/health"), (":method", "POST")]);
-        assert_eq!(matcher.evaluate(&msg), None);
+        assert_eq!(matcher.evaluate(&msg).into_action(), None);
     }
 }
 

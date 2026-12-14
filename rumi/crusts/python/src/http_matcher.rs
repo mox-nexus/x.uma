@@ -83,7 +83,8 @@ impl HttpMatcher {
         headers: Option<HashMap<String, String>>,
     ) -> Option<Py<PyString>> {
         let req = build_request(method, path, headers);
-        self.actions.action(py, self.inner.evaluate(&req))
+        self.actions
+            .action(py, self.inner.evaluate(&req).into_action())
     }
 
     /// The decision as an object: `matched`, `action`, `index`, `fallback`, `undecided`.
@@ -96,7 +97,7 @@ impl HttpMatcher {
         headers: Option<HashMap<String, String>>,
     ) -> PyDecision {
         let req = build_request(method, path, headers);
-        self.actions.decide(py, self.inner.outcome(&req))
+        self.actions.decide(py, self.inner.evaluate(&req))
     }
 
     /// Every action this matcher can return, in index order.

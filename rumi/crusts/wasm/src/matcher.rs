@@ -103,13 +103,13 @@ impl HookMatcher {
     #[wasm_bindgen(unchecked_return_type = "string | undefined")]
     pub fn evaluate(&self, context: JsValue) -> Result<JsValue, JsValue> {
         let ctx = build_context_from_js(&context)?;
-        Ok(self.actions.action(self.inner.evaluate(&ctx)))
+        Ok(self.actions.action(self.inner.evaluate(&ctx).into_action()))
     }
 
     /// The decision as an object: `{ matched, action, index, fallback, undecided }`.
     pub fn decide(&self, context: JsValue) -> Result<JsValue, JsValue> {
         let ctx = build_context_from_js(&context)?;
-        Ok(self.actions.decide(self.inner.outcome(&ctx)))
+        Ok(self.actions.decide(self.inner.evaluate(&ctx)))
     }
 
     /// Every action this matcher can return, in index order.
@@ -188,8 +188,8 @@ impl Actions {
         self.fallback_start.is_some_and(|start| index >= start)
     }
 
-    pub(crate) fn decide(&self, outcome: rumi::Outcome<ActionIndex>) -> JsValue {
-        let undecided = matches!(outcome, rumi::Outcome::Undecided);
+    pub(crate) fn decide(&self, outcome: rumi::ActionMatchResult<ActionIndex>) -> JsValue {
+        let undecided = matches!(outcome, rumi::ActionMatchResult::Undecided);
         let index = outcome.into_action();
         let obj = js_sys::Object::new();
         let set = |key: &'static std::thread::LocalKey<JsValue>, value: JsValue| {
@@ -229,14 +229,13 @@ impl Actions {
     }
 
     pub(crate) fn trace(&self, trace: &rumi::EvalTrace<ActionIndex>) -> Result<JsValue, JsValue> {
+        let index = trace.result.clone().into_action();
         let result = TraceResultSerde {
-            result: trace
-                .result
-                .map(|i| self.entries[i.0 as usize].name.clone()),
-            index: trace.result.map(|i| i.0),
+            result: index.map(|i| self.entries[i.0 as usize].name.clone()),
+            index: index.map(|i| i.0),
             steps: trace_steps(&trace.steps),
             used_fallback: trace.used_fallback,
-            undecided: trace.undecided,
+            undecided: matches!(trace.result, rumi::ActionMatchResult::Undecided),
         };
         serde_wasm_bindgen::to_value(&result).map_err(|e| JsValue::from_str(&e.to_string()))
     }
@@ -387,5 +386,12 @@ pub(crate) fn trace_steps<A: std::fmt::Debug>(steps: &rumi::EvalSteps<A>) -> Vec
                 predicate: format!("{attempt:?}"),
             })
             .collect(),
+        // `EvalSteps` is `#[non_exhaustive]` (D-072): a kind added later
+        // reports itself whole until this function learns its shape.
+        other => vec![TraceStepSerde {
+            index: 0,
+            matched: false,
+            predicate: format!("{other:?}"),
+        }],
     }
 }

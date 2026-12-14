@@ -81,20 +81,12 @@ impl<Ctx, A: Clone + Send + Sync + 'static> OnMatch<Ctx, A> {
         }
     }
 
-    /// Evaluate this `OnMatch` against a context.
-    ///
-    /// - If this is an `Action`, returns the cloned action.
-    /// - If this is a `Matcher`, delegates to the nested matcher.
-    pub fn evaluate(&self, ctx: &Ctx) -> Option<A> {
-        self.outcome(ctx).into_action()
-    }
-
-    /// Evaluate this `OnMatch`, keeping an undecided nested matcher apart from
-    /// one that matched nothing (D-069).
-    pub fn outcome(&self, ctx: &Ctx) -> crate::Outcome<A> {
+    /// Evaluate this `OnMatch`: the action, or whatever the nested matcher
+    /// decides, undecided included (D-069).
+    pub fn evaluate(&self, ctx: &Ctx) -> crate::ActionMatchResult<A> {
         match self {
-            Self::Action(a) => crate::Outcome::Action(a.clone()),
-            Self::Matcher(m) => m.outcome(ctx),
+            Self::Action(a) => crate::ActionMatchResult::Action(a.clone()),
+            Self::Matcher(m) => m.evaluate(ctx),
         }
     }
 }

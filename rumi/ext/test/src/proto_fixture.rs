@@ -123,13 +123,13 @@ impl ProtoTestCase {
 /// An outcome as `(action, undecided)`, the pair a case states.
 #[must_use]
 pub fn observed<A>(
-    outcome: rumi::Outcome<A>,
+    outcome: rumi::ActionMatchResult<A>,
     name: impl Fn(A) -> String,
 ) -> (Option<String>, bool) {
     match outcome {
-        rumi::Outcome::Action(a) => (Some(name(a)), false),
-        rumi::Outcome::NoMatch => (None, false),
-        rumi::Outcome::Undecided => (None, true),
+        rumi::ActionMatchResult::Action(a) => (Some(name(a)), false),
+        rumi::ActionMatchResult::NoMatch => (None, false),
+        rumi::ActionMatchResult::Undecided => (None, true),
     }
 }
 

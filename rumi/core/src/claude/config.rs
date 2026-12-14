@@ -87,40 +87,60 @@ mod tests {
     fn string_match_exact_compiles() {
         let m = StringMatch::Exact("hello".into());
         let matcher = m.to_input_matcher().unwrap();
-        assert!(matcher.matches(&MatchingData::String("hello".into())));
-        assert!(!matcher.matches(&MatchingData::String("world".into())));
+        assert!(matcher
+            .matches(&MatchingData::String("hello".into()))
+            .is_match());
+        assert!(!matcher
+            .matches(&MatchingData::String("world".into()))
+            .is_match());
     }
 
     #[test]
     fn string_match_prefix_compiles() {
         let m = StringMatch::Prefix("/api".into());
         let matcher = m.to_input_matcher().unwrap();
-        assert!(matcher.matches(&MatchingData::String("/api/users".into())));
-        assert!(!matcher.matches(&MatchingData::String("/other".into())));
+        assert!(matcher
+            .matches(&MatchingData::String("/api/users".into()))
+            .is_match());
+        assert!(!matcher
+            .matches(&MatchingData::String("/other".into()))
+            .is_match());
     }
 
     #[test]
     fn string_match_suffix_compiles() {
         let m = StringMatch::Suffix(".rs".into());
         let matcher = m.to_input_matcher().unwrap();
-        assert!(matcher.matches(&MatchingData::String("main.rs".into())));
-        assert!(!matcher.matches(&MatchingData::String("main.py".into())));
+        assert!(matcher
+            .matches(&MatchingData::String("main.rs".into()))
+            .is_match());
+        assert!(!matcher
+            .matches(&MatchingData::String("main.py".into()))
+            .is_match());
     }
 
     #[test]
     fn string_match_contains_compiles() {
         let m = StringMatch::Contains("rm -rf".into());
         let matcher = m.to_input_matcher().unwrap();
-        assert!(matcher.matches(&MatchingData::String("sudo rm -rf /".into())));
-        assert!(!matcher.matches(&MatchingData::String("ls -la".into())));
+        assert!(matcher
+            .matches(&MatchingData::String("sudo rm -rf /".into()))
+            .is_match());
+        assert!(!matcher
+            .matches(&MatchingData::String("ls -la".into()))
+            .is_match());
     }
 
     #[test]
     fn string_match_regex_compiles() {
         let m = StringMatch::Regex(r"^mcp__.*__delete".into());
         let matcher = m.to_input_matcher().unwrap();
-        assert!(matcher.matches(&MatchingData::String("mcp__db__delete_row".into())));
-        assert!(!matcher.matches(&MatchingData::String("Write".into())));
+        assert!(matcher
+            .matches(&MatchingData::String("mcp__db__delete_row".into()))
+            .is_match());
+        assert!(!matcher
+            .matches(&MatchingData::String("Write".into()))
+            .is_match());
     }
 
     #[test]

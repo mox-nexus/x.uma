@@ -167,36 +167,30 @@ impl<Ctx, A: Clone + Send + Sync + 'static> MatcherTree<Ctx, A> {
 
     /// Evaluate the tree against a context.
     ///
-    /// Returns `None` when no key is available, when the key selects no entry,
-    /// and when every selected entry's nested matcher produced nothing. The
-    /// enclosing [`Matcher`](crate::Matcher) owns the fallback, so there is
-    /// exactly one place a miss can be handled.
-    pub fn evaluate(&self, ctx: &Ctx) -> Option<A> {
-        self.outcome(ctx).into_action()
-    }
-
-    /// Evaluate the tree, keeping an absent required key, or an undecided
-    /// entry, apart from a miss (D-069). An undecided entry stops the prefix
-    /// fall-through, as Envoy's does.
-    pub fn outcome(&self, ctx: &Ctx) -> crate::Outcome<A> {
+    /// No key, a key that selects no entry, and entries whose nested matchers
+    /// all produced nothing are each a miss; the enclosing
+    /// [`Matcher`](crate::Matcher) owns the fallback, so there is exactly one
+    /// place a miss can be handled. An absent required key, or an undecided
+    /// entry, is undecided and stops the prefix fall-through (D-069).
+    pub fn evaluate(&self, ctx: &Ctx) -> crate::ActionMatchResult<A> {
         let Some(key) = self.key(ctx) else {
             return self.absent_key();
         };
         for (_, on_match) in self.candidates(&key) {
-            match on_match.outcome(ctx) {
-                crate::Outcome::NoMatch => {}
+            match on_match.evaluate(ctx) {
+                crate::ActionMatchResult::NoMatch => {}
                 decided => return decided,
             }
         }
-        crate::Outcome::NoMatch
+        crate::ActionMatchResult::NoMatch
     }
 
     /// What an absent key decides: undecided if required, a miss otherwise.
-    pub(crate) fn absent_key(&self) -> crate::Outcome<A> {
+    pub(crate) fn absent_key(&self) -> crate::ActionMatchResult<A> {
         if self.input_required() {
-            crate::Outcome::Undecided
+            crate::ActionMatchResult::Undecided
         } else {
-            crate::Outcome::NoMatch
+            crate::ActionMatchResult::NoMatch
         }
     }
 
@@ -348,8 +342,14 @@ mod tests {
     fn exact_lookup_hits_its_own_entry() {
         let tree = exact(vec![("/health", "health"), ("/ready", "ready")]);
 
-        assert_eq!(tree.evaluate(&ctx("/health")), Some("health".into()));
-        assert_eq!(tree.evaluate(&ctx("/ready")), Some("ready".into()));
+        assert_eq!(
+            tree.evaluate(&ctx("/health")).into_action(),
+            Some("health".into())
+        );
+        assert_eq!(
+            tree.evaluate(&ctx("/ready")).into_action(),
+            Some("ready".into())
+        );
     }
 
     #[test]
@@ -358,18 +358,27 @@ mod tests {
 
         // A miss is `None`. The fallback belongs to the enclosing `Matcher`,
         // so there is nothing here to fall back to — see D-044.
-        assert_eq!(tree.evaluate(&ctx("/b")), None);
-        assert_eq!(tree.evaluate(&ctx("/ab")), None);
+        assert_eq!(tree.evaluate(&ctx("/b")).into_action(), None);
+        assert_eq!(tree.evaluate(&ctx("/ab")).into_action(), None);
     }
 
     #[test]
     fn prefix_lookup_takes_the_longest_match() {
         let tree = prefix(vec![("/", "root"), ("/api", "api"), ("/api/v2", "api_v2")]);
 
-        assert_eq!(tree.evaluate(&ctx("/api/v2/users")), Some("api_v2".into()));
-        assert_eq!(tree.evaluate(&ctx("/api/v1/users")), Some("api".into()));
-        assert_eq!(tree.evaluate(&ctx("/other")), Some("root".into()));
-        assert_eq!(tree.evaluate(&ctx("nope")), None);
+        assert_eq!(
+            tree.evaluate(&ctx("/api/v2/users")).into_action(),
+            Some("api_v2".into())
+        );
+        assert_eq!(
+            tree.evaluate(&ctx("/api/v1/users")).into_action(),
+            Some("api".into())
+        );
+        assert_eq!(
+            tree.evaluate(&ctx("/other")).into_action(),
+            Some("root".into())
+        );
+        assert_eq!(tree.evaluate(&ctx("nope")).into_action(), None);
     }
 
     #[test]
@@ -459,7 +468,7 @@ mod tests {
         )
         .expect("declares itself a string, so it loads");
 
-        assert_eq!(tree.evaluate(&ctx("ignored")), None);
+        assert_eq!(tree.evaluate(&ctx("ignored")).into_action(), None);
     }
 
     #[test]

@@ -49,7 +49,7 @@ let matcher: Matcher<HttpMessage, &str> = Matcher::list(
 );
 
 let request = HttpMessageBuilder::new().method("GET").path("/api/users").build();
-assert_eq!(matcher.evaluate(&request), Some("api_backend"));
+assert_eq!(matcher.evaluate(&request).into_action(), Some("api_backend"));
 ```
 
 The Python and TypeScript packages do not expose these types. A binding takes
@@ -95,7 +95,7 @@ let matcher: Matcher<CloudEvent, &str> = Matcher::list(
 );
 
 let event = CloudEvent { kind: "com.example.user.created".into() };
-assert_eq!(matcher.evaluate(&event), Some("handle_event"));
+assert_eq!(matcher.evaluate(&event).into_action(), Some("handle_event"));
 ```
 
 `PrefixMatcher` operates on `MatchingData` (the erased string), not on

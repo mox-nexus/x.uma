@@ -240,7 +240,7 @@ pub trait DataInput<Ctx>: Send + Sync + Debug {
 
 // InputMatcher — domain-agnostic, NON-GENERIC, shareable across contexts!
 pub trait InputMatcher: Send + Sync + Debug {
-    fn matches(&self, value: &MatchingData) -> bool;
+    fn matches(&self, value: &MatchingData) -> MatchResult;
 }
 
 // SinglePredicate — where domain-specific meets domain-agnostic

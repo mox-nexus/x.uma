@@ -53,7 +53,7 @@ fn run_cases(fixture: &ProtoFixture, results: &mut Vec<FixtureResult>) {
     macro_rules! evaluate {
         ($loaded:expr, $context:expr) => {
             for case in &fixture.cases {
-                let result = observed($loaded.matcher.outcome(&$context(case)), |i| {
+                let result = observed($loaded.matcher.evaluate(&$context(case)), |i| {
                     $loaded.actions[i.0 as usize].name.clone()
                 });
                 let passed = result == case.expected();

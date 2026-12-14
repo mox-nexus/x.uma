@@ -7,8 +7,13 @@
 use std::fmt::Display;
 
 use rumi::{
-    EvalSteps, EvalTrace, MatchResult, OnMatchTrace, PredicateTrace, TreeKind, TreeLookupTrace,
+    ActionMatchResult, EvalSteps, EvalTrace, MatchResult, OnMatchTrace, PredicateTrace, TreeKind,
+    TreeLookupTrace,
 };
+
+/// The trace types are `#[non_exhaustive]` (D-072): a kind added to the engine
+/// prints as this until the renderer learns it.
+const UNKNOWN: &str = "(a trace step this build cannot render)";
 
 /// Render a trace to stdout.
 pub fn print<A: Display>(trace: &EvalTrace<A>) {
@@ -23,19 +28,22 @@ pub fn print<A: Display>(trace: &EvalTrace<A>) {
                 print_predicate(&step.predicate_trace, 2);
             }
         }
-        EvalSteps::Tree(lookup) => print_tree_lookup(lookup, trace.undecided),
+        EvalSteps::Tree(lookup) => {
+            print_tree_lookup(lookup, matches!(trace.result, ActionMatchResult::Undecided))
+        }
+        _ => println!("{UNKNOWN}"),
     }
 
     println!();
     match &trace.result {
-        None if trace.undecided => {
+        ActionMatchResult::Undecided => {
             println!("=> (undecided: a required value is absent; no rule and no on_no_match)");
         }
-        Some(action) if trace.used_fallback => {
+        ActionMatchResult::Action(action) if trace.used_fallback => {
             println!("=> {action}   (no rule matched; on_no_match)");
         }
-        Some(action) => println!("=> {action}"),
-        None => println!("=> (no match, and no on_no_match)"),
+        ActionMatchResult::Action(action) => println!("=> {action}"),
+        ActionMatchResult::NoMatch => println!("=> (no match, and no on_no_match)"),
     }
 }
 
@@ -48,6 +56,7 @@ fn print_tree_lookup<A: Display>(t: &TreeLookupTrace<A>, undecided: bool) {
     let rule = match t.kind {
         TreeKind::Exact => "exact",
         TreeKind::Prefix => "longest-prefix",
+        _ => UNKNOWN,
     };
     println!("[TREE ] {rule} lookup on {}", t.input);
 
@@ -61,7 +70,9 @@ fn print_tree_lookup<A: Display>(t: &TreeLookupTrace<A>, undecided: bool) {
         let entry = &attempt.matched_key;
         match &attempt.on_match {
             OnMatchTrace::Action(_) => println!("  entry {entry:?} — matched"),
-            OnMatchTrace::Nested(nested) if nested.result.is_some() => {
+            OnMatchTrace::Nested(nested)
+                if matches!(nested.result, ActionMatchResult::Action(_)) =>
+            {
                 println!("  entry {entry:?} — matched, nested matcher decided");
             }
             OnMatchTrace::Nested(_) => {
@@ -69,6 +80,7 @@ fn print_tree_lookup<A: Display>(t: &TreeLookupTrace<A>, undecided: bool) {
                     "  entry {entry:?} — nested matcher missed, trying the next shorter prefix"
                 );
             }
+            _ => println!("  entry {entry:?} — {UNKNOWN}"),
         }
     }
 }
@@ -103,6 +115,7 @@ fn print_predicate(t: &PredicateTrace, indent: usize) {
             println!("{pad}{} NOT", mark(*result));
             print_predicate(inner, indent + 2);
         }
+        _ => println!("{pad}{UNKNOWN}"),
     }
 }
 

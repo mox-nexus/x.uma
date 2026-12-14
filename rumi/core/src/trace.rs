@@ -29,6 +29,7 @@ use std::fmt;
 ///
 /// In And/Or, ALL children are evaluated (no short-circuit) for maximum
 /// debugging value. The `matched` result is still correct.
+#[non_exhaustive]
 pub enum PredicateTrace {
     /// A single predicate evaluation.
     Single {
@@ -127,29 +128,14 @@ impl fmt::Debug for PredicateTrace {
 ///
 /// The `result` field always equals what [`Matcher::evaluate()`](crate::Matcher::evaluate)
 /// would return for the same input.
+#[non_exhaustive]
 pub struct EvalTrace<A> {
     /// The final result (identical to what `evaluate()` returns).
-    pub result: Option<A>,
+    pub result: crate::ActionMatchResult<A>,
     /// What the matcher actually did, shaped like the matcher itself.
     pub steps: EvalSteps<A>,
     /// Whether the `on_no_match` fallback was used.
     pub used_fallback: bool,
-    /// Whether a required value was absent, so nothing was decided (D-069).
-    /// When set, `result` is `None`.
-    pub undecided: bool,
-}
-
-impl<A: Clone> EvalTrace<A> {
-    /// The outcome this trace records, identical to
-    /// [`Matcher::outcome`](crate::Matcher::outcome).
-    #[must_use]
-    pub fn outcome(&self) -> crate::Outcome<A> {
-        match (&self.result, self.undecided) {
-            (_, true) => crate::Outcome::Undecided,
-            (Some(a), false) => crate::Outcome::Action(a.clone()),
-            (None, false) => crate::Outcome::NoMatch,
-        }
-    }
 }
 
 /// The traced work, mirroring `MatcherKind`.
@@ -160,6 +146,7 @@ impl<A: Clone> EvalTrace<A> {
 /// second, wrong source of truth. Reporting no steps at all would be equally
 /// dishonest, and would break the property that a non-fallback result implies
 /// at least one recorded step.
+#[non_exhaustive]
 pub enum EvalSteps<A> {
     /// Each field matcher evaluated, in order. Stops at the first match.
     List(Vec<EvalStep<A>>),
@@ -189,6 +176,7 @@ impl<A: fmt::Debug> fmt::Debug for EvalSteps<A> {
 
 /// Which lookup rule a tree applied.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum TreeKind {
     /// Exact key equality.
     Exact,
@@ -197,6 +185,7 @@ pub enum TreeKind {
 }
 
 /// One tree lookup, recorded.
+#[non_exhaustive]
 pub struct TreeLookupTrace<A> {
     /// Which rule was applied.
     pub kind: TreeKind,
@@ -238,6 +227,7 @@ impl<A: fmt::Debug> fmt::Debug for TreeLookupTrace<A> {
 }
 
 /// One entry a tree lookup selected, and what it did.
+#[non_exhaustive]
 pub struct TreeAttempt<A> {
     /// The entry key. For a prefix tree this is the matched prefix rather than
     /// the lookup key, which is the non-obvious step.
@@ -261,12 +251,12 @@ impl<A: fmt::Debug> fmt::Debug for EvalTrace<A> {
             .field("result", &self.result)
             .field("steps", &self.steps)
             .field("used_fallback", &self.used_fallback)
-            .field("undecided", &self.undecided)
             .finish()
     }
 }
 
 /// One field matcher's evaluation in a trace.
+#[non_exhaustive]
 pub struct EvalStep<A> {
     /// Index in `matcher_list` (0-based).
     pub index: usize,
@@ -290,6 +280,7 @@ impl<A: fmt::Debug> fmt::Debug for EvalStep<A> {
 }
 
 /// What happened when a matched predicate resolved its `OnMatch`.
+#[non_exhaustive]
 pub enum OnMatchTrace<A> {
     /// Returned an action directly.
     Action(A),
@@ -303,7 +294,7 @@ impl<A> OnMatchTrace<A> {
     pub fn produced(&self) -> bool {
         match self {
             Self::Action(_) => true,
-            Self::Nested(trace) => trace.result.is_some(),
+            Self::Nested(trace) => matches!(trace.result, crate::ActionMatchResult::Action(_)),
         }
     }
 }
@@ -380,9 +371,8 @@ mod tests {
     #[test]
     fn eval_trace_debug_format() {
         let trace: EvalTrace<String> = EvalTrace {
-            result: Some("matched".into()),
+            result: crate::ActionMatchResult::Action("matched".into()),
             steps: EvalSteps::List(vec![]),
-            undecided: false,
             used_fallback: false,
         };
         let debug = format!("{trace:?}");
