@@ -8,9 +8,159 @@ in `scratch/` and gets summarized here.
 
 ---
 
+## 2026-12-14 · The agent domain
+
+The design, its alternatives and its citations are in
+`scratch/ARCHITECT-agent-domain-2026-12-14.md`, an independent pass from the
+software-design canon. A cross-vendor review of D-070 to D-074 against a
+second agent program's hook contract reached the same two conclusions on its
+own: the Claude domain's names were too narrow, and one CLI verb was doing two
+jobs. This entry is their ruling. It is decided and not built.
+
+### D-075 · One `agent` domain with host adapters; no `claude` domain; `rumi hook <agent-host>`
+
+**Vocabulary (D-067).** An **agent host** is the agent program whose event is
+being decided: Claude Code, Antigravity. It is not the *host* of D-070, which
+is whatever program calls `match`. A **host adapter** turns one agent host's
+payload into the domain's context and a result into that agent host's answer.
+A name is **portable** when it means the same thing on every agent host that
+maps to it. A **verdict** is what a `Decision` says: allow, deny or ask.
+
+**Decided.** The maintainer's ruling of 2026-12-14 is the first sentence:
+a portable agent domain ships in 0.1.0 with Claude Code and Antigravity as
+its first two agent hosts, and no `claude` domain ships beside it ("aint no
+legacy.. we do what is right"). The maintainer delegated the rest to the
+canon pass and the review. Replaces D-071. Revises D-070 items 2, 3 and 5,
+D-072 item 1, D-073 and D-074 item 1.
+
+1. The domain is `agent`, its package `xuma.agent.v1`, its crate
+   `rumi-agent`. The agent hosts are `claude_code` and `antigravity`.
+2. The context is `{host, event, payload}`. `host` names the agent host.
+   `payload` is an object with one key, equal to `host`, holding that agent
+   host's payload as sent. `event` is a portable event name, or absent.
+   Any other shape is a `ContextError`.
+3. One event is portable in 0.1.0: `tool_call`, the gate before a tool runs,
+   which is `PreToolUse` on both. Every other event is read by its own name
+   under `payload.<host>`. Tool names and tool arguments are not normalised.
+4. `xuma.agent.v1.FieldInput{repeated string path, string type, bool
+   required}` reads one value. The first segment is `host`, `event` or
+   `payload`; under `payload` the second is an agent host and the rest is
+   free. Anything else is refused at load. `type`, absence and the limits on
+   `path` keep D-071 item 1's rules, which move here.
+   `xuma.agent.v1.CelInput{}` hands `host`, `event` and `payload` to
+   `CelMatcher` as variables. A CEL expression that errors leaves the match
+   undecided in this domain, and `rumi info agent` says so.
+5. `xuma.agent.v1.Decision{verdict, reason}` is the only action the domain
+   loads. `verdict` is `VERDICT_ALLOW`, `VERDICT_DENY` or `VERDICT_ASK`;
+   `VERDICT_UNSPECIFIED` is refused at load, and so is an empty `reason` on
+   deny or ask. No match is not allow. A caller reading `verdict` treats a
+   value it does not know as not allow.
+6. A host adapter owns three things: payload in, answer out, and what to
+   emit when rumi cannot evaluate. Adapters live in `rumi-agent` and register
+   by name on its `Domain` value, so the CLI still holds no domain code
+   (D-073). Their names freeze. Their bytes do not: each follows its agent
+   host's documented contract as read on a stated date.
+7. An adapter that cannot carry out every field of a `Decision` on an event
+   refuses, where the event can be refused, and never carries out part.
+8. The CLI has four verbs. `rumi match <config> [--domain d] [--trace]` reads
+   one context and prints the `ActionMatchResult` as one JSON line: exit 0
+   an action, 1 evaluated and not an action, 2 could not evaluate. It reads
+   no action's meaning, so a matched deny is exit 0. `rumi hook <agent-host>
+   <config> [--trace]` reads that agent host's payload and answers in its
+   bytes and exit codes. `rumi check <config> [--domain d] [--host h]` and
+   `rumi info [domain]` are as D-070 had them. The domain is read from the
+   config's type URLs; inputs from two domains, or `--domain` disagreeing, is
+   a `LoadError`. The agent host is never inferred.
+9. `ActionMatchResult` may gain fields, and a caller ignores a field it does
+   not know. `action.name` is the `TypedExtensionConfig` name of the action
+   that matched, and no two actions in one document share a name; a
+   duplicate is a `LoadError`. `match` returns the first match and always
+   will; collecting every match, when `keep_matching` is supported, arrives
+   as an added field.
+10. The Rust result enums are provider surface, outside the promise of
+    D-074 item 3; the bindings' `kind` stays open as D-070 item 2 says.
+
+**Why.** Claude Code and Antigravity both gate a tool call with a JSON
+payload in and a JSON answer out, and they agree on little else. A `claude`
+domain frozen in 0.1.0 would be the old one the day `agent` landed. Two real
+agent hosts before the freeze is also the test an extension point needs
+before it is published.
+
+The portable part is small on purpose. `Stop` fires on cancel and error on
+Antigravity and not on Claude Code; the prompt gate fires once per prompt on
+one and before every model call on the other. A shared name with two
+meanings is the defect D-059 found in `PathInput`. A table mapping `Bash` and
+`run_command` to one tool class would be contract: a release that maps a new
+tool into the class widens every allow rule on it, in a patch. So a rule
+about shell commands is written once per agent host until a third shows what
+is common, and the cost is stated, not hidden. Carrying the payload verbatim
+under the agent host's name means a new field, tool or event is readable the
+day it ships, and a rule that reads one says on its face whose it is.
+
+The agent host is an argument because no answer refuses on both. Claude Code
+blocks a tool call on exit 2. Antigravity reads every non-zero exit, and
+every answer it cannot parse, as a failed hook and lets the call through; it
+blocks only on exit 0 with a well-formed deny. An answer in the wrong
+dialect fails open on both, so naming the agent host is a security property
+and a guess is the wrong instrument. Only an argument is known before the
+config and the payload are read, which is what lets a config that fails to
+load still be answered as an Antigravity deny. The config cannot carry it,
+because one config serves both.
+
+Two verbs because there are two jobs. `match` exits with rumi's status and
+`hook` exits with the agent host's verdict. One word whose output and exit
+codes flip on a flag is what `rumi run --stdin` was. The maintainer asked for
+no per-host subcommand and for rumi to pick the adapter from the config; the
+domain is picked from the config, and the agent host is one argument whose
+values are the registered adapters, the same shape `<domain>` had in D-070.
+This is the one point where the entry goes against the maintainer's stated
+preference, and it is flagged as such in the pull request.
+
+Three verdicts are what both tool gates document. `defer` exists only on
+Claude Code and `force_ask` only on Antigravity; a verdict one agent host
+cannot carry out is a state better left unrepresentable. Unique action names
+are required now because a restriction added later breaks configs that load
+today. The must-ignore rule is what lets a cause on `undecided`, kept
+actions and rewrites all arrive later as fields.
+
+**What it entails.** D-067 first: `agent host`, `host adapter`, `portable`
+and `verdict` are defined here. Fixtures from real payloads of both agent
+hosts, with the expected bytes and exit code for every row of each adapter's
+table. A rule set proven as a working hook on both before the freeze; an
+Antigravity hook that denies was run on 2026-12-14 and blocked the call. The
+CLI's panic hook knows the agent host from argv and renders its failure row.
+The authoring form (D-074) emits rules for one agent host under a tree keyed
+on `host`, so a `required` read of one agent host's field is never evaluated
+for the other; `rumi check` warns on one outside such a branch. The domain's
+page says what no adapter can change: on Antigravity a user or workspace hook
+that crashes fails open, and only organisation-required hooks fail closed;
+under "readers upgrade first" (D-070 item 6) a config newer than the
+installed rumi blocks every tool call on Claude Code and fails open on
+Antigravity. D-071's answer table for Claude Code becomes the `claude_code`
+adapter's data, with `PermissionRequest` added. `scripts/check-publishable.mjs`
+and `release.yml` take `rumi-agent` where D-073 said `rumi-claude`.
+
+**Open, and blocking the "working hook" proof, not the freeze.** Whether
+Antigravity's `{}` and `allow` skip its own approval of a tool call. If they
+do, no match cannot be silence there. A headless run cannot answer it: with
+no hook installed, a headless Antigravity session ran a sandbox bypass
+without asking anyone, so there was no approval to skip. It needs an
+interactive session. Also unverified: whether Claude Code's `ask` is
+Antigravity's `ask` or its `force_ask`.
+
+**Revisit if.** A third agent host arrives, or real rule sets are mostly one
+intent written twice; then a tool vocabulary has its evidence. Or the rules
+the maintainer needs mostly target the stop or the prompt gate; then
+`tool_call` alone is too small and the next portable event is added. Or a
+real rule needs `defer` or `force_ask`.
+
+---
+
 ## 2026-12-14 · What 0.1.0 promises
 
 ### D-074 · An authoring form ships in 0.1.0; the config is the stable tier, host-language extension is not
+
+*Revised by D-075 (item 1: the form ships for `http` and `agent`).*
 
 **Vocabulary (D-067).** The **xDS form** is a config written as the xDS
 `Matcher` message in protojson (D-026). An **authoring form** is a shorter
@@ -73,6 +223,8 @@ D-071.
 
 ### D-070 · One client surface: `Matcher.from_config(domain, config).match(context)`
 
+*Revised by D-075: the result's fields and `action.name` (item 2), the `claude` context (item 3), the CLI's verbs and exit codes (item 5).*
+
 **Decided.** Revises D-056 (the result object) and D-069 item 4 (the typed
 `evaluate` methods go).
 
@@ -129,6 +281,8 @@ deleted.
 evaluates in a loop; then a packed context is added beside it, not instead.
 
 ### D-071 · The Claude domain: the payload by path or by CEL, one typed decision, fail closed
+
+*Replaced by D-075. Its answer table for Claude Code survives as the `claude_code` adapter's data, and its reasoning on failing closed still holds.*
 
 **Decided.** Revises D-057 for this domain, and D-064's deferral of CEL.
 
@@ -207,6 +361,8 @@ property a domain declares, not a Claude special case.
 
 ### D-072 · The engine's result is three-valued through the provider traits; CEL is `rumi-cel`
 
+*Revised by D-075 (item 1: the Rust result enums are provider surface).*
+
 **Decided.** Revises D-069 item 3's framing and D-064's deferral of CEL.
 
 1. `Outcome<A>` becomes `ActionMatchResult<A> { Action(A), NoMatch,
@@ -249,6 +405,8 @@ semantics across a release; then `rumi-cel` pins it and the pin is a
 documented part of the config contract.
 
 ### D-073 · Six crates: the Claude domain leaves core, kv folds in, loading is `rumi-config`
+
+*Revised by D-075: `rumi-claude` is `rumi-agent`, and host adapters register on its `Domain` value.*
 
 **Decided.** `rumi-core` (engine, provider traits, the kv domain; library
 name `rumi_core`), `rumi-config` (today's `rumi-proto`: config loading and
