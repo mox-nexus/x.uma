@@ -42,8 +42,8 @@ let matcher = Matcher::list(
 );
 matcher.validate().unwrap();
 
-assert_eq!(matcher.evaluate(&"GET"), Some("matched"));
-assert_eq!(matcher.evaluate(&"POST"), Some("fallback"));
+assert_eq!(matcher.evaluate(&"GET").into_action(), Some("matched"));
+assert_eq!(matcher.evaluate(&"POST").into_action(), Some("fallback"));
 ```
 
 ## Loading from a config file

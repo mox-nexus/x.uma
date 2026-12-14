@@ -113,7 +113,7 @@ fn http_fixtures_pass() {
             .unwrap_or_else(|e| panic!("fixture '{}' did not compile: {e}", fixture.name));
 
         for case in &fixture.cases {
-            let got = matcher.evaluate(&message(&case.http_request));
+            let got = matcher.evaluate(&message(&case.http_request)).into_action();
             let want = case.expect.as_deref();
             assert_eq!(
                 got.as_deref(),

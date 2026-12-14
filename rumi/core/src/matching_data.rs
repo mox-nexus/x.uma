@@ -505,11 +505,12 @@ mod tests {
         }
 
         impl InputMatcher for WithinRadiusMatcher {
-            fn matches(&self, value: &MatchingData) -> bool {
+            fn matches(&self, value: &MatchingData) -> crate::MatchResult {
                 value
                     .as_custom()
                     .and_then(|c| c.as_any().downcast_ref::<GeoLocation>())
                     .is_some_and(|loc| loc.distance_to(&self.center) <= self.radius)
+                    .into()
             }
 
             fn supported_types(&self) -> &[&'static str] {
@@ -555,7 +556,7 @@ mod tests {
                 },
             };
             assert_eq!(
-                matcher.evaluate(&sf_request),
+                matcher.evaluate(&sf_request).into_action(),
                 Some("sf_backend".to_string())
             );
 
@@ -566,7 +567,7 @@ mod tests {
                 },
             };
             assert_eq!(
-                matcher.evaluate(&nyc_request),
+                matcher.evaluate(&nyc_request).into_action(),
                 Some("nyc_backend".to_string())
             );
 
@@ -577,7 +578,7 @@ mod tests {
                 },
             };
             assert_eq!(
-                matcher.evaluate(&london_request),
+                matcher.evaluate(&london_request).into_action(),
                 Some("default_backend".to_string())
             );
         }

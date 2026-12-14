@@ -24,7 +24,7 @@
 //!
 //! let ctx = HookContext::pre_tool_use("Bash")
 //!     .with_arg("command", "rm -rf /important");
-//! assert_eq!(matcher.evaluate(&ctx), Some("block"));
+//! assert_eq!(matcher.evaluate(&ctx).into_action(), Some("block"));
 //! ```
 //!
 //! # Trace (debugging)
@@ -149,6 +149,6 @@ mod tests {
             Some(OnMatch::Action("allow")),
         );
 
-        assert_eq!(matcher.evaluate(&ctx), Some("block"));
+        assert_eq!(matcher.evaluate(&ctx).into_action(), Some("block"));
     }
 }

@@ -70,13 +70,14 @@ impl KvMatcher {
     /// The action string if the context matched, or `None`.
     fn evaluate(&self, py: Python<'_>, context: HashMap<String, String>) -> Option<Py<PyString>> {
         let ctx = build_context(context);
-        self.actions.action(py, self.inner.evaluate(&ctx))
+        self.actions
+            .action(py, self.inner.evaluate(&ctx).into_action())
     }
 
     /// The decision as an object: `matched`, `action`, `index`, `fallback`, `undecided`.
     fn decide(&self, py: Python<'_>, context: HashMap<String, String>) -> PyDecision {
         let ctx = build_context(context);
-        self.actions.decide(py, self.inner.outcome(&ctx))
+        self.actions.decide(py, self.inner.evaluate(&ctx))
     }
 
     /// Every action this matcher can return, in index order.

@@ -931,12 +931,18 @@ mod tests {
         let ctx = TestCtx {
             value: "hello".into(),
         };
-        assert_eq!(matcher.evaluate(&ctx), Some("matched!".to_string()));
+        assert_eq!(
+            matcher.evaluate(&ctx).into_action(),
+            Some("matched!".to_string())
+        );
 
         let ctx = TestCtx {
             value: "world".into(),
         };
-        assert_eq!(matcher.evaluate(&ctx), Some("default".to_string()));
+        assert_eq!(
+            matcher.evaluate(&ctx).into_action(),
+            Some("default".to_string())
+        );
     }
 
     #[test]
@@ -976,12 +982,19 @@ mod tests {
         let matcher = registry.load_matcher(config).unwrap();
 
         assert_eq!(
-            matcher.evaluate(&TestCtx {
-                value: "yes".into()
-            }),
+            matcher
+                .evaluate(&TestCtx {
+                    value: "yes".into()
+                })
+                .into_action(),
             Some("bool_hit".to_string())
         );
-        assert_eq!(matcher.evaluate(&TestCtx { value: "no".into() }), None);
+        assert_eq!(
+            matcher
+                .evaluate(&TestCtx { value: "no".into() })
+                .into_action(),
+            None
+        );
     }
 
     #[test]
@@ -1006,15 +1019,19 @@ mod tests {
         let matcher = registry.load_matcher(config).unwrap();
 
         assert_eq!(
-            matcher.evaluate(&TestCtx {
-                value: "/api/users".into()
-            }),
+            matcher
+                .evaluate(&TestCtx {
+                    value: "/api/users".into()
+                })
+                .into_action(),
             Some("api_route".to_string())
         );
         assert_eq!(
-            matcher.evaluate(&TestCtx {
-                value: "/other".into()
-            }),
+            matcher
+                .evaluate(&TestCtx {
+                    value: "/other".into()
+                })
+                .into_action(),
             None
         );
     }
@@ -1163,15 +1180,19 @@ mod tests {
         let matcher = registry.load_matcher(config).unwrap();
 
         assert_eq!(
-            matcher.evaluate(&TestCtx {
-                value: "hello".into()
-            }),
+            matcher
+                .evaluate(&TestCtx {
+                    value: "hello".into()
+                })
+                .into_action(),
             Some("both_matched".to_string())
         );
         assert_eq!(
-            matcher.evaluate(&TestCtx {
-                value: "help".into()
-            }),
+            matcher
+                .evaluate(&TestCtx {
+                    value: "help".into()
+                })
+                .into_action(),
             None
         );
     }
@@ -1195,15 +1216,19 @@ mod tests {
         let matcher = registry.load_matcher(config).unwrap();
 
         assert_eq!(
-            matcher.evaluate(&TestCtx {
-                value: "deep".into()
-            }),
+            matcher
+                .evaluate(&TestCtx {
+                    value: "deep".into()
+                })
+                .into_action(),
             Some("nested_hit".to_string())
         );
         assert_eq!(
-            matcher.evaluate(&TestCtx {
-                value: "shallow".into()
-            }),
+            matcher
+                .evaluate(&TestCtx {
+                    value: "shallow".into()
+                })
+                .into_action(),
             Some("fallback".to_string())
         );
     }
@@ -1258,15 +1283,19 @@ mod tests {
         let matcher = registry.load_typed_matcher(config, &actions).unwrap();
 
         assert_eq!(
-            matcher.evaluate(&TestCtx {
-                value: "hello".into()
-            }),
+            matcher
+                .evaluate(&TestCtx {
+                    value: "hello".into()
+                })
+                .into_action(),
             Some("typed_hit".to_string())
         );
         assert_eq!(
-            matcher.evaluate(&TestCtx {
-                value: "world".into()
-            }),
+            matcher
+                .evaluate(&TestCtx {
+                    value: "world".into()
+                })
+                .into_action(),
             Some("typed_miss".to_string())
         );
     }
@@ -1322,12 +1351,19 @@ mod tests {
         let matcher = registry.load_typed_matcher(config, &actions).unwrap();
 
         assert_eq!(
-            matcher.evaluate(&TestCtx {
-                value: "deep".into()
-            }),
+            matcher
+                .evaluate(&TestCtx {
+                    value: "deep".into()
+                })
+                .into_action(),
             Some("nested_typed".to_string())
         );
-        assert_eq!(matcher.evaluate(&TestCtx { value: "x".into() }), None);
+        assert_eq!(
+            matcher
+                .evaluate(&TestCtx { value: "x".into() })
+                .into_action(),
+            None
+        );
     }
 
     #[test]

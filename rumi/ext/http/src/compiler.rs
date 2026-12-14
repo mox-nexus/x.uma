@@ -371,16 +371,16 @@ mod tests {
         let matcher = route_match.compile("api_backend").unwrap();
 
         let msg = RequestBuilder::new().path("/api/users").build();
-        assert_eq!(matcher.evaluate(&msg), Some("api_backend"));
+        assert_eq!(matcher.evaluate(&msg).into_action(), Some("api_backend"));
 
         let msg = RequestBuilder::new().path("/api").build();
-        assert_eq!(matcher.evaluate(&msg), Some("api_backend"));
+        assert_eq!(matcher.evaluate(&msg).into_action(), Some("api_backend"));
 
         let msg = RequestBuilder::new().path("/other").build();
-        assert_eq!(matcher.evaluate(&msg), None);
+        assert_eq!(matcher.evaluate(&msg).into_action(), None);
 
         let msg = RequestBuilder::new().path("/apifoo").build();
-        assert_eq!(matcher.evaluate(&msg), Some("api_backend"));
+        assert_eq!(matcher.evaluate(&msg).into_action(), Some("api_backend"));
     }
 
     #[test]
@@ -395,13 +395,13 @@ mod tests {
         let matcher = route_match.compile("health_check").unwrap();
 
         let msg = RequestBuilder::new().path("/api/v1/health").build();
-        assert_eq!(matcher.evaluate(&msg), Some("health_check"));
+        assert_eq!(matcher.evaluate(&msg).into_action(), Some("health_check"));
 
         let msg = RequestBuilder::new().path("/api/v1/health/").build();
-        assert_eq!(matcher.evaluate(&msg), None);
+        assert_eq!(matcher.evaluate(&msg).into_action(), None);
 
         let msg = RequestBuilder::new().path("/api/v1").build();
-        assert_eq!(matcher.evaluate(&msg), None);
+        assert_eq!(matcher.evaluate(&msg).into_action(), None);
     }
 
     #[test]
@@ -416,16 +416,16 @@ mod tests {
         let matcher = route_match.compile("user_detail").unwrap();
 
         let msg = RequestBuilder::new().path("/users/123").build();
-        assert_eq!(matcher.evaluate(&msg), Some("user_detail"));
+        assert_eq!(matcher.evaluate(&msg).into_action(), Some("user_detail"));
 
         let msg = RequestBuilder::new().path("/users/1").build();
-        assert_eq!(matcher.evaluate(&msg), Some("user_detail"));
+        assert_eq!(matcher.evaluate(&msg).into_action(), Some("user_detail"));
 
         let msg = RequestBuilder::new().path("/users/abc").build();
-        assert_eq!(matcher.evaluate(&msg), None);
+        assert_eq!(matcher.evaluate(&msg).into_action(), None);
 
         let msg = RequestBuilder::new().path("/users/123/edit").build();
-        assert_eq!(matcher.evaluate(&msg), None);
+        assert_eq!(matcher.evaluate(&msg).into_action(), None);
     }
 
     // ========== End-to-End Method Matching ==========
@@ -440,13 +440,13 @@ mod tests {
         let matcher = route_match.compile("write_endpoint").unwrap();
 
         let msg = RequestBuilder::new().method("POST").path("/").build();
-        assert_eq!(matcher.evaluate(&msg), Some("write_endpoint"));
+        assert_eq!(matcher.evaluate(&msg).into_action(), Some("write_endpoint"));
 
         let msg = RequestBuilder::new().method("GET").path("/").build();
-        assert_eq!(matcher.evaluate(&msg), None);
+        assert_eq!(matcher.evaluate(&msg).into_action(), None);
 
         let msg = RequestBuilder::new().method("PUT").path("/").build();
-        assert_eq!(matcher.evaluate(&msg), None);
+        assert_eq!(matcher.evaluate(&msg).into_action(), None);
     }
 
     // ========== End-to-End Header Matching ==========
@@ -467,16 +467,16 @@ mod tests {
             .path("/")
             .header("x-api-version", "v2")
             .build();
-        assert_eq!(matcher.evaluate(&msg), Some("v2_api"));
+        assert_eq!(matcher.evaluate(&msg).into_action(), Some("v2_api"));
 
         let msg = RequestBuilder::new()
             .path("/")
             .header("x-api-version", "v1")
             .build();
-        assert_eq!(matcher.evaluate(&msg), None);
+        assert_eq!(matcher.evaluate(&msg).into_action(), None);
 
         let msg = RequestBuilder::new().path("/").build();
-        assert_eq!(matcher.evaluate(&msg), None);
+        assert_eq!(matcher.evaluate(&msg).into_action(), None);
     }
 
     #[test]
@@ -495,13 +495,13 @@ mod tests {
             .path("/")
             .header("authorization", "Bearer token123")
             .build();
-        assert_eq!(matcher.evaluate(&msg), Some("authenticated"));
+        assert_eq!(matcher.evaluate(&msg).into_action(), Some("authenticated"));
 
         let msg = RequestBuilder::new()
             .path("/")
             .header("authorization", "Basic base64creds")
             .build();
-        assert_eq!(matcher.evaluate(&msg), None);
+        assert_eq!(matcher.evaluate(&msg).into_action(), None);
     }
 
     // ========== End-to-End Query Param Matching ==========
@@ -519,13 +519,13 @@ mod tests {
         let matcher = route_match.compile("json_response").unwrap();
 
         let msg = RequestBuilder::new().path("/data?format=json").build();
-        assert_eq!(matcher.evaluate(&msg), Some("json_response"));
+        assert_eq!(matcher.evaluate(&msg).into_action(), Some("json_response"));
 
         let msg = RequestBuilder::new().path("/data?format=xml").build();
-        assert_eq!(matcher.evaluate(&msg), None);
+        assert_eq!(matcher.evaluate(&msg).into_action(), None);
 
         let msg = RequestBuilder::new().path("/data").build();
-        assert_eq!(matcher.evaluate(&msg), None);
+        assert_eq!(matcher.evaluate(&msg).into_action(), None);
     }
 
     // ========== End-to-End Combined Conditions (AND) ==========
@@ -546,16 +546,16 @@ mod tests {
             .method("POST")
             .path("/api/users")
             .build();
-        assert_eq!(matcher.evaluate(&msg), Some("api_write"));
+        assert_eq!(matcher.evaluate(&msg).into_action(), Some("api_write"));
 
         let msg = RequestBuilder::new()
             .method("GET")
             .path("/api/users")
             .build();
-        assert_eq!(matcher.evaluate(&msg), None);
+        assert_eq!(matcher.evaluate(&msg).into_action(), None);
 
         let msg = RequestBuilder::new().method("POST").path("/other").build();
-        assert_eq!(matcher.evaluate(&msg), None);
+        assert_eq!(matcher.evaluate(&msg).into_action(), None);
     }
 
     #[test]
@@ -582,21 +582,21 @@ mod tests {
             .path("/api/v2/resource?dry-run=true")
             .header("content-type", "application/json")
             .build();
-        assert_eq!(matcher.evaluate(&msg), Some("v2_api_dry_run"));
+        assert_eq!(matcher.evaluate(&msg).into_action(), Some("v2_api_dry_run"));
 
         let msg = RequestBuilder::new()
             .method("PUT")
             .path("/api/v2/resource")
             .header("content-type", "application/json")
             .build();
-        assert_eq!(matcher.evaluate(&msg), None);
+        assert_eq!(matcher.evaluate(&msg).into_action(), None);
 
         let msg = RequestBuilder::new()
             .method("PUT")
             .path("/api/v2/resource?dry-run=true")
             .header("content-type", "text/plain")
             .build();
-        assert_eq!(matcher.evaluate(&msg), None);
+        assert_eq!(matcher.evaluate(&msg).into_action(), None);
     }
 
     // ========== End-to-End Multiple Routes (OR) ==========
@@ -621,13 +621,13 @@ mod tests {
         let matcher = compile_route_matches(&matches, "health_check", None).unwrap();
 
         let msg = RequestBuilder::new().path("/health").build();
-        assert_eq!(matcher.evaluate(&msg), Some("health_check"));
+        assert_eq!(matcher.evaluate(&msg).into_action(), Some("health_check"));
 
         let msg = RequestBuilder::new().path("/ready").build();
-        assert_eq!(matcher.evaluate(&msg), Some("health_check"));
+        assert_eq!(matcher.evaluate(&msg).into_action(), Some("health_check"));
 
         let msg = RequestBuilder::new().path("/other").build();
-        assert_eq!(matcher.evaluate(&msg), None);
+        assert_eq!(matcher.evaluate(&msg).into_action(), None);
     }
 
     #[test]
@@ -643,10 +643,13 @@ mod tests {
             compile_route_matches(&matches, "api_backend", Some("default_backend")).unwrap();
 
         let msg = RequestBuilder::new().path("/api/users").build();
-        assert_eq!(matcher.evaluate(&msg), Some("api_backend"));
+        assert_eq!(matcher.evaluate(&msg).into_action(), Some("api_backend"));
 
         let msg = RequestBuilder::new().path("/other").build();
-        assert_eq!(matcher.evaluate(&msg), Some("default_backend"));
+        assert_eq!(
+            matcher.evaluate(&msg).into_action(),
+            Some("default_backend")
+        );
     }
 
     #[test]
@@ -666,10 +669,10 @@ mod tests {
         let matcher = compile_catch_all("catch_all").unwrap();
 
         let msg = RequestBuilder::new().path("/anything").build();
-        assert_eq!(matcher.evaluate(&msg), Some("catch_all"));
+        assert_eq!(matcher.evaluate(&msg).into_action(), Some("catch_all"));
 
         let msg = RequestBuilder::new().path("/").build();
-        assert_eq!(matcher.evaluate(&msg), Some("catch_all"));
+        assert_eq!(matcher.evaluate(&msg).into_action(), Some("catch_all"));
     }
 
     // ========== Edge Cases ==========
@@ -686,7 +689,7 @@ mod tests {
         let matcher = route_match.compile("api_backend").unwrap();
 
         let msg = RequestBuilder::new().method("GET").build();
-        assert_eq!(matcher.evaluate(&msg), None);
+        assert_eq!(matcher.evaluate(&msg).into_action(), None);
     }
 
     #[test]
@@ -702,7 +705,7 @@ mod tests {
 
         // An empty message: no transport needed to assert INV-1.
         let msg = HttpMessageBuilder::new().build();
-        assert_eq!(matcher.evaluate(&msg), None);
+        assert_eq!(matcher.evaluate(&msg).into_action(), None);
     }
 
     // ── Regression: declared limits and invalid patterns ────────────────────

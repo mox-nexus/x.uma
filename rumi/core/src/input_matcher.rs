@@ -11,7 +11,7 @@
 //! - [`SuffixMatcher`] — String suffix match
 //! - [`ContainsMatcher`] — String contains match
 
-use crate::MatchingData;
+use crate::{MatchResult, MatchingData};
 use std::fmt::Debug;
 
 /// Matches against type-erased [`MatchingData`].
@@ -31,19 +31,21 @@ use std::fmt::Debug;
 /// use rumi::{InputMatcher, MatchingData, ExactMatcher};
 ///
 /// let matcher = ExactMatcher::new("hello");
-/// assert!(matcher.matches(&MatchingData::String("hello".to_string())));
-/// assert!(!matcher.matches(&MatchingData::String("world".to_string())));
+/// assert!(matcher.matches(&MatchingData::String("hello".to_string())).is_match());
+/// assert!(!matcher.matches(&MatchingData::String("world".to_string())).is_match());
 /// ```
 #[diagnostic::on_unimplemented(
     message = "`{Self}` does not implement `InputMatcher`",
     label = "this type cannot match against MatchingData",
-    note = "InputMatcher is domain-agnostic — use built-in matchers (ExactMatcher, PrefixMatcher, StringMatcher, etc.) or implement the `matches(&self, &MatchingData) -> bool` method"
+    note = "InputMatcher is domain-agnostic — use built-in matchers (ExactMatcher, PrefixMatcher, StringMatcher, etc.) or implement the `matches(&self, &MatchingData) -> MatchResult` method"
 )]
 pub trait InputMatcher: Send + Sync + Debug {
-    /// Check if the given value matches.
+    /// Decide whether the given value matches.
     ///
-    /// Returns `false` if the value type is incompatible with this matcher.
-    fn matches(&self, value: &MatchingData) -> bool;
+    /// A value of a type this matcher does not read is
+    /// [`MatchResult::NoMatch`]. [`MatchResult::Undecided`] says the matcher
+    /// could not tell, and stops the evaluation without its fallback (D-072).
+    fn matches(&self, value: &MatchingData) -> MatchResult;
 
     /// Returns the data types this matcher supports.
     ///
@@ -56,7 +58,7 @@ pub trait InputMatcher: Send + Sync + Debug {
 // Blanket implementation for boxed InputMatchers
 #[diagnostic::do_not_recommend]
 impl InputMatcher for Box<dyn InputMatcher> {
-    fn matches(&self, value: &MatchingData) -> bool {
+    fn matches(&self, value: &MatchingData) -> MatchResult {
         (**self).matches(value)
     }
 
@@ -79,9 +81,9 @@ impl InputMatcher for Box<dyn InputMatcher> {
 /// use rumi::{InputMatcher, MatchingData, ExactMatcher};
 ///
 /// let matcher = ExactMatcher::new("hello");
-/// assert!(matcher.matches(&"hello".into()));
-/// assert!(!matcher.matches(&"Hello".into())); // case-sensitive
-/// assert!(!matcher.matches(&"hello ".into())); // no trimming
+/// assert!(matcher.matches(&"hello".into()).is_match());
+/// assert!(!matcher.matches(&"Hello".into()).is_match()); // case-sensitive
+/// assert!(!matcher.matches(&"hello ".into()).is_match()); // no trimming
 /// ```
 #[derive(Debug, Clone)]
 pub struct ExactMatcher {
@@ -104,8 +106,8 @@ impl ExactMatcher {
 }
 
 impl InputMatcher for ExactMatcher {
-    fn matches(&self, value: &MatchingData) -> bool {
-        value.as_str().is_some_and(|s| s == self.expected)
+    fn matches(&self, value: &MatchingData) -> MatchResult {
+        MatchResult::from(value.as_str().is_some_and(|s| s == self.expected))
     }
 }
 
@@ -119,9 +121,9 @@ impl InputMatcher for ExactMatcher {
 /// use rumi::{InputMatcher, MatchingData, PrefixMatcher};
 ///
 /// let matcher = PrefixMatcher::new("/api/");
-/// assert!(matcher.matches(&"/api/users".into()));
-/// assert!(matcher.matches(&"/api/".into()));
-/// assert!(!matcher.matches(&"/users".into()));
+/// assert!(matcher.matches(&"/api/users".into()).is_match());
+/// assert!(matcher.matches(&"/api/".into()).is_match());
+/// assert!(!matcher.matches(&"/users".into()).is_match());
 /// ```
 #[derive(Debug, Clone)]
 pub struct PrefixMatcher {
@@ -144,8 +146,8 @@ impl PrefixMatcher {
 }
 
 impl InputMatcher for PrefixMatcher {
-    fn matches(&self, value: &MatchingData) -> bool {
-        value.as_str().is_some_and(|s| s.starts_with(&self.prefix))
+    fn matches(&self, value: &MatchingData) -> MatchResult {
+        MatchResult::from(value.as_str().is_some_and(|s| s.starts_with(&self.prefix)))
     }
 }
 
@@ -159,8 +161,8 @@ impl InputMatcher for PrefixMatcher {
 /// use rumi::{InputMatcher, MatchingData, SuffixMatcher};
 ///
 /// let matcher = SuffixMatcher::new(".json");
-/// assert!(matcher.matches(&"data.json".into()));
-/// assert!(!matcher.matches(&"data.xml".into()));
+/// assert!(matcher.matches(&"data.json".into()).is_match());
+/// assert!(!matcher.matches(&"data.xml".into()).is_match());
 /// ```
 #[derive(Debug, Clone)]
 pub struct SuffixMatcher {
@@ -183,8 +185,8 @@ impl SuffixMatcher {
 }
 
 impl InputMatcher for SuffixMatcher {
-    fn matches(&self, value: &MatchingData) -> bool {
-        value.as_str().is_some_and(|s| s.ends_with(&self.suffix))
+    fn matches(&self, value: &MatchingData) -> MatchResult {
+        MatchResult::from(value.as_str().is_some_and(|s| s.ends_with(&self.suffix)))
     }
 }
 
@@ -198,9 +200,9 @@ impl InputMatcher for SuffixMatcher {
 /// use rumi::{InputMatcher, MatchingData, ContainsMatcher};
 ///
 /// let matcher = ContainsMatcher::new("error");
-/// assert!(matcher.matches(&"connection error".into()));
-/// assert!(matcher.matches(&"error: timeout".into()));
-/// assert!(!matcher.matches(&"success".into()));
+/// assert!(matcher.matches(&"connection error".into()).is_match());
+/// assert!(matcher.matches(&"error: timeout".into()).is_match());
+/// assert!(!matcher.matches(&"success".into()).is_match());
 /// ```
 #[derive(Debug, Clone)]
 pub struct ContainsMatcher {
@@ -223,8 +225,8 @@ impl ContainsMatcher {
 }
 
 impl InputMatcher for ContainsMatcher {
-    fn matches(&self, value: &MatchingData) -> bool {
-        value.as_str().is_some_and(|s| s.contains(&self.substring))
+    fn matches(&self, value: &MatchingData) -> MatchResult {
+        MatchResult::from(value.as_str().is_some_and(|s| s.contains(&self.substring)))
     }
 }
 
@@ -242,8 +244,8 @@ impl InputMatcher for ContainsMatcher {
 /// use rumi::{InputMatcher, MatchingData, BoolMatcher};
 ///
 /// let matcher = BoolMatcher::new(true);
-/// assert!(matcher.matches(&MatchingData::Bool(true)));
-/// assert!(!matcher.matches(&MatchingData::Bool(false)));
+/// assert!(matcher.matches(&MatchingData::Bool(true)).is_match());
+/// assert!(!matcher.matches(&MatchingData::Bool(false)).is_match());
 /// ```
 #[derive(Debug, Clone)]
 pub struct BoolMatcher {
@@ -259,8 +261,8 @@ impl BoolMatcher {
 }
 
 impl InputMatcher for BoolMatcher {
-    fn matches(&self, value: &MatchingData) -> bool {
-        value.as_bool().is_some_and(|b| b == self.expected)
+    fn matches(&self, value: &MatchingData) -> MatchResult {
+        MatchResult::from(value.as_bool().is_some_and(|b| b == self.expected))
     }
 
     fn supported_types(&self) -> &[&'static str] {
@@ -284,13 +286,13 @@ impl InputMatcher for BoolMatcher {
 ///
 /// // Case-insensitive prefix match
 /// let matcher = StringMatcher::prefix("/API/", true);
-/// assert!(matcher.matches(&"/api/users".into()));
-/// assert!(matcher.matches(&"/API/users".into()));
+/// assert!(matcher.matches(&"/api/users".into()).is_match());
+/// assert!(matcher.matches(&"/API/users".into()).is_match());
 ///
 /// // Regex match
 /// let matcher = StringMatcher::regex(r"^user-\d+$").unwrap();
-/// assert!(matcher.matches(&"user-123".into()));
-/// assert!(!matcher.matches(&"user-abc".into()));
+/// assert!(matcher.matches(&"user-123".into()).is_match());
+/// assert!(!matcher.matches(&"user-abc".into()).is_match());
 /// ```
 #[derive(Debug, Clone)]
 pub enum StringMatcher {
@@ -384,12 +386,12 @@ fn bounded_regex(pattern: &str) -> Result<regex::Regex, regex::Error> {
 }
 
 impl InputMatcher for StringMatcher {
-    fn matches(&self, value: &MatchingData) -> bool {
+    fn matches(&self, value: &MatchingData) -> MatchResult {
         let Some(input) = value.as_str() else {
-            return false;
+            return MatchResult::NoMatch;
         };
 
-        match self {
+        MatchResult::from(match self {
             Self::Exact { value, ignore_case } => {
                 if *ignore_case {
                     input.eq_ignore_ascii_case(value)
@@ -426,7 +428,7 @@ impl InputMatcher for StringMatcher {
                 }
             }
             Self::Regex(re) => re.is_match(input),
-        }
+        })
     }
 }
 
@@ -526,87 +528,89 @@ mod tests {
     #[test]
     fn test_exact_matcher() {
         let matcher = ExactMatcher::new("hello");
-        assert!(matcher.matches(&"hello".into()));
-        assert!(!matcher.matches(&"Hello".into()));
-        assert!(!matcher.matches(&"hello world".into()));
-        assert!(!matcher.matches(&MatchingData::Int(42)));
+        assert!(matcher.matches(&"hello".into()).is_match());
+        assert!(!matcher.matches(&"Hello".into()).is_match());
+        assert!(!matcher.matches(&"hello world".into()).is_match());
+        assert!(!matcher.matches(&MatchingData::Int(42)).is_match());
     }
 
     #[test]
     fn test_prefix_matcher() {
         let matcher = PrefixMatcher::new("/api/");
-        assert!(matcher.matches(&"/api/users".into()));
-        assert!(matcher.matches(&"/api/".into()));
-        assert!(!matcher.matches(&"/users".into()));
+        assert!(matcher.matches(&"/api/users".into()).is_match());
+        assert!(matcher.matches(&"/api/".into()).is_match());
+        assert!(!matcher.matches(&"/users".into()).is_match());
     }
 
     #[test]
     fn test_suffix_matcher() {
         let matcher = SuffixMatcher::new(".json");
-        assert!(matcher.matches(&"file.json".into()));
-        assert!(matcher.matches(&".json".into()));
-        assert!(!matcher.matches(&"file.xml".into()));
+        assert!(matcher.matches(&"file.json".into()).is_match());
+        assert!(matcher.matches(&".json".into()).is_match());
+        assert!(!matcher.matches(&"file.xml".into()).is_match());
     }
 
     #[test]
     fn test_contains_matcher() {
         let matcher = ContainsMatcher::new("error");
-        assert!(matcher.matches(&"an error occurred".into()));
-        assert!(matcher.matches(&"error".into()));
-        assert!(!matcher.matches(&"success".into()));
+        assert!(matcher.matches(&"an error occurred".into()).is_match());
+        assert!(matcher.matches(&"error".into()).is_match());
+        assert!(!matcher.matches(&"success".into()).is_match());
     }
 
     #[test]
     fn test_bool_matcher() {
         let matcher = BoolMatcher::new(true);
-        assert!(matcher.matches(&MatchingData::Bool(true)));
-        assert!(!matcher.matches(&MatchingData::Bool(false)));
-        assert!(!matcher.matches(&MatchingData::String("true".into())));
+        assert!(matcher.matches(&MatchingData::Bool(true)).is_match());
+        assert!(!matcher.matches(&MatchingData::Bool(false)).is_match());
+        assert!(!matcher
+            .matches(&MatchingData::String("true".into()))
+            .is_match());
     }
 
     #[test]
     fn test_string_matcher_exact() {
         let m = StringMatcher::exact("hello", false);
-        assert!(m.matches(&"hello".into()));
-        assert!(!m.matches(&"Hello".into()));
+        assert!(m.matches(&"hello".into()).is_match());
+        assert!(!m.matches(&"Hello".into()).is_match());
 
         let m = StringMatcher::exact("hello", true);
-        assert!(m.matches(&"hello".into()));
-        assert!(m.matches(&"HELLO".into()));
+        assert!(m.matches(&"hello".into()).is_match());
+        assert!(m.matches(&"HELLO".into()).is_match());
     }
 
     #[test]
     fn test_string_matcher_prefix() {
         let m = StringMatcher::prefix("/api/", false);
-        assert!(m.matches(&"/api/users".into()));
-        assert!(!m.matches(&"/API/users".into()));
+        assert!(m.matches(&"/api/users".into()).is_match());
+        assert!(!m.matches(&"/API/users".into()).is_match());
 
         let m = StringMatcher::prefix("/api/", true);
-        assert!(m.matches(&"/API/users".into()));
+        assert!(m.matches(&"/API/users".into()).is_match());
     }
 
     #[test]
     fn test_string_matcher_suffix() {
         let m = StringMatcher::suffix(".JSON", true);
-        assert!(m.matches(&"file.json".into()));
-        assert!(m.matches(&"file.JSON".into()));
+        assert!(m.matches(&"file.json".into()).is_match());
+        assert!(m.matches(&"file.JSON".into()).is_match());
     }
 
     #[test]
     fn test_string_matcher_contains() {
         let m = StringMatcher::contains("error", true);
-        assert!(m.matches(&"an ERROR occurred".into()));
+        assert!(m.matches(&"an ERROR occurred".into()).is_match());
     }
 
     #[test]
     fn test_string_matcher_regex() {
         let m = StringMatcher::regex(r"^user-\d+$").unwrap();
-        assert!(m.matches(&"user-123".into()));
-        assert!(!m.matches(&"user-abc".into()));
-        assert!(!m.matches(&"USER-123".into()));
+        assert!(m.matches(&"user-123".into()).is_match());
+        assert!(!m.matches(&"user-abc".into()).is_match());
+        assert!(!m.matches(&"USER-123".into()).is_match());
 
         let m = StringMatcher::regex_ignore_case(r"^user-\d+$").unwrap();
-        assert!(m.matches(&"USER-123".into()));
+        assert!(m.matches(&"USER-123".into()).is_match());
     }
 
     #[test]

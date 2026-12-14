@@ -55,13 +55,13 @@ impl KvMatcher {
     #[wasm_bindgen(unchecked_return_type = "string | undefined")]
     pub fn evaluate(&self, context: JsValue) -> Result<JsValue, JsValue> {
         let ctx = build_context_from_js(&context)?;
-        Ok(self.actions.action(self.inner.evaluate(&ctx)))
+        Ok(self.actions.action(self.inner.evaluate(&ctx).into_action()))
     }
 
     /// The decision as an object: `{ matched, action, index, fallback, undecided }`.
     pub fn decide(&self, context: JsValue) -> Result<JsValue, JsValue> {
         let ctx = build_context_from_js(&context)?;
-        Ok(self.actions.decide(self.inner.outcome(&ctx)))
+        Ok(self.actions.decide(self.inner.evaluate(&ctx)))
     }
 
     /// Every action this matcher can return, in index order.

@@ -270,7 +270,7 @@ mod tests {
             Some(OnMatch::Action("denied")),
         );
 
-        assert_eq!(matcher.evaluate(&ctx), Some("allowed"));
+        assert_eq!(matcher.evaluate(&ctx).into_action(), Some("allowed"));
     }
 }
 
@@ -340,10 +340,16 @@ mod config_tests {
         let matcher = registry.load_matcher(config).unwrap();
 
         let ctx = KvContext::new().with("role", "admin");
-        assert_eq!(matcher.evaluate(&ctx), Some("allow".to_string()));
+        assert_eq!(
+            matcher.evaluate(&ctx).into_action(),
+            Some("allow".to_string())
+        );
 
         let ctx = KvContext::new().with("role", "viewer");
-        assert_eq!(matcher.evaluate(&ctx), Some("deny".to_string()));
+        assert_eq!(
+            matcher.evaluate(&ctx).into_action(),
+            Some("deny".to_string())
+        );
     }
 
     #[test]
@@ -364,10 +370,13 @@ mod config_tests {
         let ctx = KvContext::new()
             .with("role", "admin")
             .with("org", "acme-corp");
-        assert_eq!(matcher.evaluate(&ctx), Some("admin_acme".to_string()));
+        assert_eq!(
+            matcher.evaluate(&ctx).into_action(),
+            Some("admin_acme".to_string())
+        );
 
         let ctx = KvContext::new().with("role", "admin").with("org", "other");
-        assert_eq!(matcher.evaluate(&ctx), None);
+        assert_eq!(matcher.evaluate(&ctx).into_action(), None);
     }
 }
 

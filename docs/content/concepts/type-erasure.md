@@ -30,7 +30,7 @@ trait DataInput<Ctx> {
 
 // InputMatcher is NOT generic — knows only about MatchingData
 trait InputMatcher {
-    fn matches(&self, value: &MatchingData) -> bool;
+    fn matches(&self, value: &MatchingData) -> MatchResult;
 }
 ```
 

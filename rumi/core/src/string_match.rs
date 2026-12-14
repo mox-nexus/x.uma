@@ -175,40 +175,54 @@ mod tests {
     fn exact_compiles() {
         let spec = StringMatchSpec::Exact("hello".into());
         let m = spec.to_input_matcher().unwrap();
-        assert!(m.matches(&MatchingData::String("hello".into())));
-        assert!(!m.matches(&MatchingData::String("world".into())));
+        assert!(m.matches(&MatchingData::String("hello".into())).is_match());
+        assert!(!m.matches(&MatchingData::String("world".into())).is_match());
     }
 
     #[test]
     fn prefix_compiles() {
         let spec = StringMatchSpec::Prefix("/api".into());
         let m = spec.to_input_matcher().unwrap();
-        assert!(m.matches(&MatchingData::String("/api/users".into())));
-        assert!(!m.matches(&MatchingData::String("/other".into())));
+        assert!(m
+            .matches(&MatchingData::String("/api/users".into()))
+            .is_match());
+        assert!(!m.matches(&MatchingData::String("/other".into())).is_match());
     }
 
     #[test]
     fn suffix_compiles() {
         let spec = StringMatchSpec::Suffix(".rs".into());
         let m = spec.to_input_matcher().unwrap();
-        assert!(m.matches(&MatchingData::String("main.rs".into())));
-        assert!(!m.matches(&MatchingData::String("main.py".into())));
+        assert!(m
+            .matches(&MatchingData::String("main.rs".into()))
+            .is_match());
+        assert!(!m
+            .matches(&MatchingData::String("main.py".into()))
+            .is_match());
     }
 
     #[test]
     fn contains_compiles() {
         let spec = StringMatchSpec::Contains("error".into());
         let m = spec.to_input_matcher().unwrap();
-        assert!(m.matches(&MatchingData::String("an error occurred".into())));
-        assert!(!m.matches(&MatchingData::String("success".into())));
+        assert!(m
+            .matches(&MatchingData::String("an error occurred".into()))
+            .is_match());
+        assert!(!m
+            .matches(&MatchingData::String("success".into()))
+            .is_match());
     }
 
     #[test]
     fn regex_compiles() {
         let spec = StringMatchSpec::Regex(r"^user-\d+$".into());
         let m = spec.to_input_matcher().unwrap();
-        assert!(m.matches(&MatchingData::String("user-123".into())));
-        assert!(!m.matches(&MatchingData::String("user-abc".into())));
+        assert!(m
+            .matches(&MatchingData::String("user-123".into()))
+            .is_match());
+        assert!(!m
+            .matches(&MatchingData::String("user-abc".into()))
+            .is_match());
     }
 
     #[test]
@@ -380,6 +394,7 @@ mod ignore_case_tests {
         spec.to_input_matcher_with_case(ignore_case)
             .unwrap()
             .matches(&MatchingData::String(input.into()))
+            .is_match()
     }
 
     /// The flag was read from the proto and discarded, so a rule that read

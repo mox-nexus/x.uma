@@ -168,7 +168,7 @@ fn main() {
         .method("GET")
         .path("/api/users")
         .build();
-    assert_eq!(matcher.evaluate(&request), Some("api_read".to_string()));
+    assert_eq!(matcher.evaluate(&request).into_action(), Some("api_read".to_string()));
 }
 ```
 

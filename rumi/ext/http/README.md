@@ -39,7 +39,7 @@ let config = MatcherIr::list(vec![FieldMatcherIr {
 let matcher = registry.load_matcher(config).unwrap();
 
 let req = HttpMessageBuilder::new().method("GET").path("/api/users?page=2").build();
-assert_eq!(matcher.evaluate(&req), Some("api_read".to_string()));
+assert_eq!(matcher.evaluate(&req).into_action(), Some("api_read".to_string()));
 # }
 ```
 

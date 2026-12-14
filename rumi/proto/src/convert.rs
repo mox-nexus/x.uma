@@ -694,12 +694,12 @@ mod tests {
         let shouting = rumi_kv::KvContext::new().with("role", "ADMIN");
 
         assert_eq!(
-            build(true).evaluate(&shouting),
+            build(true).evaluate(&shouting).into_action(),
             Some("allow".to_string()),
             "ignoreCase: true must match ADMIN"
         );
         assert_eq!(
-            build(false).evaluate(&shouting),
+            build(false).evaluate(&shouting).into_action(),
             None,
             "without the flag it must stay case-sensitive"
         );
@@ -758,10 +758,13 @@ mod tests {
         let matcher = load_proto_matcher(&registry, &actions, &resolver, &proto).unwrap();
 
         let ctx = rumi_kv::KvContext::new().with("role", "admin");
-        assert_eq!(matcher.evaluate(&ctx), Some("allow".to_string()));
+        assert_eq!(
+            matcher.evaluate(&ctx).into_action(),
+            Some("allow".to_string())
+        );
 
         let ctx = rumi_kv::KvContext::new().with("role", "viewer");
-        assert_eq!(matcher.evaluate(&ctx), None);
+        assert_eq!(matcher.evaluate(&ctx).into_action(), None);
     }
 
     #[test]
@@ -826,10 +829,16 @@ mod tests {
         let matcher = load_proto_matcher(&registry, &actions, &resolver, &proto).unwrap();
 
         let ctx = rumi_kv::KvContext::new().with("role", "admin");
-        assert_eq!(matcher.evaluate(&ctx), Some("allow".to_string()));
+        assert_eq!(
+            matcher.evaluate(&ctx).into_action(),
+            Some("allow".to_string())
+        );
 
         let ctx = rumi_kv::KvContext::new().with("role", "viewer");
-        assert_eq!(matcher.evaluate(&ctx), Some("deny".to_string()));
+        assert_eq!(
+            matcher.evaluate(&ctx).into_action(),
+            Some("deny".to_string())
+        );
     }
 
     #[test]
@@ -906,17 +915,20 @@ mod tests {
         let ctx = rumi_kv::KvContext::new()
             .with("role", "admin")
             .with("org", "acme");
-        assert_eq!(matcher.evaluate(&ctx), Some("admin_acme".to_string()));
+        assert_eq!(
+            matcher.evaluate(&ctx).into_action(),
+            Some("admin_acme".to_string())
+        );
 
         let ctx = rumi_kv::KvContext::new()
             .with("role", "admin")
             .with("org", "other");
-        assert_eq!(matcher.evaluate(&ctx), None);
+        assert_eq!(matcher.evaluate(&ctx).into_action(), None);
 
         let ctx = rumi_kv::KvContext::new()
             .with("role", "viewer")
             .with("org", "other");
-        assert_eq!(matcher.evaluate(&ctx), None);
+        assert_eq!(matcher.evaluate(&ctx).into_action(), None);
     }
 }
 
