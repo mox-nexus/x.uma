@@ -1,0 +1,73 @@
+# PENDING (D-071, D-073): the Claude config types and the CEL stubs in rumi-proto go
+# away with rumi-claude and rumi-cel; BoolMatcherConfig and StringMatcherConfig
+# remain to fix. Flip to `severity: error` after that.
+id: inv-strict-config-serde
+language: Rust
+severity: warning
+message: "INV-STRICT-CONFIG-SERDE (protocol-mastery §3 'Unknown fields are rejected', design-mastery §3): hand-written config structs deriving Deserialize must carry #[serde(deny_unknown_fields)] and must not silently default fields via #[serde(default)]."
+files:
+  - rumi/core/src/**/*.rs
+  - rumi/proto/src/**/*.rs
+  - rumi/ext/kv/src/**/*.rs
+  - rumi/ext/http/src/**/*.rs
+  - rumi/cli/src/**/*.rs
+  - rumi/crusts/*/src/**/*.rs
+ignores:
+  - rumi/proto/src/gen/**
+  - rumi/ext/test/**
+utils:
+  in-test:
+    any:
+      - inside:
+          stopBy: end
+          kind: mod_item
+          follows:
+            all:
+              - kind: attribute_item
+              - regex: (?s)^#\[cfg\(.*\btest\b.*\)\]$
+              - not:
+                  regex: \bnot\s*\(\s*test\s*\)
+            stopBy:
+              not:
+                any:
+                  - kind: attribute_item
+                  - kind: line_comment
+                  - kind: block_comment
+      - inside:
+          stopBy: end
+          kind: function_item
+          follows:
+            kind: attribute_item
+            regex: ^#\[test\]$
+            stopBy:
+              not:
+                any:
+                  - kind: attribute_item
+                  - kind: line_comment
+                  - kind: block_comment
+rule:
+  any:
+    - kind: struct_item
+      follows:
+        kind: attribute_item
+        regex: (?s)derive\([^)]*\bDeserialize\b
+        stopBy:
+          not:
+            any:
+              - kind: attribute_item
+              - kind: line_comment
+              - kind: block_comment
+      not:
+        follows:
+          kind: attribute_item
+          regex: (?s)serde\([^)]*\bdeny_unknown_fields\b
+          stopBy:
+            not:
+              any:
+                - kind: attribute_item
+                - kind: line_comment
+                - kind: block_comment
+    - kind: attribute_item
+      regex: (?s)^#\[(?:cfg_attr\([^)]*,\s*)?serde\([^)]*\bdefault\b
+  not:
+    matches: in-test

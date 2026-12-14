@@ -1,0 +1,20 @@
+id: inv-no-crate-clippy-suppress
+valid:
+  - |
+    #![allow(clippy::print_stderr)]
+
+    #[allow(clippy::all, clippy::pedantic)]
+    pub mod xds {
+        include!("gen/xds.core.v3.rs");
+    }
+invalid:
+  - |
+    #![allow(
+        clippy::all,
+        clippy::pedantic,
+        rustdoc::all,
+    )]
+  - |
+    #![allow(clippy::pedantic)]
+  - |
+    #![cfg_attr(not(test), allow(clippy::all))]

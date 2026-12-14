@@ -1,0 +1,32 @@
+id: inv-two-type-params
+language: Rust
+severity: error
+message: "INV-TWO-TYPE-PARAMS (rust-mastery §2 'Two type parameters, no more'): Matcher, MatcherKind, MatcherTree, FieldMatcher, and OnMatch must take at most two generic parameters (<Ctx, A>)."
+files:
+  - rumi/core/src/**/*.rs
+ignores:
+  - rumi/proto/src/gen/**
+utils:
+  generic-param:
+    any:
+      - kind: type_parameter
+      - kind: lifetime_parameter
+      - kind: const_parameter
+rule:
+  any:
+    - kind: struct_item
+    - kind: enum_item
+  all:
+    - has:
+        field: name
+        regex: ^(Matcher|MatcherKind|MatcherTree|FieldMatcher|OnMatch)$
+    - has:
+        field: type_parameters
+        has:
+          matches: generic-param
+          follows:
+            stopBy: end
+            matches: generic-param
+            follows:
+              stopBy: end
+              matches: generic-param

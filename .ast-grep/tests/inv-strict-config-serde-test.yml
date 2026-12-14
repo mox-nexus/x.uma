@@ -1,0 +1,49 @@
+id: inv-strict-config-serde
+valid:
+  - |
+    #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+    #[serde(deny_unknown_fields)]
+    pub struct ArgumentMatch {
+        pub name: String,
+    }
+  - |
+    #[derive(Debug, Clone, Deserialize)]
+    #[serde(rename_all = "camelCase", deny_unknown_fields)]
+    pub struct StrictConfig {
+        pub key: String,
+    }
+  - |
+    #[derive(Debug, Clone, Copy, Default)]
+    pub enum ValueType {
+        #[default]
+        String,
+    }
+  - |
+    #[cfg(test)]
+    mod tests {
+        #[derive(serde::Deserialize)]
+        struct TestOnly {
+            #[serde(default)]
+            flag: bool,
+        }
+    }
+invalid:
+  - |
+    #[derive(Debug, Clone, Deserialize)]
+    pub struct BoolMatcherConfig {
+        pub expected: bool,
+    }
+  - |
+    #[derive(Debug, Clone, serde::Deserialize)]
+    #[serde(deny_unknown_fields)]
+    pub struct StringMatcherConfig {
+        pub value: String,
+        #[serde(default)]
+        pub ignore_case: bool,
+    }
+  - |
+    #[derive(Debug, Clone, serde::Deserialize)]
+    #[serde(deny_unknown_fields, default)]
+    pub struct LenientConfig {
+        pub name: String,
+    }
