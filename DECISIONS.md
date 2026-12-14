@@ -8,6 +8,52 @@ in `scratch/` and gets summarized here.
 
 ---
 
+## 2026-12-14 · What 0.1.0 promises
+
+### D-074 · An authoring form ships in 0.1.0; the config is the stable tier, host-language extension is not
+
+**Vocabulary (D-067).** The **xDS form** is a config written as the xDS
+`Matcher` message in protojson (D-026). An **authoring form** is a shorter
+schema a domain publishes for people to write, which compiles to the xDS form
+and to nothing else.
+
+**Decided.** The maintainer's ruling of 2026-12-14. Revises D-071, which put
+the compact form after 0.1.0, and D-026, which refused a second schema.
+
+1. 0.1.0 ships an authoring form for `http` and for `claude`. Its shape is
+   RFC-0002's to propose and is not decided here.
+2. Whatever its shape, it compiles to the xDS form at load. The engine and
+   both bindings evaluate the xDS form only, so the xDS form stays the one
+   contract a provider implements against.
+3. 0.1.0 promises stability for the xDS form, its type URLs, the authoring
+   form and the client surface (D-070). It does not promise it for the
+   provider traits (D-073) or for any way of extending the engine from Python
+   or TypeScript; those may break in 0.2, and the release note says so.
+
+**Why.** The outcome 0.1.0 is for is rules written in config and run in three
+languages, and a rule of 20 to 30 lines in the xDS form is not something a
+person writes. RFC-0001 put the compact form after 0.1.0 so its shape could
+come from real rules, and named what would overturn that: rules too long to
+review with confidence. The maintainer judged that the config is what users
+will hold longest, so both forms freeze together, and that the surface most
+likely to change is extension from a host language, so that is where the
+promise is withheld. D-026's cost stands and is accepted: a second schema to
+own and version. Its objection to the retired dialect does not carry over,
+because that dialect was a second thing the loaders interpreted with no
+schema behind it, and this one is compiled away before the engine sees it.
+
+**What it entails.** RFC-0002 before any code. A machine-readable schema for
+the authoring form, since most configs are written by an agent reading one.
+Fixtures pair each authoring document with an xDS document of the same
+meaning and run the same cases against both, in the engine and both
+bindings. D-072 item 5, which keeps the
+Gateway API compiler a Rust API, is reopened by RFC-0002.
+
+**Revisit if.** The rules written for the real hook do not fit the shape;
+then the shape changes before the freeze, not after.
+
+---
+
 ## 2026-11-29 · The release surface
 
 The argument, the measurements and the alternatives weighed are in
@@ -60,8 +106,9 @@ D-071.
    warnings. `rumi info [<domain>]` lists domains and their type URLs. Exit 0:
    evaluated, stdout holds the answer (for `kv` and `http`, the result as one
    JSON line). Exit 1: evaluated, but the result has no expression for this
-   context. Exit 2: could not evaluate. `run`, `--stdin`, `--context`,
-   `--deny-action` and every per-domain flag are removed.
+   context. Exit 2: could not evaluate, or, in a domain whose host reads the
+   exit code as a verdict, refused (D-071 item 5). `run`, `--stdin`,
+   `--context`, `--deny-action` and every per-domain flag are removed.
 6. The loader refuses what it does not know, so readers upgrade before
    writers, and the docs say so.
 
@@ -99,11 +146,15 @@ evaluates in a loop; then a packed context is added beside it, not instead.
 4. A CEL expression that errors leaves the match undecided in this domain.
    The xDS spec says it reads as no match, and `http` and `kv` follow the
    spec.
-5. `rumi match claude` answers: a `PermissionDecision` on a `PreToolUse`
-   payload, the `hookSpecificOutput` JSON, exit 0; no match, nothing, exit 0;
-   undecided on `PreToolUse`, a `deny` whose reason names the input, exit 0;
-   an action or undecided on any other event, a message on stderr, exit 1;
-   malformed payload, config that did not load, usage error or panic, exit 2.
+5. `rumi match claude` answers by event. No match on any event: nothing,
+   exit 0. On `PreToolUse`: a `PermissionDecision`, the `hookSpecificOutput`
+   JSON, exit 0; undecided, a `deny` whose reason names the input, exit 0. On
+   any other event, `ALLOW` and `DEFER` are nothing, exit 0, and `DENY`,
+   `ASK` and undecided are a refusal: `{"decision": "block", "reason"}` on
+   stdout, exit 0, where Claude Code documents that field for the event, and
+   the reason on stderr, exit 2, on every other event, including one this
+   build has never heard of. Malformed payload, config that did not load,
+   usage error or panic: exit 2.
 6. `rumi check claude` warns about paths outside a list of documented fields
    kept as data in the crate; `match` never opens that list.
 7. `EventTypeInput`, `ToolNameInput`, `ToolArgInput`, `SessionIdInput`,
@@ -121,15 +172,36 @@ answered with deny, fails closed. The same reasoning answers a `required`
 field that is absent: the author marked it so that absence is not an answer,
 and "no decision" lets the call through in a permissive mode. The matcher
 still invents no policy: the engine reports undecided, and the deny is the
-hook adapter's, which is the host side of D-069.
+hook adapter's, which is the host side of D-069. Outside `PreToolUse` a
+refusal has two documented spellings, the `decision` JSON and exit 2, and by
+default any other non-zero code is a failed hook that lets the action go
+ahead. The JSON is used where it exists because exit 2 is not reliable
+there: on `Stop`, `SubagentStop`, `TaskCompleted` and `TeammateIdle`, Claude
+Code reads an exit 2 whose stderr contains `No such file` or `can't open` as
+a failed hook, and a reason that quotes a path can contain either. `ALLOW`
+and `DEFER` mean go ahead and no decision, which is what silence says; exit
+1 would say it too by default, but it becomes a block under `onFailure:
+"block"` and fails `WorktreeCreate`. `ASK`, which no other event can put to
+a person, is a refusal there.
 
 **What it entails.** Fixtures first, from real payloads. A rule set proven as
-a working Claude Code hook before the freeze. The `Stop` hook's behaviour on
-exit 2 is read from Claude Code's documentation before the table is final. A
-compact authoring form that compiles to this one comes after 0.1.0, shaped by
-the rules written here.
+a working Claude Code hook before the freeze. A Rust panic exits 101, which
+Claude Code reads as a failed hook, so the CLI installs a panic hook that
+exits 2, and a fixture panics on purpose to prove it. The events that take
+the `decision` field are data in the crate, read from Claude Code's hooks
+reference on 2026-12-14: `UserPromptSubmit`, `UserPromptExpansion`,
+`PostToolUse`, `PostToolUseFailure`, `PostToolBatch`, `Stop`, `SubagentStop`,
+`ConfigChange`, `PreCompact`, `TaskCreated`, `TaskCompleted`, `TeammateIdle`.
+The domain's page says what a refusal cannot do, as Claude Code's behaviour
+and not ours: on `PostToolUse` the tool has already run; many events, `SessionStart`
+and `Notification` among them, ignore it; a `Stop` refused
+eight times in a row is overridden; `defer` is honoured only under `-p`.
+`rumi check claude` warns where it can tell. The authoring form that compiles
+to this one ships in 0.1.0 (D-074).
 
 **Revisit if.** Claude Code changes what exit codes or silence mean. Or a
+rule set needs to refuse on `PermissionRequest`, which reads a JSON
+`decision` and not the exit code; then the adapter renders that JSON. Or a
 second gate-like domain needs CEL errors to fail closed; then it becomes a
 property a domain declares, not a Claude special case.
 
@@ -1795,6 +1867,9 @@ That is a small enough change upstream to be worth re-checking each release.
 ## 2026-08-17 · Schema freeze
 
 ### D-026 · protojson is the config format, not a wire format hidden behind a dialect
+
+*Revised by D-074: a domain may publish an authoring form that compiles to
+protojson. protojson stays the one format the engine loads.*
 
 Config files stay — rules are defined in YAML or JSON files, both accepted, as
 they are today. What changes is what is *inside* them. The xDS proto is the
