@@ -155,6 +155,35 @@ jobs:
           BASE_PATH: /x.uma
         run: bun run build
 
+  structure:
+    name: structure
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Layers, core dependencies, lockstep pins
+        run: |
+          node scripts/check-structure.mjs --self-test
+          node scripts/check-structure.mjs
+
+      - name: Banned crates
+        uses: EmbarkStudios/cargo-deny-action@v2
+        with:
+          command: check bans
+          manifest-path: rumi/Cargo.toml
+          # The action defaults to --all-features, which would pull tokio in
+          # through rumi-http's opt-in ext-proc feature. deny.toml sets the graph.
+          arguments: ""
+
+      # The rule tests run first: a rule that stopped matching its own bad
+      # example would otherwise pass the scan by finding nothing.
+      - name: Source invariants
+        run: |
+          npx --yes --package @ast-grep/cli@0.42.1 ast-grep test --skip-snapshot-tests
+          npx --yes --package @ast-grep/cli@0.42.1 ast-grep scan --report-style short
+
   audit:
     name: cargo audit
     runs-on: ubuntu-latest

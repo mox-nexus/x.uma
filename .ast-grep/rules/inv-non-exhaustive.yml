@@ -1,0 +1,29 @@
+# PENDING (D-072): MatcherError and the four trace enums are exhaustive today. Flip to
+# `severity: error` when the three-valued result lands and they gain the attribute.
+id: inv-non-exhaustive
+language: Rust
+severity: warning
+message: "INV-NON-EXHAUSTIVE (design-mastery §1 'A list the caller receives must be able to grow', rust-mastery §5, D-064, D-072): published error, MatchingData, and trace enums must carry #[non_exhaustive]."
+files:
+  - rumi/core/src/**/*.rs
+ignores:
+  - rumi/proto/src/gen/**
+rule:
+  kind: enum_item
+  all:
+    - has:
+        kind: visibility_modifier
+        regex: ^pub$
+    - has:
+        field: name
+        regex: ^(.*Error|MatchingData|.*Trace|EvalSteps|TreeKind)$
+  not:
+    follows:
+      kind: attribute_item
+      regex: ^#\[\s*non_exhaustive\s*\]$
+      stopBy:
+        not:
+          any:
+            - kind: attribute_item
+            - kind: line_comment
+            - kind: block_comment

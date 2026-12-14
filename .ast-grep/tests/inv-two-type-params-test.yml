@@ -1,0 +1,33 @@
+id: inv-two-type-params
+valid:
+  - |
+    pub struct Matcher<Ctx, A: Clone + Send + Sync + 'static> {
+        pub kind: MatcherKind<Ctx, A>,
+    }
+  - |
+    pub enum OnMatch<Ctx, A: Clone + Send + Sync + 'static,> {
+        Action(A),
+        Matcher(Box<Matcher<Ctx, A>>),
+    }
+  - |
+    pub struct Helper<A, B, C> {
+        a: A,
+        b: B,
+        c: C,
+    }
+invalid:
+  - |
+    pub struct Matcher<Ctx, A: Clone + Send + Sync + 'static, E> {
+        pub kind: MatcherKind<Ctx, A>,
+        _err: E,
+    }
+  - |
+    pub enum MatcherTree<'a, Ctx, A: Clone> {
+        Exact(&'a str, Ctx, A),
+    }
+  - |
+    pub struct FieldMatcher<Ctx, A, B = ()> {
+        _ctx: Ctx,
+        _a: A,
+        _b: B,
+    }

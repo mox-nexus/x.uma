@@ -25,11 +25,12 @@ pub struct RadixTree<V> {
 
 #[derive(Debug, Clone)]
 struct Node<V> {
-    /// The prefix edge leading to this node.
-    prefix: String,
+    /// The prefix edge leading to this node. Bytes, not `String`: two keys can
+    /// share the first byte of a character, so a split can fall inside one.
+    prefix: Vec<u8>,
     /// Value stored at this node (if this is a "leaf" or intermediate with value).
     value: Option<V>,
-    /// Children indexed by first character of their prefix.
+    /// Children indexed by first byte of their prefix.
     children: HashMap<u8, Node<V>>,
 }
 
@@ -44,7 +45,7 @@ impl<V> RadixTree<V> {
     #[must_use]
     pub fn new() -> Self {
         Self {
-            root: Node::new(String::new()),
+            root: Node::new(Vec::new()),
         }
     }
 
@@ -52,7 +53,7 @@ impl<V> RadixTree<V> {
     ///
     /// If the key already exists, the value is replaced and the old value returned.
     pub fn insert(&mut self, key: &str, value: V) -> Option<V> {
-        self.root.insert(key, value)
+        self.root.insert(key.as_bytes(), value)
     }
 
     /// Number of stored values.
@@ -88,7 +89,7 @@ impl<V> RadixTree<V> {
     /// Find the value for an exact key match.
     #[must_use]
     pub fn get(&self, key: &str) -> Option<&V> {
-        self.root.get(key)
+        self.root.get(key.as_bytes())
     }
 
     /// Find the value with the longest key that is a prefix of the input.
@@ -110,7 +111,7 @@ impl<V> RadixTree<V> {
     /// ```
     #[must_use]
     pub fn find_longest_prefix(&self, key: &str) -> Option<&V> {
-        self.root.find_longest_prefix(key)
+        self.root.find_longest_prefix(key.as_bytes())
     }
 
     /// The largest total `cost` over a chain of stored keys, each a prefix of
@@ -143,7 +144,7 @@ impl<V> RadixTree<V> {
 }
 
 impl<V> Node<V> {
-    fn new(prefix: String) -> Self {
+    fn new(prefix: Vec<u8>) -> Self {
         Self {
             prefix,
             value: None,
@@ -151,13 +152,13 @@ impl<V> Node<V> {
         }
     }
 
-    fn insert(&mut self, key: &str, value: V) -> Option<V> {
+    fn insert(&mut self, key: &[u8], value: V) -> Option<V> {
         // Key exhausted - store value here
         if key.is_empty() {
             return self.value.replace(value);
         }
 
-        let first_byte = key.as_bytes()[0];
+        let first_byte = key[0];
 
         // Check if we have a child with this first character
         if let Some(child) = self.children.get_mut(&first_byte) {
@@ -169,12 +170,12 @@ impl<V> Node<V> {
             }
 
             // Need to split: create intermediate node
-            let mut split_node = Node::new(key[..common_len].to_string());
+            let mut split_node = Node::new(key[..common_len].to_vec());
 
             // Move child under split node with truncated prefix
             let mut old_child = self.children.remove(&first_byte).unwrap();
-            old_child.prefix = old_child.prefix[common_len..].to_string();
-            let old_child_first = old_child.prefix.as_bytes()[0];
+            old_child.prefix = old_child.prefix[common_len..].to_vec();
+            let old_child_first = old_child.prefix[0];
             split_node.children.insert(old_child_first, old_child);
 
             // Insert new value
@@ -184,41 +185,39 @@ impl<V> Node<V> {
             } else {
                 // Create new leaf for remaining key
                 let remaining = &key[common_len..];
-                let mut new_leaf = Node::new(remaining.to_string());
+                let mut new_leaf = Node::new(remaining.to_vec());
                 new_leaf.value = Some(value);
-                split_node
-                    .children
-                    .insert(remaining.as_bytes()[0], new_leaf);
+                split_node.children.insert(remaining[0], new_leaf);
             }
 
             self.children.insert(first_byte, split_node);
             None
         } else {
             // No matching child, create new leaf
-            let mut new_node = Node::new(key.to_string());
+            let mut new_node = Node::new(key.to_vec());
             new_node.value = Some(value);
             self.children.insert(first_byte, new_node);
             None
         }
     }
 
-    fn get(&self, key: &str) -> Option<&V> {
+    fn get(&self, key: &[u8]) -> Option<&V> {
         if key.is_empty() {
             return self.value.as_ref();
         }
 
-        let first_byte = key.as_bytes()[0];
+        let first_byte = key[0];
         let child = self.children.get(&first_byte)?;
 
         // Check prefix match
-        if key.len() >= child.prefix.len() && key.starts_with(&child.prefix) {
+        if key.starts_with(&child.prefix) {
             child.get(&key[child.prefix.len()..])
         } else {
             None
         }
     }
 
-    fn find_longest_prefix(&self, key: &str) -> Option<&V> {
+    fn find_longest_prefix(&self, key: &[u8]) -> Option<&V> {
         let mut current = self;
         let mut remaining = key;
         let mut last_match: Option<&V> = None;
@@ -233,13 +232,13 @@ impl<V> Node<V> {
                 break;
             }
 
-            let first_byte = remaining.as_bytes()[0];
+            let first_byte = remaining[0];
             let Some(child) = current.children.get(&first_byte) else {
                 break;
             };
 
             // Check if child prefix matches
-            if remaining.len() >= child.prefix.len() && remaining.starts_with(&child.prefix) {
+            if remaining.starts_with(&child.prefix) {
                 remaining = &remaining[child.prefix.len()..];
                 current = child;
 
@@ -277,17 +276,17 @@ impl<V> Node<V> {
         }
 
         loop {
-            let remaining = &key[consumed..];
+            let remaining = &key.as_bytes()[consumed..];
             if remaining.is_empty() {
                 break;
             }
 
-            let first_byte = remaining.as_bytes()[0];
+            let first_byte = remaining[0];
             let Some(child) = current.children.get(&first_byte) else {
                 break;
             };
 
-            if remaining.len() >= child.prefix.len() && remaining.starts_with(&child.prefix) {
+            if remaining.starts_with(&child.prefix) {
                 consumed += child.prefix.len();
                 current = child;
                 if let Some(ref v) = current.value {
@@ -311,17 +310,17 @@ impl<V> Node<V> {
         }
 
         loop {
-            let remaining = &key[consumed..];
+            let remaining = &key.as_bytes()[consumed..];
             if remaining.is_empty() {
                 break;
             }
 
-            let first_byte = remaining.as_bytes()[0];
+            let first_byte = remaining[0];
             let Some(child) = current.children.get(&first_byte) else {
                 break;
             };
 
-            if remaining.len() >= child.prefix.len() && remaining.starts_with(&child.prefix) {
+            if remaining.starts_with(&child.prefix) {
                 consumed += child.prefix.len();
                 current = child;
                 if let Some(ref v) = current.value {
@@ -336,15 +335,32 @@ impl<V> Node<V> {
     }
 }
 
-/// Find the length of the common prefix between two strings.
+/// Find the length of the common prefix between two byte strings.
 #[inline]
-fn common_prefix_len(a: &str, b: &str) -> usize {
-    a.bytes().zip(b.bytes()).take_while(|(x, y)| x == y).count()
+fn common_prefix_len(a: &[u8], b: &[u8]) -> usize {
+    a.iter().zip(b).take_while(|(x, y)| x == y).count()
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn keys_sharing_the_first_byte_of_a_character_do_not_split_inside_it() {
+        let mut tree = RadixTree::new();
+        tree.insert("é", 1);
+        tree.insert("è", 2);
+        tree.insert("éa", 3);
+
+        assert_eq!(tree.get("é"), Some(&1));
+        assert_eq!(tree.find_longest_prefix("èx"), Some(&2));
+        assert_eq!(tree.find_longest_prefix_entry("éab"), Some(("éa", &3)));
+        assert_eq!(
+            tree.find_all_prefix_entries("éab"),
+            vec![("éa", &3), ("é", &1)]
+        );
+        assert_eq!(tree.find_longest_prefix("ê"), None);
+    }
 
     #[test]
     fn test_insert_and_get() {

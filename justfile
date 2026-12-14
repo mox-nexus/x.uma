@@ -8,7 +8,7 @@ default:
 # CI differs only in how it installs tools, and in building the docs under the
 # deployed base path.
 [doc('Run every check CI runs')]
-ci: fmt-check lint-strict test test-full test-protojson test-http-conformance test-fixture-coverage lint-proto gen-check crust-compiles crust-check crust-pack bench-smoke features publishable proto-field-types harness docs-commands docs-links docs-check docs-test docs-build docs-samples readme-agreement audit
+ci: fmt-check lint-strict test test-full test-protojson test-http-conformance test-fixture-coverage lint-proto gen-check crust-compiles crust-check crust-pack bench-smoke features publishable proto-field-types harness structure docs-commands docs-links docs-check docs-test docs-build docs-samples readme-agreement audit
 
 # Check every tool this repository needs is installed
 doctor:
@@ -283,6 +283,15 @@ bench-compare OLD NEW:
 harness:
     node scripts/check-harness.mjs --self-test
     node scripts/check-harness.mjs
+
+# The source rules marked PENDING in .ast-grep/rules report without failing.
+[doc('Check crate layering, banned crates and the source invariants')]
+structure:
+    node scripts/check-structure.mjs --self-test
+    node scripts/check-structure.mjs
+    cargo deny --manifest-path rumi/Cargo.toml check bans
+    ast-grep test --skip-snapshot-tests
+    ast-grep scan --report-style short
 
 # Check no publishable crate depends on an unpublished one
 publishable:

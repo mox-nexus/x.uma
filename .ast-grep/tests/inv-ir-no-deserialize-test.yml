@@ -1,0 +1,34 @@
+id: inv-ir-no-deserialize
+valid:
+  - |
+    #[derive(Debug, Clone)]
+    pub struct MatcherIr<A> {
+        pub kind: MatcherKindIr<A>,
+    }
+  - |
+    #[derive(Debug, Clone, Copy)]
+    pub struct UnitConfig;
+
+    impl<'de> Deserialize<'de> for UnitConfig {
+        fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+            serde::de::IgnoredAny::deserialize(deserializer)?;
+            Ok(UnitConfig)
+        }
+    }
+invalid:
+  - |
+    #[derive(Debug, Clone, serde::Deserialize)]
+    pub struct MatcherIr<A> {
+        pub kind: MatcherKindIr<A>,
+    }
+  - |
+    #[cfg_attr(feature = "serde", derive(Deserialize))]
+    pub enum PredicateIr {
+        Single(SinglePredicateIr),
+    }
+  - |
+    impl<'de, A> serde::Deserialize<'de> for MatcherIr<A> {
+        fn deserialize<D: serde::Deserializer<'de>>(_: D) -> Result<Self, D::Error> {
+            unimplemented!()
+        }
+    }
