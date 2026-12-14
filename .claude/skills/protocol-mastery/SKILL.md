@@ -241,7 +241,7 @@ Update this table in the change that moves a row.
 | List vs tree | `oneof matcher_type` | `MatcherKind::List` or `MatcherKind::Tree`, exclusive |
 | First match wins | yes; `keep_matching` records an action and continues | first match wins; `keep_matching: true` is refused at load because it is not implemented |
 | Prefix tree | on a nested miss under the longest prefix, retry the next shorter (Envoy 1.35) | every matching prefix is tried, longest first, and the trace records each attempt |
-| Missing data | three states: not available, more might arrive, all available | an absent value makes a predicate false, as in Envoy when all data is available. For a `required` input it leaves the match undecided: that is rumi's addition (D-069), not Envoy's. Envoy returns `InsufficientData` only when the data is not yet available, or when it did not match and more might arrive; rumi does not implement that streaming case |
+| Missing data | three states: not available, more might arrive, all available | an absent value makes a predicate false, as in Envoy when all data is available. For a `required` input it leaves the match undecided: that is rumi's addition (D-069, as corrected by D-072), not Envoy's. Envoy's single-field matcher returns `InsufficientData` only when the data is not yet available, or when it did not match and more might arrive, and its and, or and not matchers pass that result up; rumi does not implement that streaming case |
 | Regex | RE2 | Rust's `regex` crate: linear time, close to RE2 but not identical |
 
 **What the table helps you catch.** A "fix" that makes rumi friendlier but different from
