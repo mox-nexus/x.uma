@@ -35,7 +35,7 @@ Two things to notice:
 Route `GET /api/users` to the API backend:
 
 ```rust,no_run
-use rumi::prelude::*;
+use rumi_core::prelude::*;
 use rumi_http::*;
 
 let predicate = Predicate::Single(SinglePredicate::new(
@@ -65,7 +65,7 @@ The power of this split: the same `PrefixMatcher` works for HTTP paths and
 custom event types.
 
 ```rust
-use rumi::prelude::*;
+use rumi_core::prelude::*;
 
 // Your context.
 struct CloudEvent {

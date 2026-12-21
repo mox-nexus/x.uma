@@ -110,7 +110,7 @@ x.uma/
 ├── rumi/                       # Rust workspace (core + extensions + crusts + proto)
 │   ├── crusts/python/          # xuma-crust for PyPI (PyO3)
 │   ├── crusts/wasm/            # xuma-crust for npm (wasm-bindgen)
-│   └── proto/src/gen/          # buf-generated Rust types (prost + prost-serde)
+│   └── config/src/gen/         # buf-generated Rust types (prost + prost-serde)
 ├── buf.gen.yaml                # codegen config (Rust only)
 ├── docs/
 │   ├── content/                # plain Markdown, framework-free
@@ -135,7 +135,7 @@ x.uma/
 | 9 | Benchmarks: engine and both bindings | ⚠️ Runs, not guarded |
 | 10 | TypedExtensionConfig Registry (`DataInputFactory`, `RegistryBuilder`) | ✅ Done |
 | 11 | Test audit (removed 18 ineffective tests → 216 total) | ✅ Done |
-| 12 | Proto Alignment: buf codegen, `rumi-proto`, `AnyResolver`, xDS Matcher loading | ✅ Done |
+| 12 | Proto Alignment: buf codegen, `rumi-config`, `AnyResolver`, xDS Matcher loading | ✅ Done |
 | 13 | Config/Registry across all implementations | ✅ Done |
 | 14 | Config-path benchmarks: engine and both bindings | ⚠️ Runs, not guarded |
 | 15 | Crate restructure + publish prep (0.0.2) | ⚠️ Unverified |
@@ -151,8 +151,8 @@ and performance is exactly what a benchmark is supposed to guard.
 
 The general rule, learned the expensive way: **any phase whose subject is
 outside CI's reach is unverified by construction.** Phase 12 sat at ✅ for
-months while `rumi-proto` had never once compiled — nothing ran it, so nothing
-could say otherwise. It is ✅ now because CI runs `-p rumi-proto` and a codegen
+months while `rumi-config` had never once compiled — nothing ran it, so nothing
+could say otherwise. It is ✅ now because CI runs `-p rumi-config` and a codegen
 drift check.
 
 What each ⚠️ needs to become ✅:
@@ -177,12 +177,11 @@ describes classes, crates or the Claude domain describes the tree as it is, whic
 those decisions replace.
 
 **Publish status — nothing is published yet.** Names are *chosen, not reserved*.
-There are **five** crates, not three: `rumi-core` (lib name = `rumi`),
-`rumi-proto`, `rumi-kv`, `rumi-http`, `rumi-cli`. This paragraph listed three
-until 2026-08-31, and `release.yml` published the same three — omitting two that
-`rumi-cli` depends on. `scripts/check-publishable.mjs` now derives the list from
-`cargo metadata` and fails if the workflow disagrees, so the two cannot drift
-again.
+There are **four** crates: `rumi-core` (library `rumi_core`), `rumi-config`,
+`rumi-http`, `rumi-cli`. `rumi-kv` folded into `rumi-config` and `rumi-proto`
+became `rumi-config` under D-073; `rumi-agent`, `rumi-cel` and the `xuma`
+command crate (D-076) are still to land. `scripts/check-publishable.mjs` derives the list from
+`cargo metadata` and fails if the workflow disagrees.
 
 Outside Cargo: `xuma-crust` on PyPI and npm. Checked 2026-08-31 — both are
 **unclaimed (404)**, as is `xuma` on both registries. `xuma` has had no
@@ -328,21 +327,21 @@ Workspace with core + extension crates:
 ```
 rumi/
 ├── Cargo.toml          # Workspace manifest
-├── core/               # Core engine (package: rumi-core, lib name: rumi) ▲
+├── core/               # Core engine (package: rumi-core, library: rumi_core) ▲
 │   ├── Cargo.toml
 │   └── src/
 │       ├── lib.rs
 │       ├── matcher.rs, predicate.rs, ...
 │       └── claude/     # Claude Code hooks (feature = "claude")
-├── proto/              # Proto types + conversion (package: rumi-proto) ▲
+├── config/             # Config types, loading, the kv domain (package: rumi-config) ▲
 │   ├── Cargo.toml
 │   └── src/
 │       ├── lib.rs              # Module tree for generated types
 │       ├── any_resolver.rs     # google.protobuf.Any → TypedExtensionConfig bridge
 │       ├── convert.rs          # Proto Matcher → MatcherIr conversion
+│       ├── kv.rs               # The key-value domain (xuma.core.v1.MapInput)
 │       └── gen/                # buf-generated prost + prost-serde code
 ├── ext/
-│   ├── kv/             # rumi-kv (string-map matching) ▲
 │   ├── http/           # rumi-http (HTTP matching) ▲
 │   └── test/           # rumi-test (conformance harness)
 ├── cli/                # rumi-cli — binary `rumi` ▲
@@ -352,14 +351,13 @@ rumi/
     └── wasm/           # wasm-bindgen → xuma-crust on npm (wasm-pack)
 ```
 
-**▲ marks the five crates published to crates.io**, in dependency order:
-`rumi-core` → `rumi-proto` → `rumi-kv` → `rumi-http` → `rumi-cli`. That is the
+**▲ marks the four crates published to crates.io**, in dependency order:
+`rumi-core` → `rumi-config` → `rumi-http` → `rumi-cli`. That is the
 order `release.yml` uses and `scripts/check-publishable.mjs` enforces.
 
 The rest are `publish = false` *as Cargo crates*, which is not the same as
 unpublished: both crusts ship to PyPI and npm through `release-crust.yml` and
-`wasm-pack`. This diagram listed neither `kv` nor `cli` until 2026-08-31, so two
-published crates were absent from the only structural map of the workspace.
+`wasm-pack`. 
 
 **Extension pattern:** Claude is a feature, HTTP is a separate crate:
 
@@ -370,8 +368,8 @@ rumi-http = "0.0.2"
 ```
 
 ```rust
-use rumi::prelude::*;
-use rumi::claude::{HookContext, HookMatchExt};
+use rumi_core::prelude::*;
+use rumi_core::claude::{HookContext, HookMatchExt};
 use rumi_http::{HeaderInput, HttpMessage};
 ```
 

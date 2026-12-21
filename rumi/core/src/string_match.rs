@@ -21,7 +21,7 @@ use std::fmt;
 /// # Example
 ///
 /// ```
-/// use rumi::StringMatchSpec;
+/// use rumi_core::StringMatchSpec;
 ///
 /// let spec = StringMatchSpec::Prefix("/api".into());
 /// let matcher = spec.to_input_matcher().unwrap();

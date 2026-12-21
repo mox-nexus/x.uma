@@ -13,7 +13,7 @@
 //! is needed to look up and invoke the correct decoder.
 
 use prost::Message;
-use rumi::MatcherError;
+use rumi_core::MatcherError;
 use serde::de::DeserializeOwned;
 use serde::Serialize;
 use std::collections::HashMap;
@@ -109,13 +109,13 @@ impl Default for AnyResolverBuilder {
 /// Immutable resolver for `google.protobuf.Any` payloads.
 ///
 /// Converts proto binary `Any` into `TypedExtensionConfig` (type_url + JSON value)
-/// for consumption by the rumi [`Registry`](rumi::Registry).
+/// for consumption by the rumi [`Registry`](rumi_core::Registry).
 pub struct AnyResolver {
     codecs: HashMap<String, Codec>,
 }
 
 impl AnyResolver {
-    /// Resolve a proto `TypedExtensionConfig` into rumi's [`TypedExtensionConfig`](rumi::TypedExtensionConfig).
+    /// Resolve a proto `TypedExtensionConfig` into rumi's [`TypedExtensionConfig`](rumi_core::TypedExtensionConfig).
     ///
     /// Extracts the `type_url` from the `Any` payload (stripping the
     /// `type.googleapis.com/` prefix if present), decodes the bytes using
@@ -128,7 +128,7 @@ impl AnyResolver {
     pub fn resolve(
         &self,
         config: &crate::xds::core::v3::TypedExtensionConfig,
-    ) -> Result<rumi::TypedExtensionConfig, MatcherError> {
+    ) -> Result<rumi_core::TypedExtensionConfig, MatcherError> {
         let any = config
             .typed_config
             .as_ref()
@@ -140,7 +140,7 @@ impl AnyResolver {
         let type_url = strip_type_prefix(&any.type_url);
 
         let json_value = (self.codec(type_url)?.decode)(&any.value)?;
-        Ok(rumi::TypedExtensionConfig {
+        Ok(rumi_core::TypedExtensionConfig {
             type_url: type_url.to_owned(),
             config: json_value,
         })

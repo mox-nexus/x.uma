@@ -10,9 +10,6 @@ readme = "README.md"
 keywords = ["xds", "matcher", "envoy", "config"]
 categories = ["config", "data-structures"]
 
-[lib]
-name = "rumi"
-
 [features]
 # Config loading is the whole pitch, and it was opt-in behind an undocumented
 # flag: `cargo add rumi-core` then pasting the README example did not compile,
@@ -30,12 +27,9 @@ serde = { version = "1", features = ["derive"], optional = true }
 serde_json = { workspace = true, optional = true }
 
 [dev-dependencies]
-# Dev-only: the config bench needs a concrete domain to measure against.
-# A dev-dependency cycle back onto a dependent crate is allowed by cargo.
-rumi-kv = { path = "../ext/kv", features = ["registry"] }
 divan = "0.1"
 rumi-test = { path = "../ext/test", features = ["registry"] }
-rumi-proto = { path = "../proto" }
+rumi-config = { path = "../config" }
 serde.workspace = true
 serde_json.workspace = true
 serde_yaml.workspace = true

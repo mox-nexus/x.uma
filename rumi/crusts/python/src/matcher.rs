@@ -8,11 +8,11 @@ use std::collections::HashMap;
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 use pyo3::types::PyString;
-use rumi_proto::index::ActionIndex;
+use rumi_config::index::ActionIndex;
 
 use crate::protojson::{ActionEntry, Loaded};
-use rumi::claude::{compile_hook_matches, HookContext, HookEvent};
-use rumi::prelude::*;
+use rumi_core::claude::{compile_hook_matches, HookContext, HookEvent};
+use rumi_core::prelude::*;
 
 use crate::config::PyHookMatch;
 use crate::convert;
@@ -316,9 +316,9 @@ impl Actions {
     pub(crate) fn decide(
         &self,
         py: Python<'_>,
-        outcome: rumi::ActionMatchResult<ActionIndex>,
+        outcome: rumi_core::ActionMatchResult<ActionIndex>,
     ) -> PyDecision {
-        let undecided = matches!(outcome, rumi::ActionMatchResult::Undecided);
+        let undecided = matches!(outcome, rumi_core::ActionMatchResult::Undecided);
         let index = outcome.into_action();
         PyDecision {
             matched: index.is_some(),
@@ -348,7 +348,7 @@ impl Actions {
     pub(crate) fn trace(
         &self,
         py: Python<'_>,
-        trace: &rumi::EvalTrace<ActionIndex>,
+        trace: &rumi_core::EvalTrace<ActionIndex>,
     ) -> PyTraceResult {
         let index = trace.result.clone().into_action();
         PyTraceResult {
@@ -356,7 +356,7 @@ impl Actions {
             index: index.map(|i| i.0),
             steps: trace_steps(&trace.steps),
             used_fallback: trace.used_fallback,
-            undecided: matches!(trace.result, rumi::ActionMatchResult::Undecided),
+            undecided: matches!(trace.result, rumi_core::ActionMatchResult::Undecided),
         }
     }
 }
@@ -447,9 +447,9 @@ pub struct PyTraceStep {
 /// `SinglePredicate` that is not in the config, making it a second and wrong
 /// source of truth. One step per entry tried, in the order tried (D-055); a
 /// lookup that selected no entry is one unmatched step.
-pub fn trace_steps<A: std::fmt::Debug>(steps: &rumi::EvalSteps<A>) -> Vec<PyTraceStep> {
+pub fn trace_steps<A: std::fmt::Debug>(steps: &rumi_core::EvalSteps<A>) -> Vec<PyTraceStep> {
     match steps {
-        rumi::EvalSteps::List(list) => list
+        rumi_core::EvalSteps::List(list) => list
             .iter()
             .map(|step| PyTraceStep {
                 index: step.index,
@@ -457,12 +457,12 @@ pub fn trace_steps<A: std::fmt::Debug>(steps: &rumi::EvalSteps<A>) -> Vec<PyTrac
                 predicate: format!("{:?}", step.predicate_trace),
             })
             .collect(),
-        rumi::EvalSteps::Tree(lookup) if lookup.attempts.is_empty() => vec![PyTraceStep {
+        rumi_core::EvalSteps::Tree(lookup) if lookup.attempts.is_empty() => vec![PyTraceStep {
             index: 0,
             matched: false,
             predicate: format!("{lookup:?}"),
         }],
-        rumi::EvalSteps::Tree(lookup) => lookup
+        rumi_core::EvalSteps::Tree(lookup) => lookup
             .attempts
             .iter()
             .enumerate()

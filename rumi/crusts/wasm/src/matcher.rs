@@ -3,9 +3,9 @@
 //! The key insight: don't expose the Rust type tree across FFI.
 //! Config in → compile in Rust → evaluate in Rust → simple types out.
 
-use rumi::claude::{compile_hook_matches, HookContext, HookEvent};
-use rumi::prelude::*;
-use rumi_proto::index::ActionIndex;
+use rumi_config::index::ActionIndex;
+use rumi_core::claude::{compile_hook_matches, HookContext, HookEvent};
+use rumi_core::prelude::*;
 use wasm_bindgen::prelude::*;
 
 use crate::protojson::{ActionEntry, Loaded};
@@ -188,8 +188,8 @@ impl Actions {
         self.fallback_start.is_some_and(|start| index >= start)
     }
 
-    pub(crate) fn decide(&self, outcome: rumi::ActionMatchResult<ActionIndex>) -> JsValue {
-        let undecided = matches!(outcome, rumi::ActionMatchResult::Undecided);
+    pub(crate) fn decide(&self, outcome: rumi_core::ActionMatchResult<ActionIndex>) -> JsValue {
+        let undecided = matches!(outcome, rumi_core::ActionMatchResult::Undecided);
         let index = outcome.into_action();
         let obj = js_sys::Object::new();
         let set = |key: &'static std::thread::LocalKey<JsValue>, value: JsValue| {
@@ -228,14 +228,17 @@ impl Actions {
             .map_err(|e| JsValue::from_str(&e.to_string()))
     }
 
-    pub(crate) fn trace(&self, trace: &rumi::EvalTrace<ActionIndex>) -> Result<JsValue, JsValue> {
+    pub(crate) fn trace(
+        &self,
+        trace: &rumi_core::EvalTrace<ActionIndex>,
+    ) -> Result<JsValue, JsValue> {
         let index = trace.result.clone().into_action();
         let result = TraceResultSerde {
             result: index.map(|i| self.entries[i.0 as usize].name.clone()),
             index: index.map(|i| i.0),
             steps: trace_steps(&trace.steps),
             used_fallback: trace.used_fallback,
-            undecided: matches!(trace.result, rumi::ActionMatchResult::Undecided),
+            undecided: matches!(trace.result, rumi_core::ActionMatchResult::Undecided),
         };
         serde_wasm_bindgen::to_value(&result).map_err(|e| JsValue::from_str(&e.to_string()))
     }
@@ -361,9 +364,11 @@ pub(crate) struct TraceStepSerde {
 /// `SinglePredicate` that is not in the config, making it a second and wrong
 /// source of truth. One step per entry tried, in the order tried (D-055); a
 /// lookup that selected no entry is one unmatched step.
-pub(crate) fn trace_steps<A: std::fmt::Debug>(steps: &rumi::EvalSteps<A>) -> Vec<TraceStepSerde> {
+pub(crate) fn trace_steps<A: std::fmt::Debug>(
+    steps: &rumi_core::EvalSteps<A>,
+) -> Vec<TraceStepSerde> {
     match steps {
-        rumi::EvalSteps::List(list) => list
+        rumi_core::EvalSteps::List(list) => list
             .iter()
             .map(|step| TraceStepSerde {
                 index: step.index,
@@ -371,12 +376,12 @@ pub(crate) fn trace_steps<A: std::fmt::Debug>(steps: &rumi::EvalSteps<A>) -> Vec
                 predicate: format!("{:?}", step.predicate_trace),
             })
             .collect(),
-        rumi::EvalSteps::Tree(lookup) if lookup.attempts.is_empty() => vec![TraceStepSerde {
+        rumi_core::EvalSteps::Tree(lookup) if lookup.attempts.is_empty() => vec![TraceStepSerde {
             index: 0,
             matched: false,
             predicate: format!("{lookup:?}"),
         }],
-        rumi::EvalSteps::Tree(lookup) => lookup
+        rumi_core::EvalSteps::Tree(lookup) => lookup
             .attempts
             .iter()
             .enumerate()

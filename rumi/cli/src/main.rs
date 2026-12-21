@@ -13,13 +13,13 @@
 use std::collections::HashMap;
 use std::process;
 
-use rumi::claude::HookContext;
-use rumi::{MatcherIr, MatcherKindIr, TreeTypeIr, TypedExtensionConfig};
+use rumi_config::any_resolver::{AnyResolver, AnyResolverBuilder};
+use rumi_config::convert::convert_matcher;
+use rumi_config::kv::KvContext;
+use rumi_config::protojson::parse_matcher;
+use rumi_core::claude::HookContext;
+use rumi_core::{MatcherIr, MatcherKindIr, TreeTypeIr, TypedExtensionConfig};
 use rumi_http::{HttpMessage, HttpMessageBuilder};
-use rumi_kv::KvContext;
-use rumi_proto::any_resolver::{AnyResolver, AnyResolverBuilder};
-use rumi_proto::convert::convert_matcher;
-use rumi_proto::protojson::parse_matcher;
 
 mod hook;
 mod skill;
@@ -171,8 +171,8 @@ fn cmd_check(args: &[String]) -> Result<(), String> {
 }
 
 /// Collect the input type URLs a predicate tree references, recursively.
-fn collect_input_urls(predicate: &rumi::PredicateIr) -> Vec<String> {
-    use rumi::PredicateIr as P;
+fn collect_input_urls(predicate: &rumi_core::PredicateIr) -> Vec<String> {
+    use rumi_core::PredicateIr as P;
     match predicate {
         P::Single(single) => vec![single.input.type_url.clone()],
         P::And { predicates } | P::Or { predicates } => {
@@ -241,7 +241,7 @@ fn cmd_info(args: &[String]) -> Result<(), String> {
 /// exists but must guess between `name`, `key` and `header` for its config
 /// field. The descriptions come from `skill.rs`, the same source `--skill`
 /// renders from — two copies of that table diverged within hours the last time.
-fn print_registry_info<Ctx: 'static>(registry: &rumi::Registry<Ctx>, verbose: bool) {
+fn print_registry_info<Ctx: 'static>(registry: &rumi_core::Registry<Ctx>, verbose: bool) {
     println!("Registered inputs:");
     for url in registry.input_type_urls() {
         if verbose {
@@ -293,7 +293,7 @@ fn without_trace(args: &[String]) -> Vec<String> {
 
 /// Evaluate, printing either the action or the full trace.
 fn report<Ctx, A: std::fmt::Display + Clone + Send + Sync + 'static>(
-    matcher: &rumi::Matcher<Ctx, A>,
+    matcher: &rumi_core::Matcher<Ctx, A>,
     ctx: &Ctx,
     trace: bool,
 ) {
@@ -301,9 +301,9 @@ fn report<Ctx, A: std::fmt::Display + Clone + Send + Sync + 'static>(
         trace_output::print(&matcher.evaluate_with_trace(ctx));
     } else {
         match matcher.evaluate(ctx) {
-            rumi::ActionMatchResult::Action(action) => println!("{action}"),
-            rumi::ActionMatchResult::NoMatch => println!("(no match)"),
-            rumi::ActionMatchResult::Undecided => {
+            rumi_core::ActionMatchResult::Action(action) => println!("{action}"),
+            rumi_core::ActionMatchResult::NoMatch => println!("(no match)"),
+            rumi_core::ActionMatchResult::Undecided => {
                 println!("(undecided: a required value is absent)")
             }
         }
@@ -450,7 +450,7 @@ fn run_claude_hook(args: &[String]) -> ! {
     };
 
     let decision = match matcher.evaluate(&ctx) {
-        rumi::ActionMatchResult::Undecided => block(
+        rumi_core::ActionMatchResult::Undecided => block(
             "a required value is absent from the hook payload",
             "the matcher could not decide (D-069)",
         ),
@@ -490,18 +490,18 @@ fn flag_value(args: &[String], flag: &str) -> Option<String> {
 // Registry assembly (composition root)
 // ═══════════════════════════════════════════════════════════════════════════════
 
-fn build_test_registry() -> rumi::Registry<KvContext> {
-    let builder = rumi::RegistryBuilder::new();
-    rumi_kv::register(builder).build()
+fn build_test_registry() -> rumi_core::Registry<KvContext> {
+    let builder = rumi_core::RegistryBuilder::new();
+    rumi_config::kv::register(builder).build()
 }
 
-fn build_http_registry() -> rumi::Registry<HttpMessage> {
-    rumi_http::register(rumi::RegistryBuilder::new()).build()
+fn build_http_registry() -> rumi_core::Registry<HttpMessage> {
+    rumi_http::register(rumi_core::RegistryBuilder::new()).build()
 }
 
-fn build_claude_registry() -> rumi::Registry<HookContext> {
-    let builder = rumi::RegistryBuilder::new();
-    rumi::claude::register(builder).build()
+fn build_claude_registry() -> rumi_core::Registry<HookContext> {
+    let builder = rumi_core::RegistryBuilder::new();
+    rumi_core::claude::register(builder).build()
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -573,7 +573,7 @@ fn build_claude_context(args: &ClaudeArgs) -> Result<HookContext, String> {
 /// context, so one resolver serves every domain. That is why `check` can
 /// inspect a config without first knowing whether it is HTTP or Claude.
 fn build_resolver() -> AnyResolver {
-    use rumi_proto::xuma;
+    use rumi_config::xuma;
 
     AnyResolverBuilder::new()
         .register::<xuma::core::v1::MapInput>("xuma.core.v1.MapInput")
@@ -601,12 +601,12 @@ fn build_resolver() -> AnyResolver {
 /// a CLI that gates tool calls the caller then decides polarity by accident.
 struct NamedActionFactory;
 
-impl rumi::ActionFactory<String> for NamedActionFactory {
-    type Config = rumi_proto::xuma::core::v1::NamedAction;
+impl rumi_core::ActionFactory<String> for NamedActionFactory {
+    type Config = rumi_config::xuma::core::v1::NamedAction;
 
-    fn from_config(config: Self::Config) -> Result<String, rumi::MatcherError> {
+    fn from_config(config: Self::Config) -> Result<String, rumi_core::MatcherError> {
         if config.name.is_empty() {
-            return Err(rumi::MatcherError::EmptyIdentifier {
+            return Err(rumi_core::MatcherError::EmptyIdentifier {
                 what: "action name",
             });
         }
@@ -614,8 +614,8 @@ impl rumi::ActionFactory<String> for NamedActionFactory {
     }
 }
 
-fn build_actions() -> rumi::ActionRegistry<String> {
-    rumi::ActionRegistryBuilder::new()
+fn build_actions() -> rumi_core::ActionRegistry<String> {
+    rumi_core::ActionRegistryBuilder::new()
         .action::<NamedActionFactory>("xuma.core.v1.NamedAction")
         .build()
 }
@@ -626,7 +626,7 @@ fn build_actions() -> rumi::ActionRegistry<String> {
 /// anything interprets it, so the two syntaxes cannot mean different things.
 #[cfg(test)]
 fn load_config_str(yaml: &str) -> Result<MatcherIr<TypedExtensionConfig>, String> {
-    rumi_proto::protojson::check_document_size(yaml).map_err(|e| e.to_string())?;
+    rumi_config::protojson::check_document_size(yaml).map_err(|e| e.to_string())?;
     let document: serde_json::Value =
         serde_yaml::from_str(yaml).map_err(|e| format!("YAML parse error: {e}"))?;
     let resolver = build_resolver();
@@ -637,7 +637,7 @@ fn load_config_str(yaml: &str) -> Result<MatcherIr<TypedExtensionConfig>, String
 fn load_config(path: &str) -> Result<MatcherIr<TypedExtensionConfig>, String> {
     let content =
         std::fs::read_to_string(path).map_err(|e| format!("failed to read \"{path}\": {e}"))?;
-    rumi_proto::protojson::check_document_size(&content).map_err(|e| e.to_string())?;
+    rumi_config::protojson::check_document_size(&content).map_err(|e| e.to_string())?;
 
     let is_json = std::path::Path::new(path)
         .extension()

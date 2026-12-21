@@ -49,9 +49,9 @@ jobs:
       - name: Test
         run: cargo test --manifest-path rumi/Cargo.toml
 
-      # rumi-proto is outside default-members, so the step above never sees it.
-      - name: Test rumi-proto
-        run: cargo test --manifest-path rumi/Cargo.toml -p rumi-proto
+      # rumi-config is outside default-members, so the step above never sees it.
+      - name: Test rumi-config
+        run: cargo test --manifest-path rumi/Cargo.toml -p rumi-config
 
       - name: Test (all features)
         run: cargo test --manifest-path rumi/Cargo.toml --all-features

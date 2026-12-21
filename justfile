@@ -27,7 +27,7 @@ gen:
 # Generated code is committed, which is honest only if regenerating reproduces it.
 [doc('Regenerate the proto code and fail if the committed tree differs')]
 gen-check: gen
-    git diff --exit-code -- rumi/proto/src/gen
+    git diff --exit-code -- rumi/config/src/gen
 
 # Lint the proto files
 lint-proto:
@@ -55,11 +55,11 @@ build:
 build-full:
     cargo build --manifest-path rumi/Cargo.toml --all-features
 
-# rumi-proto is outside default-members, so it needs its own line.
+# rumi-config is outside default-members, so it needs its own line.
 [doc('Run the Rust tests')]
 test:
     cargo test --manifest-path rumi/Cargo.toml
-    cargo test --manifest-path rumi/Cargo.toml -p rumi-proto
+    cargo test --manifest-path rumi/Cargo.toml -p rumi-config
 
 # Run the Rust tests with all features
 test-full:
@@ -94,7 +94,7 @@ features:
 # and rustdoc refuses to write two crates to one path.
 [doc('Build and open the Rust API docs for the published crates')]
 doc:
-    cargo doc --manifest-path rumi/Cargo.toml --no-deps -p rumi-core -p rumi-proto -p rumi-http -p rumi-kv -p rumi-cli --open
+    cargo doc --manifest-path rumi/Cargo.toml --no-deps -p rumi-core -p rumi-config -p rumi-http -p rumi-cli --open
 
 # Rebuild on change
 watch:
@@ -220,10 +220,10 @@ readme-agreement:
     node scripts/check-readme-agreement.mjs
 
 # Same crate list as `doc`: a bare `cargo doc` documents the default members,
-# which include unpublished crates and omit rumi-proto.
+# which include unpublished crates and omit rumi-config.
 [doc('Generate the Rust API docs for the published crates')]
 docs-rust:
-    cargo doc --manifest-path rumi/Cargo.toml --no-deps -p rumi-core -p rumi-proto -p rumi-http -p rumi-kv -p rumi-cli
+    cargo doc --manifest-path rumi/Cargo.toml --no-deps -p rumi-core -p rumi-config -p rumi-http -p rumi-cli
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # Benchmarks

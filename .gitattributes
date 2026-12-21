@@ -2,4 +2,4 @@
 #
 # Rust only: the bindings read protojson through the engine, so this is the
 # only generated tree. See DECISIONS.md D-038 and D-051.
-rumi/proto/src/gen/** linguist-generated=true
+rumi/config/src/gen/** linguist-generated=true

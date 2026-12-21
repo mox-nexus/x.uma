@@ -11,10 +11,10 @@ use std::collections::HashMap;
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 use pyo3::types::PyString;
-use rumi_proto::index::ActionIndex;
+use rumi_config::index::ActionIndex;
 
 use crate::matcher::{Actions, PyDecision};
-use rumi::prelude::*;
+use rumi_core::prelude::*;
 use rumi_http::{HttpMessage, HttpMessageBuilder};
 
 /// An opaque compiled HTTP matcher.
@@ -134,9 +134,9 @@ impl HttpMatcher {
 
 /// The registry every `HttpMatcher` loads through. Built on first use; every
 /// call after that returns the same instance.
-pub(crate) fn registry() -> &'static rumi::Registry<HttpMessage> {
-    static REGISTRY: OnceLock<rumi::Registry<HttpMessage>> = OnceLock::new();
-    REGISTRY.get_or_init(|| rumi_http::register(rumi::RegistryBuilder::new()).build())
+pub(crate) fn registry() -> &'static rumi_core::Registry<HttpMessage> {
+    static REGISTRY: OnceLock<rumi_core::Registry<HttpMessage>> = OnceLock::new();
+    REGISTRY.get_or_init(|| rumi_http::register(rumi_core::RegistryBuilder::new()).build())
 }
 
 /// Build an `HttpMessage` from Python arguments.

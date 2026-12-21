@@ -1,7 +1,7 @@
-# rumi-proto
+# rumi-config
 
 xDS and `xuma.*` protobuf types for [rumi](https://crates.io/crates/rumi-core),
-plus the two pieces that make them useful:
+plus the pieces that make them useful:
 
 - **`AnyResolver`** — decodes a `google.protobuf.Any` into a registered config
   type. A closed-world allowlist: decoders are monomorphised at registration and
@@ -9,6 +9,9 @@ plus the two pieces that make them useful:
   to steer.
 - **`convert`** — turns an xDS `Matcher` message into a rumi config, which is
   the path a control plane's config takes to become a matcher.
+- **`kv`** — the key-value domain: match on a `String -> String` map through
+  `xuma.core.v1.MapInput`. It is the simplest domain, and the one the CLI uses
+  by default.
 
 Generated code is committed rather than produced by a `build.rs`, so consuming
 this crate needs no `protoc` and no network access. The codegen plugins are

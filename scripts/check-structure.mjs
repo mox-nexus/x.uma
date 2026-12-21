@@ -39,16 +39,16 @@ const PENDING_RULES = new Set([
  *
  * Ranks:
  *   0 = core engine
- *   1 = proto / config layer (becomes `rumi-config` under D-073)
- *   2 = domain crates (no domain-to-domain edges; D-073 adds `rumi-claude`, `rumi-cel`)
+ *   1 = config layer (generated types, loading, the kv domain)
+ *   2 = domain crates (no domain-to-domain edges; D-075 adds `rumi-agent`, D-072 `rumi-cel`)
  *   3 = test harness (consumes domains; consumed optionally by crusts under `fixtures`)
  *   4 = leaf binaries, bindings, and doc-test harness
  */
 const LAYER_RANK = {
 	"rumi-core": 0,
-	"rumi-proto": 1,
-	"rumi-kv": 2,
+	"rumi-config": 1,
 	"rumi-http": 2,
+	"rumi-agent": 2,
 	"rumi-test": 3,
 	"rumi-cli": 4,
 	"xuma-crust-python": 4,
@@ -219,20 +219,20 @@ function makeCleanFixture() {
 						{ name: "regex", kind: null, optional: false, req: "^1" },
 						{ name: "serde", kind: null, optional: true, req: "^1" },
 						{ name: "serde_json", kind: null, optional: true, req: "^1" },
-						{ name: "rumi-kv", kind: "dev", optional: false, req: "*" },
+						{ name: "rumi-config", kind: "dev", optional: false, req: "*" },
 					],
 				},
 				{
-					name: "rumi-proto",
+					name: "rumi-config",
 					features: {},
 					dependencies: [{ name: "rumi-core", kind: null, optional: false, req: "^0.0.2" }],
 				},
 				{
-					name: "rumi-kv",
+					name: "rumi-agent",
 					features: { registry: [] },
 					dependencies: [
 						{ name: "rumi-core", kind: null, optional: false, req: "^0.0.2" },
-						{ name: "rumi-proto", kind: null, optional: true, req: "^0.0.2" },
+						{ name: "rumi-config", kind: null, optional: true, req: "^0.0.2" },
 					],
 				},
 				{
@@ -240,7 +240,7 @@ function makeCleanFixture() {
 					features: { registry: [] },
 					dependencies: [
 						{ name: "rumi-core", kind: null, optional: false, req: "^0.0.2" },
-						{ name: "rumi-proto", kind: null, optional: true, req: "^0.0.2" },
+						{ name: "rumi-config", kind: null, optional: true, req: "^0.0.2" },
 					],
 				},
 				{
@@ -248,9 +248,8 @@ function makeCleanFixture() {
 					features: {},
 					dependencies: [
 						{ name: "rumi-core", kind: null, optional: false, req: "^0.0.2" },
-						{ name: "rumi-kv", kind: null, optional: false, req: "^0.0.2" },
 						{ name: "rumi-http", kind: null, optional: true, req: "^0.0.2" },
-						{ name: "rumi-proto", kind: null, optional: true, req: "^0.0.2" },
+						{ name: "rumi-config", kind: null, optional: true, req: "^0.0.2" },
 					],
 				},
 				{
@@ -259,8 +258,7 @@ function makeCleanFixture() {
 					dependencies: [
 						{ name: "rumi-core", kind: null, optional: false, req: "^0.0.2" },
 						{ name: "rumi-http", kind: null, optional: false, req: "^0.0.2" },
-						{ name: "rumi-kv", kind: null, optional: false, req: "^0.0.2" },
-						{ name: "rumi-proto", kind: null, optional: false, req: "^0.0.2" },
+						{ name: "rumi-config", kind: null, optional: false, req: "^0.0.2" },
 					],
 				},
 				{
@@ -269,8 +267,7 @@ function makeCleanFixture() {
 					dependencies: [
 						{ name: "rumi-core", kind: null, optional: false, req: "*" },
 						{ name: "rumi-http", kind: null, optional: false, req: "*" },
-						{ name: "rumi-kv", kind: null, optional: false, req: "*" },
-						{ name: "rumi-proto", kind: null, optional: false, req: "^0.0.2" },
+						{ name: "rumi-config", kind: null, optional: false, req: "^0.0.2" },
 						{ name: "rumi-test", kind: null, optional: true, req: "*" },
 					],
 				},
@@ -281,8 +278,7 @@ function makeCleanFixture() {
 						{ name: "wasm-bindgen", kind: null, optional: false, req: "=0.2.127" },
 						{ name: "rumi-core", kind: null, optional: false, req: "*" },
 						{ name: "rumi-http", kind: null, optional: false, req: "*" },
-						{ name: "rumi-kv", kind: null, optional: false, req: "*" },
-						{ name: "rumi-proto", kind: null, optional: false, req: "^0.0.2" },
+						{ name: "rumi-config", kind: null, optional: false, req: "^0.0.2" },
 						{ name: "rumi-test", kind: null, optional: true, req: "*" },
 					],
 				},
@@ -347,7 +343,7 @@ function selfTest() {
 			(f) => {
 				f.meta.packages
 					.find((p) => p.name === "rumi-http")
-					.dependencies.push({ name: "rumi-kv", kind: null, optional: false, req: "^0.0.2" });
+					.dependencies.push({ name: "rumi-agent", kind: null, optional: false, req: "^0.0.2" });
 			},
 		],
 		[
@@ -355,7 +351,7 @@ function selfTest() {
 			"INV-LAYER-GRAPH",
 			(f) => {
 				f.meta.packages
-					.find((p) => p.name === "rumi-proto")
+					.find((p) => p.name === "rumi-config")
 					.dependencies.push({ name: "rumi-http", kind: null, optional: false, req: "^0.0.2" });
 			},
 		],

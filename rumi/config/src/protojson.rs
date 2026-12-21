@@ -37,7 +37,7 @@
 //! evaluation.
 
 use crate::any_resolver::AnyResolver;
-use rumi::MatcherError;
+use rumi_core::MatcherError;
 use serde_json::{Map, Value};
 
 /// The key canonical protojson uses to name an `Any` payload's type.

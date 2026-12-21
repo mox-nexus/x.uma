@@ -32,11 +32,11 @@ ext-proc = ["dep:envoy-grpc-ext-proc"]
 # Config loading, from the generated proto types. There is one config
 # vocabulary, so there is deliberately no feature that selects one: such a
 # feature cannot be additive.
-registry = ["rumi-core/registry", "dep:rumi-proto"]
+registry = ["rumi-core/registry", "dep:rumi-config"]
 
 [dependencies]
 rumi-core.workspace = true
-rumi-proto = { path = "../../proto", version = "0.0.2", optional = true }
+rumi-config = { path = "../../config", version = "0.0.2", optional = true }
 
 # ext_proc types (ProcessingRequest, ProcessingResponse, etc.)
 envoy-grpc-ext-proc = { version = "0.1", optional = true }

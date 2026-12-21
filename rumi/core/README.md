@@ -13,13 +13,13 @@ cargo add rumi-core
 In code, the crate is imported as `rumi`:
 
 ```rust
-use rumi::prelude::*;
+use rumi_core::prelude::*;
 ```
 
 ## Example
 
 ```rust
-use rumi::prelude::*;
+use rumi_core::prelude::*;
 
 #[derive(Debug)]
 struct MethodInput;
@@ -50,15 +50,15 @@ assert_eq!(matcher.evaluate(&"POST").into_action(), Some("fallback"));
 
 Configs are written in canonical protojson — protobuf's own JSON mapping of
 `xds.type.matcher.v3.Matcher`. Reading one needs the generated xDS types, so it
-lives in `rumi-proto` rather than here:
+lives in `rumi-config` rather than here:
 
 ```toml
-rumi-proto = "0.0.2"
+rumi-config = "0.0.2"
 ```
 
 ```rust,ignore
-use rumi_proto::convert::load_proto_matcher;
-use rumi_proto::protojson::parse_matcher_str;
+use rumi_config::convert::load_proto_matcher;
+use rumi_config::protojson::parse_matcher_str;
 
 let proto = parse_matcher_str(&resolver, config_json)?;
 let matcher = load_proto_matcher(&registry, &actions, &resolver, &proto)?;
@@ -86,9 +86,8 @@ Type erasure at the data level (`MatchingData`) means the same `ExactMatcher` wo
 
 | Crate | Description |
 |-------|-------------|
-| `rumi-kv` | Key-value domain: the CLI's default, and the one the conformance suite runs in |
 | `rumi-http` | HTTP route matching (Gateway API compiler) |
-| `rumi-proto` | Protobuf types + xDS Matcher loading |
+| `rumi-config` | Generated config types, xDS Matcher loading, and the key-value domain (`rumi_config::kv`) |
 | `rumi-test` | Conformance fixture loader; not published |
 
 ## Security

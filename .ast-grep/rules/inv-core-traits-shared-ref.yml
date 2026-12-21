@@ -5,7 +5,7 @@ message: "INV-CORE-TRAITS-SHARED-REF (rust-mastery §2 'Core traits take &self',
 files:
   - rumi/core/src/**/*.rs
 ignores:
-  - rumi/proto/src/gen/**
+  - rumi/config/src/gen/**
 rule:
   kind: self_parameter
   not:

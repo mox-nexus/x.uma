@@ -1,21 +1,21 @@
-//! rumi-kv: the key-value matching domain.
+//! The key-value matching domain.
 //!
 //! Match on a `String -> String` map. It is the simplest domain rumi has, a
-//! peer of `rumi-http`, and the one the `rumi` CLI uses by default.
+//! peer of `rumi-http`, and the one the CLI uses by default.
 //!
-//! It is a crate of its own, not part of `rumi-test`, because that crate is
-//! `publish = false` — a fixture loader has no business in a published
-//! artifact — and `rumi-cli` needs only this half.
+//! It lives here and not in `rumi-core` because its config type is the
+//! generated `xuma.core.v1.MapInput`, and the generated types are this
+//! crate's (D-073).
 //!
 //! # Type URL
 //!
-//! This crate registers `xuma.core.v1.MapInput`: its proto field names the
+//! This module registers `xuma.core.v1.MapInput`: its proto field names the
 //! lookup key, and there is one schema whatever features are enabled.
 //!
 //! # Example
 //!
 //! ```
-//! use rumi_kv::prelude::*;
+//! use rumi_config::kv::prelude::*;
 //!
 //! let ctx = KvContext::new()
 //!     .with("name", "alice")
@@ -25,7 +25,7 @@
 //! assert_eq!(input.get(&ctx), Some(MatchingData::String("admin".into())));
 //! ```
 
-use rumi::prelude::*;
+use rumi_core::prelude::*;
 use std::borrow::Cow;
 use std::collections::HashMap;
 
@@ -76,14 +76,14 @@ impl ValueType {
     ///
     /// # Errors
     ///
-    /// [`MatcherError::InvalidConfig`](rumi::MatcherError::InvalidConfig) for
+    /// [`MatcherError::InvalidConfig`](rumi_core::MatcherError::InvalidConfig) for
     /// any other name.
-    pub fn from_name(name: &str) -> Result<Self, rumi::MatcherError> {
+    pub fn from_name(name: &str) -> Result<Self, rumi_core::MatcherError> {
         match name {
             "" | "string" => Ok(Self::String),
             "int" => Ok(Self::Int),
             "bool" => Ok(Self::Bool),
-            other => Err(rumi::MatcherError::InvalidConfig {
+            other => Err(rumi_core::MatcherError::InvalidConfig {
                 source: format!("type \"{other}\" is not one of \"string\", \"int\", \"bool\""),
             }),
         }
@@ -126,13 +126,13 @@ impl MapInput {
     ///
     /// # Errors
     ///
-    /// [`MatcherError::EmptyIdentifier`](rumi::MatcherError::EmptyIdentifier)
+    /// [`MatcherError::EmptyIdentifier`](rumi_core::MatcherError::EmptyIdentifier)
     /// if `key` is empty. The key names which entry to read; an empty one reads
     /// nothing, so the predicate is always false.
-    pub fn new(key: impl Into<String>) -> Result<Self, rumi::MatcherError> {
+    pub fn new(key: impl Into<String>) -> Result<Self, rumi_core::MatcherError> {
         let key = key.into();
         if key.is_empty() {
-            return Err(rumi::MatcherError::EmptyIdentifier { what: "map key" });
+            return Err(rumi_core::MatcherError::EmptyIdentifier { what: "map key" });
         }
         Ok(Self {
             key,
@@ -170,11 +170,11 @@ impl DataInput<KvContext> for MapInput {
 /// Prelude for convenient imports.
 pub mod prelude {
     pub use super::{KvContext, MapInput, ValueType};
-    pub use rumi::prelude::*;
+    pub use rumi_core::prelude::*;
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
-// Config loading (feature = "registry")
+// Config loading
 //
 // The config type is the generated proto message, unconditionally: a
 // hand-written config selected by a feature once made the same crate read a
@@ -182,13 +182,12 @@ pub mod prelude {
 // `required` is read by the registry, not here (D-069).
 // ═══════════════════════════════════════════════════════════════════════════════
 
-#[cfg(feature = "registry")]
-impl rumi::DataInputFactory<KvContext> for MapInput {
-    type Config = rumi_proto::xuma::core::v1::MapInput;
+impl rumi_core::DataInputFactory<KvContext> for MapInput {
+    type Config = crate::xuma::core::v1::MapInput;
 
     fn from_config(
         config: Self::Config,
-    ) -> Result<Box<dyn rumi::DataInput<KvContext>>, rumi::MatcherError> {
+    ) -> Result<Box<dyn rumi_core::DataInput<KvContext>>, rumi_core::MatcherError> {
         let value_type = ValueType::from_name(&config.r#type)?;
         Ok(Box::new(MapInput::new(config.key)?.with_type(value_type)))
     }
@@ -197,10 +196,11 @@ impl rumi::DataInputFactory<KvContext> for MapInput {
 /// Register the key-value domain with the given builder.
 ///
 /// Registers the core matchers and `xuma.core.v1.MapInput` → [`MapInput`].
-#[cfg(feature = "registry")]
 #[must_use]
-pub fn register(builder: rumi::RegistryBuilder<KvContext>) -> rumi::RegistryBuilder<KvContext> {
-    rumi::register_core_matchers(builder).input::<MapInput>("xuma.core.v1.MapInput")
+pub fn register(
+    builder: rumi_core::RegistryBuilder<KvContext>,
+) -> rumi_core::RegistryBuilder<KvContext> {
+    rumi_core::register_core_matchers(builder).input::<MapInput>("xuma.core.v1.MapInput")
 }
 
 #[cfg(test)]
@@ -210,7 +210,7 @@ mod tests {
     fn an_empty_key_is_rejected() {
         let err = MapInput::new("").unwrap_err();
         assert!(
-            matches!(err, rumi::MatcherError::EmptyIdentifier { .. }),
+            matches!(err, rumi_core::MatcherError::EmptyIdentifier { .. }),
             "{err:?}"
         );
     }
@@ -279,11 +279,11 @@ mod tests {
 // Verifies the full pipeline: config → registry → DataInput → evaluate
 // ═══════════════════════════════════════════════════════════════════════════════
 
-#[cfg(all(test, feature = "registry"))]
+#[cfg(test)]
 mod config_tests {
     use super::*;
 
-    use rumi::{
+    use rumi_core::{
         FieldMatcherIr, OnMatchIr, PredicateIr, SinglePredicateIr, StringMatchSpec,
         TypedExtensionConfig, ValueMatchIr,
     };
@@ -317,11 +317,11 @@ mod config_tests {
             on_match,
         }
     }
-    use rumi::MatcherIr;
+    use rumi_core::MatcherIr;
 
     #[test]
     fn register_builds_with_proto_configs() {
-        let registry = register(rumi::RegistryBuilder::new()).build();
+        let registry = register(rumi_core::RegistryBuilder::new()).build();
 
         // Core matchers + 1 test input
         assert!(registry.contains_input("xuma.core.v1.MapInput"));
@@ -330,7 +330,7 @@ mod config_tests {
 
     #[test]
     fn load_matcher_with_map_input() {
-        let registry = register(rumi::RegistryBuilder::new()).build();
+        let registry = register(rumi_core::RegistryBuilder::new()).build();
 
         let config = MatcherIr::list(vec![field(
             built_in("role", StringMatchSpec::Exact("admin".into())),
@@ -354,7 +354,7 @@ mod config_tests {
 
     #[test]
     fn load_matcher_with_and_predicate() {
-        let registry = register(rumi::RegistryBuilder::new()).build();
+        let registry = register(rumi_core::RegistryBuilder::new()).build();
 
         let config = MatcherIr::list(vec![field(
             PredicateIr::And {
@@ -379,9 +379,3 @@ mod config_tests {
         assert_eq!(matcher.evaluate(&ctx).into_action(), None);
     }
 }
-
-/// The crate README's Rust blocks, compiled and run as doctests: the README is the
-/// crates.io front page, so its examples must load.
-#[cfg(doctest)]
-#[doc = include_str!("../README.md")]
-pub struct ReadmeDoctests;

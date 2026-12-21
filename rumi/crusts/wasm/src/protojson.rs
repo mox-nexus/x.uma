@@ -11,10 +11,10 @@
 use std::collections::HashMap;
 use std::sync::OnceLock;
 
-use rumi_proto::any_resolver::{AnyResolver, AnyResolverBuilder};
-use rumi_proto::convert::convert_matcher;
-use rumi_proto::index::{index_actions, ActionIndex};
-use rumi_proto::protojson::parse_matcher;
+use rumi_config::any_resolver::{AnyResolver, AnyResolverBuilder};
+use rumi_config::convert::convert_matcher;
+use rumi_config::index::{index_actions, ActionIndex};
+use rumi_config::protojson::parse_matcher;
 
 /// Everything a crust config can name.
 ///
@@ -27,7 +27,7 @@ pub fn resolver() -> &'static AnyResolver {
 }
 
 fn build_resolver() -> AnyResolver {
-    use rumi_proto::xuma;
+    use rumi_config::xuma;
 
     AnyResolverBuilder::new()
         .register::<xuma::core::v1::MapInput>("xuma.core.v1.MapInput")
@@ -65,12 +65,12 @@ impl ActionEntry {
 /// false — no decision. This one makes the rule *fire* and return `""`.
 struct NamedActionFactory;
 
-impl rumi::ActionFactory<ActionEntry> for NamedActionFactory {
-    type Config = rumi_proto::xuma::core::v1::NamedAction;
+impl rumi_core::ActionFactory<ActionEntry> for NamedActionFactory {
+    type Config = rumi_config::xuma::core::v1::NamedAction;
 
-    fn from_config(config: Self::Config) -> Result<ActionEntry, rumi::MatcherError> {
+    fn from_config(config: Self::Config) -> Result<ActionEntry, rumi_core::MatcherError> {
         if config.name.is_empty() {
-            return Err(rumi::MatcherError::EmptyIdentifier {
+            return Err(rumi_core::MatcherError::EmptyIdentifier {
                 what: "action name",
             });
         }
@@ -83,10 +83,10 @@ impl rumi::ActionFactory<ActionEntry> for NamedActionFactory {
 
 /// The action table every crust matcher resolves through. Built on first
 /// use; every call after that returns the same instance.
-pub fn actions() -> &'static rumi::ActionRegistry<ActionEntry> {
-    static ACTIONS: OnceLock<rumi::ActionRegistry<ActionEntry>> = OnceLock::new();
+pub fn actions() -> &'static rumi_core::ActionRegistry<ActionEntry> {
+    static ACTIONS: OnceLock<rumi_core::ActionRegistry<ActionEntry>> = OnceLock::new();
     ACTIONS.get_or_init(|| {
-        rumi::ActionRegistryBuilder::new()
+        rumi_core::ActionRegistryBuilder::new()
             .action::<NamedActionFactory>("xuma.core.v1.NamedAction")
             .build()
     })
@@ -98,8 +98,10 @@ pub fn actions() -> &'static rumi::ActionRegistry<ActionEntry> {
 /// # Errors
 ///
 /// If the JSON does not parse, or is not a valid `xds.type.matcher.v3.Matcher`.
-pub fn load(json_config: &str) -> Result<rumi::MatcherIr<rumi::TypedExtensionConfig>, String> {
-    rumi_proto::protojson::check_document_size(json_config).map_err(|e| e.to_string())?;
+pub fn load(
+    json_config: &str,
+) -> Result<rumi_core::MatcherIr<rumi_core::TypedExtensionConfig>, String> {
+    rumi_config::protojson::check_document_size(json_config).map_err(|e| e.to_string())?;
     let document: serde_json::Value =
         serde_json::from_str(json_config).map_err(|e| format!("invalid config JSON: {e}"))?;
     let resolver = resolver();
@@ -113,7 +115,7 @@ pub fn load(json_config: &str) -> Result<rumi::MatcherIr<rumi::TypedExtensionCon
 /// Built once at load, so nothing about an action crosses the boundary per
 /// evaluate (D-056).
 pub struct Loaded<Ctx> {
-    pub matcher: rumi::Matcher<Ctx, ActionIndex>,
+    pub matcher: rumi_core::Matcher<Ctx, ActionIndex>,
     pub actions: Vec<ActionEntry>,
     pub fallback_start: Option<ActionIndex>,
 }
@@ -129,9 +131,9 @@ pub struct Loaded<Ctx> {
 /// An unknown action type URL, a factory refusal, or a matcher that fails
 /// validation.
 pub fn load_indexed<Ctx: 'static>(
-    registry: &rumi::Registry<Ctx>,
-    ir: rumi::MatcherIr<rumi::TypedExtensionConfig>,
-) -> Result<Loaded<Ctx>, rumi::MatcherError> {
+    registry: &rumi_core::Registry<Ctx>,
+    ir: rumi_core::MatcherIr<rumi_core::TypedExtensionConfig>,
+) -> Result<Loaded<Ctx>, rumi_core::MatcherError> {
     let indexed = index_actions(ir);
     let actions = indexed
         .table

@@ -10,7 +10,7 @@
 //!
 //! This benchmark runs up to N=100. Python/TS benchmarks cap at N=20 for safety.
 
-use rumi::prelude::*;
+use rumi_core::prelude::*;
 
 fn main() {
     divan::main();

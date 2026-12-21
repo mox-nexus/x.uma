@@ -3,7 +3,7 @@
 //! Measures the one-time cost of building matchers from configuration.
 //! Includes `StringMatcher` compilation (especially regex) and scaling scenarios.
 
-use rumi::prelude::*;
+use rumi_core::prelude::*;
 
 fn main() {
     divan::main();

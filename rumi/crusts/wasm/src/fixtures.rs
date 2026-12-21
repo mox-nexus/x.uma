@@ -8,11 +8,11 @@
 //! in `crusts/python` and `crusts/wasm` so a divergence between the wheel and
 //! the npm package cannot start here.
 
-use rumi_proto::convert::convert_matcher;
-use rumi_proto::protojson::parse_matcher;
+use rumi_config::convert::convert_matcher;
+use rumi_config::kv::KvContext;
+use rumi_config::protojson::parse_matcher;
 use rumi_test::implementations::Implementation;
 use rumi_test::proto_fixture::{observed, Domain, ProtoFixture};
-use rumi_test::KvContext;
 
 /// One line of the report: fixture, case, passed, detail.
 pub type FixtureResult = (String, String, bool, String);
@@ -23,7 +23,7 @@ pub type FixtureResult = (String, String, bool, String);
 
 use crate::protojson::Loaded;
 
-fn build(fixture: &ProtoFixture) -> Result<Loaded<KvContext>, rumi::MatcherError> {
+fn build(fixture: &ProtoFixture) -> Result<Loaded<KvContext>, rumi_core::MatcherError> {
     let resolver = crate::protojson::resolver();
     let proto = parse_matcher(resolver, fixture.proto_matcher.clone())?;
     let ir = convert_matcher(&proto, resolver)?;
@@ -33,7 +33,7 @@ fn build(fixture: &ProtoFixture) -> Result<Loaded<KvContext>, rumi::MatcherError
 /// The HTTP-domain matcher a fixture describes.
 fn build_http(
     fixture: &ProtoFixture,
-) -> Result<Loaded<rumi_http::HttpMessage>, rumi::MatcherError> {
+) -> Result<Loaded<rumi_http::HttpMessage>, rumi_core::MatcherError> {
     let resolver = crate::protojson::resolver();
     let proto = parse_matcher(resolver, fixture.proto_matcher.clone())?;
     let ir = convert_matcher(&proto, resolver)?;
@@ -41,7 +41,7 @@ fn build_http(
 }
 
 /// Load whichever domain the fixture names, discarding the matcher.
-fn try_load(fixture: &ProtoFixture) -> Result<(), rumi::MatcherError> {
+fn try_load(fixture: &ProtoFixture) -> Result<(), rumi_core::MatcherError> {
     match fixture.domain {
         Domain::Kv => build(fixture).map(|_| ()),
         Domain::Http => build_http(fixture).map(|_| ()),

@@ -3,7 +3,7 @@
 //! Measures: `SinglePredicate`, Predicate (And/Or/Not), Matcher first-match-wins,
 //! miss-heavy workloads, and trace overhead.
 
-use rumi::prelude::*;
+use rumi_core::prelude::*;
 
 fn main() {
     divan::main();

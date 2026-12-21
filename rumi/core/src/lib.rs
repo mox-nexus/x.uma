@@ -27,7 +27,7 @@
 //! # Example
 //!
 //! ```
-//! use rumi::prelude::*;
+//! use rumi_core::prelude::*;
 //!
 //! // Define a context
 //! #[derive(Debug)]
@@ -124,7 +124,7 @@ pub use input_matcher::{
 /// Prelude module for convenient imports.
 ///
 /// ```
-/// use rumi::prelude::*;
+/// use rumi_core::prelude::*;
 /// ```
 pub mod prelude {
     pub use crate::{
@@ -134,12 +134,12 @@ pub mod prelude {
         RadixTree, SinglePredicate, StringMatchSpec, StringMatcher, SuffixMatcher,
     };
 
-    /// Registry types, so `use rumi::prelude::*` is enough to load a config.
+    /// Registry types, so `use rumi_core::prelude::*` is enough to load a config.
     ///
     /// `MatcherIr` is deliberately absent: the config format is moving to
     /// protojson and the hand-written type is being retired, so exporting it
     /// here would add a name in one release and remove it in the next. Import
-    /// it directly as `rumi::MatcherIr` until the replacement lands.
+    /// it directly as `rumi_core::MatcherIr` until the replacement lands.
     #[cfg(feature = "registry")]
     pub use crate::{
         DataInputFactory, InputMatcherFactory, Registry, RegistryBuilder, TypedExtensionConfig,

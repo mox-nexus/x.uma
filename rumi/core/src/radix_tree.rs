@@ -97,7 +97,7 @@ impl<V> RadixTree<V> {
     /// # Example
     ///
     /// ```
-    /// use rumi::RadixTree;
+    /// use rumi_core::RadixTree;
     ///
     /// let mut tree = RadixTree::new();
     /// tree.insert("/", "root");

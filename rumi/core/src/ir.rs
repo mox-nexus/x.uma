@@ -2,7 +2,7 @@
 //!
 //! These mirror the runtime matcher types and are what
 //! [`Registry::load_matcher()`] consumes. They are **built, not parsed**: the
-//! config format is canonical protojson, read by `rumi-proto` into xDS proto
+//! config format is canonical protojson, read by `rumi-config` into xDS proto
 //! types and lowered to these.
 //!
 //! None of the tree-shape types below derives `Deserialize`, and that is the
@@ -160,7 +160,7 @@ pub enum ValueMatchIr {
 /// built-in `StringMatcher` or a `TypedExtensionConfig`.
 ///
 /// The exactly-one-of rule is enforced where the config is built: the proto
-/// `oneof` makes both-set unrepresentable, and `rumi-proto`'s converter
+/// `oneof` makes both-set unrepresentable, and `rumi-config`'s converter
 /// rejects neither-set.
 #[derive(Debug, Clone)]
 pub struct SinglePredicateIr {

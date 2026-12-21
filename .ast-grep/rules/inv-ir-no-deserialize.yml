@@ -5,7 +5,7 @@ message: "INV-IR-NO-DESERIALIZE (protocol-mastery §3, CLAUDE.md, D-042): tree-s
 files:
   - rumi/core/src/ir.rs
 ignores:
-  - rumi/proto/src/gen/**
+  - rumi/config/src/gen/**
 rule:
   any:
     - kind: attribute_item

@@ -19,7 +19,7 @@ pub use crate::StringMatchSpec as StringMatch;
 /// # Example
 ///
 /// ```ignore
-/// use rumi::claude::prelude::*;
+/// use rumi_core::claude::prelude::*;
 ///
 /// let rule = HookMatch {
 ///     event: Some(HookEvent::PreToolUse),

@@ -29,7 +29,7 @@ use std::sync::Arc;
 /// ```
 /// use std::any::Any;
 /// use std::sync::Arc;
-/// use rumi::{CustomMatchData, MatchingData};
+/// use rumi_core::{CustomMatchData, MatchingData};
 ///
 /// #[derive(Debug)]
 /// struct GeoLocation {
@@ -95,7 +95,7 @@ pub trait CustomMatchData: Send + Sync + Debug {
 /// # Example
 ///
 /// ```
-/// use rumi::MatchingData;
+/// use rumi_core::MatchingData;
 ///
 /// let data = MatchingData::String("hello".to_string());
 /// assert_eq!(data.as_str(), Some("hello"));
@@ -125,7 +125,7 @@ pub enum MatchingData {
     /// Wrap your [`CustomMatchData`] implementation with `Arc`:
     /// ```
     /// use std::sync::Arc;
-    /// use rumi::{CustomMatchData, MatchingData};
+    /// use rumi_core::{CustomMatchData, MatchingData};
     /// # use std::any::Any;
     /// # #[derive(Debug)] struct MyType;
     /// # impl CustomMatchData for MyType {
@@ -194,7 +194,7 @@ impl MatchingData {
     /// # Example
     ///
     /// ```
-    /// use rumi::MatchingData;
+    /// use rumi_core::MatchingData;
     ///
     /// let data = MatchingData::String("hello".to_string());
     /// assert_eq!(data.as_str(), Some("hello"));
@@ -251,7 +251,7 @@ impl MatchingData {
     /// ```
     /// use std::sync::Arc;
     /// use std::any::Any;
-    /// use rumi::{CustomMatchData, MatchingData};
+    /// use rumi_core::{CustomMatchData, MatchingData};
     ///
     /// #[derive(Debug)]
     /// struct MyData(i32);

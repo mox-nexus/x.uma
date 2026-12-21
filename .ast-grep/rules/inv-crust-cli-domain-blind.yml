@@ -9,7 +9,7 @@ files:
   - rumi/crusts/*/src/**/*.rs
   - rumi/cli/src/**/*.rs
 ignores:
-  - rumi/proto/src/gen/**
+  - rumi/config/src/gen/**
 utils:
   in-test:
     any:

@@ -143,7 +143,7 @@ order.forEach((name, i) => {
 // ═══════════════════════════════════════════════════════════════════════════
 //
 // `cargo doc` with no crate list documents `default-members`, which put two
-// `publish = false` internals on the public site and left out `rumi-proto`.
+// `publish = false` internals on the public site and left out `rumi-config`.
 // The fix is a named list — which now exists in three places (`just doc`,
 // `just docs-rust`, and `docs.yml`, which cannot call `just` because no
 // workflow in this repo has it on the image). Three hand-maintained copies of
