@@ -8,6 +8,38 @@ in `scratch/` and gets summarized here.
 
 ---
 
+## 2026-12-20 · The package names
+
+### D-077 · One package per registry, named `xuma`; no separate `xuma-crust`
+
+**Decided.** The maintainer's ruling of 2026-12-20. The binding on PyPI is
+the package `xuma`, and the binding on npm is the package `xuma`. Neither
+registry gets a second package: `xuma-crust` is not published, and the thin
+host-language layer D-058 planned over it is not built. Type stubs ship
+inside the one package. Neither binding carries a command; the command is
+the Rust one (D-076), and a Python or TypeScript user who wants it installs
+that. Revises D-058.
+
+**Why.** D-058 named its own exit: collapse the two layers when the layer on
+top is so thin that the first example reads the same without it. D-070 made
+the whole client surface one call,
+`Matcher.from_config(domain, config).match(context)`, so there is nothing
+left for a host-language layer to wrap, and two packages would be two
+versions to pin and two names to explain. A second command in Python would
+be a second implementation of the first, and the need behind it (a hook
+without a Rust toolchain) is met by prebuilt binaries of the one command.
+
+**What it entails.** The crusts' package names, the release workflows, the
+docs and `check-publishable.mjs` follow when the bindings are rebuilt on the
+D-070 surface. The Rust crates of the bindings stay `publish = false`. The
+release builds prebuilt `xuma` binaries. D-058's vocabulary check has no
+layer to guard and goes with it.
+
+**Revisit if.** A binding needs host-language code that cannot live in the
+compiled package, such as idioms no stub can express.
+
+---
+
 ## 2026-12-14 · The command's name
 
 ### D-076 · The command is `xuma`, and so is its crate
@@ -813,6 +845,8 @@ design; if the paved path becomes the bottleneck, the callback option is
 re-examined with a batch shape, not per extraction.
 
 ### D-058 · `xuma` on PyPI and npm is a thin host-language package over `xuma-crust`
+
+*Revised by D-077: one package per registry, named `xuma`; the layer is not built.*
 
 **Decided.** `xuma` returns as a package whose runtime is `xuma-crust`,
 exact-pinned. Every domain identifier in it (field names, event names, type
