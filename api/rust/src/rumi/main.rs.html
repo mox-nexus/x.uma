@@ -13,13 +13,13 @@
 <a href=#13 id=13 data-nosnippet>13</a></span><span class="kw">use </span>std::collections::HashMap;
 <a href=#14 id=14 data-nosnippet>14</a><span class="kw">use </span>std::process;
 <a href=#15 id=15 data-nosnippet>15</a>
-<a href=#16 id=16 data-nosnippet>16</a><span class="kw">use </span>rumi::claude::HookContext;
-<a href=#17 id=17 data-nosnippet>17</a><span class="kw">use </span>rumi::{MatcherIr, MatcherKindIr, TreeTypeIr, TypedExtensionConfig};
-<a href=#18 id=18 data-nosnippet>18</a><span class="kw">use </span>rumi_http::{HttpMessage, HttpMessageBuilder};
-<a href=#19 id=19 data-nosnippet>19</a><span class="kw">use </span>rumi_kv::KvContext;
-<a href=#20 id=20 data-nosnippet>20</a><span class="kw">use </span>rumi_proto::any_resolver::{AnyResolver, AnyResolverBuilder};
-<a href=#21 id=21 data-nosnippet>21</a><span class="kw">use </span>rumi_proto::convert::convert_matcher;
-<a href=#22 id=22 data-nosnippet>22</a><span class="kw">use </span>rumi_proto::protojson::parse_matcher;
+<a href=#16 id=16 data-nosnippet>16</a><span class="kw">use </span>rumi_config::any_resolver::{AnyResolver, AnyResolverBuilder};
+<a href=#17 id=17 data-nosnippet>17</a><span class="kw">use </span>rumi_config::convert::convert_matcher;
+<a href=#18 id=18 data-nosnippet>18</a><span class="kw">use </span>rumi_config::kv::KvContext;
+<a href=#19 id=19 data-nosnippet>19</a><span class="kw">use </span>rumi_config::protojson::parse_matcher;
+<a href=#20 id=20 data-nosnippet>20</a><span class="kw">use </span>rumi_core::claude::HookContext;
+<a href=#21 id=21 data-nosnippet>21</a><span class="kw">use </span>rumi_core::{MatcherIr, MatcherKindIr, TreeTypeIr, TypedExtensionConfig};
+<a href=#22 id=22 data-nosnippet>22</a><span class="kw">use </span>rumi_http::{HttpMessage, HttpMessageBuilder};
 <a href=#23 id=23 data-nosnippet>23</a>
 <a href=#24 id=24 data-nosnippet>24</a><span class="kw">mod </span>hook;
 <a href=#25 id=25 data-nosnippet>25</a><span class="kw">mod </span>skill;
@@ -171,8 +171,8 @@
 <a href=#171 id=171 data-nosnippet>171</a>}
 <a href=#172 id=172 data-nosnippet>172</a>
 <a href=#173 id=173 data-nosnippet>173</a><span class="doccomment">/// Collect the input type URLs a predicate tree references, recursively.
-<a href=#174 id=174 data-nosnippet>174</a></span><span class="kw">fn </span>collect_input_urls(predicate: <span class="kw-2">&amp;</span>rumi::PredicateIr) -&gt; Vec&lt;String&gt; {
-<a href=#175 id=175 data-nosnippet>175</a>    <span class="kw">use </span>rumi::PredicateIr <span class="kw">as </span>P;
+<a href=#174 id=174 data-nosnippet>174</a></span><span class="kw">fn </span>collect_input_urls(predicate: <span class="kw-2">&amp;</span>rumi_core::PredicateIr) -&gt; Vec&lt;String&gt; {
+<a href=#175 id=175 data-nosnippet>175</a>    <span class="kw">use </span>rumi_core::PredicateIr <span class="kw">as </span>P;
 <a href=#176 id=176 data-nosnippet>176</a>    <span class="kw">match </span>predicate {
 <a href=#177 id=177 data-nosnippet>177</a>        P::Single(single) =&gt; <span class="macro">vec!</span>[single.input.type_url.clone()],
 <a href=#178 id=178 data-nosnippet>178</a>        P::And { predicates } | P::Or { predicates } =&gt; {
@@ -241,7 +241,7 @@
 <a href=#241 id=241 data-nosnippet>241</a>/// exists but must guess between `name`, `key` and `header` for its config
 <a href=#242 id=242 data-nosnippet>242</a>/// field. The descriptions come from `skill.rs`, the same source `--skill`
 <a href=#243 id=243 data-nosnippet>243</a>/// renders from — two copies of that table diverged within hours the last time.
-<a href=#244 id=244 data-nosnippet>244</a></span><span class="kw">fn </span>print_registry_info&lt;Ctx: <span class="lifetime">'static</span>&gt;(registry: <span class="kw-2">&amp;</span>rumi::Registry&lt;Ctx&gt;, verbose: bool) {
+<a href=#244 id=244 data-nosnippet>244</a></span><span class="kw">fn </span>print_registry_info&lt;Ctx: <span class="lifetime">'static</span>&gt;(registry: <span class="kw-2">&amp;</span>rumi_core::Registry&lt;Ctx&gt;, verbose: bool) {
 <a href=#245 id=245 data-nosnippet>245</a>    <span class="macro">println!</span>(<span class="string">"Registered inputs:"</span>);
 <a href=#246 id=246 data-nosnippet>246</a>    <span class="kw">for </span>url <span class="kw">in </span>registry.input_type_urls() {
 <a href=#247 id=247 data-nosnippet>247</a>        <span class="kw">if </span>verbose {
@@ -293,7 +293,7 @@
 <a href=#293 id=293 data-nosnippet>293</a>
 <a href=#294 id=294 data-nosnippet>294</a><span class="doccomment">/// Evaluate, printing either the action or the full trace.
 <a href=#295 id=295 data-nosnippet>295</a></span><span class="kw">fn </span>report&lt;Ctx, A: std::fmt::Display + Clone + Send + Sync + <span class="lifetime">'static</span>&gt;(
-<a href=#296 id=296 data-nosnippet>296</a>    matcher: <span class="kw-2">&amp;</span>rumi::Matcher&lt;Ctx, A&gt;,
+<a href=#296 id=296 data-nosnippet>296</a>    matcher: <span class="kw-2">&amp;</span>rumi_core::Matcher&lt;Ctx, A&gt;,
 <a href=#297 id=297 data-nosnippet>297</a>    ctx: <span class="kw-2">&amp;</span>Ctx,
 <a href=#298 id=298 data-nosnippet>298</a>    trace: bool,
 <a href=#299 id=299 data-nosnippet>299</a>) {
@@ -301,9 +301,9 @@
 <a href=#301 id=301 data-nosnippet>301</a>        trace_output::print(<span class="kw-2">&amp;</span>matcher.evaluate_with_trace(ctx));
 <a href=#302 id=302 data-nosnippet>302</a>    } <span class="kw">else </span>{
 <a href=#303 id=303 data-nosnippet>303</a>        <span class="kw">match </span>matcher.evaluate(ctx) {
-<a href=#304 id=304 data-nosnippet>304</a>            rumi::ActionMatchResult::Action(action) =&gt; <span class="macro">println!</span>(<span class="string">"{action}"</span>),
-<a href=#305 id=305 data-nosnippet>305</a>            rumi::ActionMatchResult::NoMatch =&gt; <span class="macro">println!</span>(<span class="string">"(no match)"</span>),
-<a href=#306 id=306 data-nosnippet>306</a>            rumi::ActionMatchResult::Undecided =&gt; {
+<a href=#304 id=304 data-nosnippet>304</a>            rumi_core::ActionMatchResult::Action(action) =&gt; <span class="macro">println!</span>(<span class="string">"{action}"</span>),
+<a href=#305 id=305 data-nosnippet>305</a>            rumi_core::ActionMatchResult::NoMatch =&gt; <span class="macro">println!</span>(<span class="string">"(no match)"</span>),
+<a href=#306 id=306 data-nosnippet>306</a>            rumi_core::ActionMatchResult::Undecided =&gt; {
 <a href=#307 id=307 data-nosnippet>307</a>                <span class="macro">println!</span>(<span class="string">"(undecided: a required value is absent)"</span>)
 <a href=#308 id=308 data-nosnippet>308</a>            }
 <a href=#309 id=309 data-nosnippet>309</a>        }
@@ -450,7 +450,7 @@
 <a href=#450 id=450 data-nosnippet>450</a>    };
 <a href=#451 id=451 data-nosnippet>451</a>
 <a href=#452 id=452 data-nosnippet>452</a>    <span class="kw">let </span>decision = <span class="kw">match </span>matcher.evaluate(<span class="kw-2">&amp;</span>ctx) {
-<a href=#453 id=453 data-nosnippet>453</a>        rumi::ActionMatchResult::Undecided =&gt; block(
+<a href=#453 id=453 data-nosnippet>453</a>        rumi_core::ActionMatchResult::Undecided =&gt; block(
 <a href=#454 id=454 data-nosnippet>454</a>            <span class="string">"a required value is absent from the hook payload"</span>,
 <a href=#455 id=455 data-nosnippet>455</a>            <span class="string">"the matcher could not decide (D-069)"</span>,
 <a href=#456 id=456 data-nosnippet>456</a>        ),
@@ -490,18 +490,18 @@
 <a href=#490 id=490 data-nosnippet>490</a>// Registry assembly (composition root)
 <a href=#491 id=491 data-nosnippet>491</a>// ═══════════════════════════════════════════════════════════════════════════════
 <a href=#492 id=492 data-nosnippet>492</a>
-<a href=#493 id=493 data-nosnippet>493</a></span><span class="kw">fn </span>build_test_registry() -&gt; rumi::Registry&lt;KvContext&gt; {
-<a href=#494 id=494 data-nosnippet>494</a>    <span class="kw">let </span>builder = rumi::RegistryBuilder::new();
-<a href=#495 id=495 data-nosnippet>495</a>    rumi_kv::register(builder).build()
+<a href=#493 id=493 data-nosnippet>493</a></span><span class="kw">fn </span>build_test_registry() -&gt; rumi_core::Registry&lt;KvContext&gt; {
+<a href=#494 id=494 data-nosnippet>494</a>    <span class="kw">let </span>builder = rumi_core::RegistryBuilder::new();
+<a href=#495 id=495 data-nosnippet>495</a>    rumi_config::kv::register(builder).build()
 <a href=#496 id=496 data-nosnippet>496</a>}
 <a href=#497 id=497 data-nosnippet>497</a>
-<a href=#498 id=498 data-nosnippet>498</a><span class="kw">fn </span>build_http_registry() -&gt; rumi::Registry&lt;HttpMessage&gt; {
-<a href=#499 id=499 data-nosnippet>499</a>    rumi_http::register(rumi::RegistryBuilder::new()).build()
+<a href=#498 id=498 data-nosnippet>498</a><span class="kw">fn </span>build_http_registry() -&gt; rumi_core::Registry&lt;HttpMessage&gt; {
+<a href=#499 id=499 data-nosnippet>499</a>    rumi_http::register(rumi_core::RegistryBuilder::new()).build()
 <a href=#500 id=500 data-nosnippet>500</a>}
 <a href=#501 id=501 data-nosnippet>501</a>
-<a href=#502 id=502 data-nosnippet>502</a><span class="kw">fn </span>build_claude_registry() -&gt; rumi::Registry&lt;HookContext&gt; {
-<a href=#503 id=503 data-nosnippet>503</a>    <span class="kw">let </span>builder = rumi::RegistryBuilder::new();
-<a href=#504 id=504 data-nosnippet>504</a>    rumi::claude::register(builder).build()
+<a href=#502 id=502 data-nosnippet>502</a><span class="kw">fn </span>build_claude_registry() -&gt; rumi_core::Registry&lt;HookContext&gt; {
+<a href=#503 id=503 data-nosnippet>503</a>    <span class="kw">let </span>builder = rumi_core::RegistryBuilder::new();
+<a href=#504 id=504 data-nosnippet>504</a>    rumi_core::claude::register(builder).build()
 <a href=#505 id=505 data-nosnippet>505</a>}
 <a href=#506 id=506 data-nosnippet>506</a>
 <a href=#507 id=507 data-nosnippet>507</a><span class="comment">// ═══════════════════════════════════════════════════════════════════════════════
@@ -573,7 +573,7 @@
 <a href=#573 id=573 data-nosnippet>573</a>/// context, so one resolver serves every domain. That is why `check` can
 <a href=#574 id=574 data-nosnippet>574</a>/// inspect a config without first knowing whether it is HTTP or Claude.
 <a href=#575 id=575 data-nosnippet>575</a></span><span class="kw">fn </span>build_resolver() -&gt; AnyResolver {
-<a href=#576 id=576 data-nosnippet>576</a>    <span class="kw">use </span>rumi_proto::xuma;
+<a href=#576 id=576 data-nosnippet>576</a>    <span class="kw">use </span>rumi_config::xuma;
 <a href=#577 id=577 data-nosnippet>577</a>
 <a href=#578 id=578 data-nosnippet>578</a>    AnyResolverBuilder::new()
 <a href=#579 id=579 data-nosnippet>579</a>        .register::&lt;xuma::core::v1::MapInput&gt;(<span class="string">"xuma.core.v1.MapInput"</span>)
@@ -601,12 +601,12 @@
 <a href=#601 id=601 data-nosnippet>601</a>/// a CLI that gates tool calls the caller then decides polarity by accident.
 <a href=#602 id=602 data-nosnippet>602</a></span><span class="kw">struct </span>NamedActionFactory;
 <a href=#603 id=603 data-nosnippet>603</a>
-<a href=#604 id=604 data-nosnippet>604</a><span class="kw">impl </span>rumi::ActionFactory&lt;String&gt; <span class="kw">for </span>NamedActionFactory {
-<a href=#605 id=605 data-nosnippet>605</a>    <span class="kw">type </span>Config = rumi_proto::xuma::core::v1::NamedAction;
+<a href=#604 id=604 data-nosnippet>604</a><span class="kw">impl </span>rumi_core::ActionFactory&lt;String&gt; <span class="kw">for </span>NamedActionFactory {
+<a href=#605 id=605 data-nosnippet>605</a>    <span class="kw">type </span>Config = rumi_config::xuma::core::v1::NamedAction;
 <a href=#606 id=606 data-nosnippet>606</a>
-<a href=#607 id=607 data-nosnippet>607</a>    <span class="kw">fn </span>from_config(config: <span class="self">Self</span>::Config) -&gt; <span class="prelude-ty">Result</span>&lt;String, rumi::MatcherError&gt; {
+<a href=#607 id=607 data-nosnippet>607</a>    <span class="kw">fn </span>from_config(config: <span class="self">Self</span>::Config) -&gt; <span class="prelude-ty">Result</span>&lt;String, rumi_core::MatcherError&gt; {
 <a href=#608 id=608 data-nosnippet>608</a>        <span class="kw">if </span>config.name.is_empty() {
-<a href=#609 id=609 data-nosnippet>609</a>            <span class="kw">return </span><span class="prelude-val">Err</span>(rumi::MatcherError::EmptyIdentifier {
+<a href=#609 id=609 data-nosnippet>609</a>            <span class="kw">return </span><span class="prelude-val">Err</span>(rumi_core::MatcherError::EmptyIdentifier {
 <a href=#610 id=610 data-nosnippet>610</a>                what: <span class="string">"action name"</span>,
 <a href=#611 id=611 data-nosnippet>611</a>            });
 <a href=#612 id=612 data-nosnippet>612</a>        }
@@ -614,8 +614,8 @@
 <a href=#614 id=614 data-nosnippet>614</a>    }
 <a href=#615 id=615 data-nosnippet>615</a>}
 <a href=#616 id=616 data-nosnippet>616</a>
-<a href=#617 id=617 data-nosnippet>617</a><span class="kw">fn </span>build_actions() -&gt; rumi::ActionRegistry&lt;String&gt; {
-<a href=#618 id=618 data-nosnippet>618</a>    rumi::ActionRegistryBuilder::new()
+<a href=#617 id=617 data-nosnippet>617</a><span class="kw">fn </span>build_actions() -&gt; rumi_core::ActionRegistry&lt;String&gt; {
+<a href=#618 id=618 data-nosnippet>618</a>    rumi_core::ActionRegistryBuilder::new()
 <a href=#619 id=619 data-nosnippet>619</a>        .action::&lt;NamedActionFactory&gt;(<span class="string">"xuma.core.v1.NamedAction"</span>)
 <a href=#620 id=620 data-nosnippet>620</a>        .build()
 <a href=#621 id=621 data-nosnippet>621</a>}
@@ -626,7 +626,7 @@
 <a href=#626 id=626 data-nosnippet>626</a>/// anything interprets it, so the two syntaxes cannot mean different things.
 <a href=#627 id=627 data-nosnippet>627</a></span><span class="attr">#[cfg(test)]
 <a href=#628 id=628 data-nosnippet>628</a></span><span class="kw">fn </span>load_config_str(yaml: <span class="kw-2">&amp;</span>str) -&gt; <span class="prelude-ty">Result</span>&lt;MatcherIr&lt;TypedExtensionConfig&gt;, String&gt; {
-<a href=#629 id=629 data-nosnippet>629</a>    rumi_proto::protojson::check_document_size(yaml).map_err(|e| e.to_string())<span class="question-mark">?</span>;
+<a href=#629 id=629 data-nosnippet>629</a>    rumi_config::protojson::check_document_size(yaml).map_err(|e| e.to_string())<span class="question-mark">?</span>;
 <a href=#630 id=630 data-nosnippet>630</a>    <span class="kw">let </span>document: serde_json::Value =
 <a href=#631 id=631 data-nosnippet>631</a>        serde_yaml::from_str(yaml).map_err(|e| <span class="macro">format!</span>(<span class="string">"YAML parse error: {e}"</span>))<span class="question-mark">?</span>;
 <a href=#632 id=632 data-nosnippet>632</a>    <span class="kw">let </span>resolver = build_resolver();
@@ -637,7 +637,7 @@
 <a href=#637 id=637 data-nosnippet>637</a><span class="kw">fn </span>load_config(path: <span class="kw-2">&amp;</span>str) -&gt; <span class="prelude-ty">Result</span>&lt;MatcherIr&lt;TypedExtensionConfig&gt;, String&gt; {
 <a href=#638 id=638 data-nosnippet>638</a>    <span class="kw">let </span>content =
 <a href=#639 id=639 data-nosnippet>639</a>        std::fs::read_to_string(path).map_err(|e| <span class="macro">format!</span>(<span class="string">"failed to read \"{path}\": {e}"</span>))<span class="question-mark">?</span>;
-<a href=#640 id=640 data-nosnippet>640</a>    rumi_proto::protojson::check_document_size(<span class="kw-2">&amp;</span>content).map_err(|e| e.to_string())<span class="question-mark">?</span>;
+<a href=#640 id=640 data-nosnippet>640</a>    rumi_config::protojson::check_document_size(<span class="kw-2">&amp;</span>content).map_err(|e| e.to_string())<span class="question-mark">?</span>;
 <a href=#641 id=641 data-nosnippet>641</a>
 <a href=#642 id=642 data-nosnippet>642</a>    <span class="kw">let </span>is_json = std::path::Path::new(path)
 <a href=#643 id=643 data-nosnippet>643</a>        .extension()

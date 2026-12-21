@@ -1,2 +1,2 @@
-window.ALL_CRATES = ["rumi","rumi_http","rumi_kv","rumi_proto"];
-//{"start":21,"fragment_lengths":[6,12,10,13]}
+window.ALL_CRATES = ["rumi","rumi_config","rumi_core","rumi_http"];
+//{"start":21,"fragment_lengths":[6,14,12,12]}

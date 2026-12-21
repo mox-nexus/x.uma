@@ -1,0 +1,1 @@
+rd_("drumikrumi_configirumi_coreirumi_http")
