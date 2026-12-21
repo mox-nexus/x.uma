@@ -8,6 +8,70 @@ in `scratch/` and gets summarized here.
 
 ---
 
+## 2026-12-20 · The package names
+
+### D-077 · One package per registry, named `xuma`; no separate `xuma-crust`
+
+**Decided.** The maintainer's ruling of 2026-12-20. The binding on PyPI is
+the package `xuma`, and the binding on npm is the package `xuma`. Neither
+registry gets a second package: `xuma-crust` is not published, and the thin
+host-language layer D-058 planned over it is not built. Type stubs ship
+inside the one package. Neither binding carries a command; the command is
+the Rust one (D-076), and a Python or TypeScript user who wants it installs
+that. Revises D-058.
+
+**Why.** D-058 named its own exit: collapse the two layers when the layer on
+top is so thin that the first example reads the same without it. D-070 made
+the whole client surface one call,
+`Matcher.from_config(domain, config).match(context)`, so there is nothing
+left for a host-language layer to wrap, and two packages would be two
+versions to pin and two names to explain. A second command in Python would
+be a second implementation of the first, and the need behind it (a hook
+without a Rust toolchain) is met by prebuilt binaries of the one command.
+
+**What it entails.** The crusts' package names, the release workflows, the
+docs and `check-publishable.mjs` follow when the bindings are rebuilt on the
+D-070 surface. The Rust crates of the bindings stay `publish = false`. The
+release builds prebuilt `xuma` binaries. D-058's vocabulary check has no
+layer to guard and goes with it.
+
+**Revisit if.** A binding needs host-language code that cannot live in the
+compiled package, such as idioms no stub can express.
+
+---
+
+## 2026-12-14 · The command's name
+
+### D-076 · The command is `xuma`, and so is its crate
+
+**Decided.** The binary is `xuma` and the crate that ships it is `xuma`, in
+place of `rumi` and `rumi-cli`. Where D-070 and D-075 write `rumi match`,
+`rumi hook`, `rumi check` and `rumi info`, read `xuma`. The engine keeps the
+name rumi, and the library crates keep theirs: `rumi-core`, `rumi-config`,
+`rumi-http`, `rumi-agent`, `rumi-cel`. The maintainer chose `xuma` for the
+command on 2026-12-14; naming the crate to match is this entry's addition.
+Revises D-070 item 5, D-073 and D-075 item 8.
+
+**Why.** `rumi` belongs to someone else on crates.io, PyPI and npm (checked
+2026-12-14), and the crates.io one installs a binary. D-073 already renamed
+the library so that `cargo install rumi` would not be taken for ours; a
+binary called `rumi` leaves the same trap on the user's `PATH` and in every
+hook file that names it. `xuma` is unclaimed on all three registries, and it
+is the name the user already installs on PyPI and npm (D-058). With the crate
+named for the binary, `cargo install xuma` gives the `xuma` command, and one
+word is the product on every registry.
+
+**What it entails.** `rumi/cli` becomes package `xuma` with one `[[bin]]`
+named `xuma`. The docs, the README and its agreement check, both release
+workflows and `check-publishable.mjs` follow. The names are still chosen and
+not reserved: nothing is published under any of them.
+
+**Revisit if.** Rust users want one crate that re-exports the engine and its
+domains. The `xuma` crate can gain a library target then, which adds and
+breaks nothing. Or `xuma` is taken on a registry before first publish.
+
+---
+
 ## 2026-12-14 · The agent domain
 
 The design, its alternatives and its citations are in
@@ -18,6 +82,8 @@ own: the Claude domain's names were too narrow, and one CLI verb was doing two
 jobs. This entry is their ruling. It is decided and not built.
 
 ### D-075 · One `agent` domain with host adapters; no `claude` domain; `rumi hook <agent-host>`
+
+*Revised by D-076: the command is `xuma`, so the verb is `xuma hook <agent-host>`.*
 
 **Vocabulary (D-067).** An **agent host** is the agent program whose event is
 being decided: Claude Code, Antigravity. It is not the *host* of D-070, which
@@ -225,6 +291,8 @@ D-071.
 
 *Revised by D-075: the result's fields and `action.name` (item 2), the `claude` context (item 3), the CLI's verbs and exit codes (item 5).*
 
+*Revised by D-076: the command is `xuma`.*
+
 **Decided.** Revises D-056 (the result object) and D-069 item 4 (the typed
 `evaluate` methods go).
 
@@ -407,6 +475,8 @@ documented part of the config contract.
 ### D-073 · Six crates: the Claude domain leaves core, kv folds in, loading is `rumi-config`
 
 *Revised by D-075: `rumi-claude` is `rumi-agent`, and host adapters register on its `Domain` value.*
+
+*Revised by D-076: `rumi-cli` is `xuma`.*
 
 **Decided.** `rumi-core` (engine, provider traits, the kv domain; library
 name `rumi_core`), `rumi-config` (today's `rumi-proto`: config loading and
@@ -775,6 +845,8 @@ design; if the paved path becomes the bottleneck, the callback option is
 re-examined with a batch shape, not per extraction.
 
 ### D-058 · `xuma` on PyPI and npm is a thin host-language package over `xuma-crust`
+
+*Revised by D-077: one package per registry, named `xuma`; the layer is not built.*
 
 **Decided.** `xuma` returns as a package whose runtime is `xuma-crust`,
 exact-pinned. Every domain identifier in it (field names, event names, type
