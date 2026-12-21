@@ -4,26 +4,26 @@
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<link rel="icon" href="../../favicon.svg" />
-		<link href="../../_app/immutable/entry/start.CTlMeJDx.js" rel="modulepreload">
-		<link href="../../_app/immutable/chunks/CNAyM67w.js" rel="modulepreload">
+		<link href="../../_app/immutable/entry/start.Che_tH-r.js" rel="modulepreload">
+		<link href="../../_app/immutable/chunks/BiCUEiG7.js" rel="modulepreload">
 		<link href="../../_app/immutable/chunks/Bpu2n9uS.js" rel="modulepreload">
-		<link href="../../_app/immutable/chunks/BzNRS6Y_.js" rel="modulepreload">
+		<link href="../../_app/immutable/chunks/DKb11kec.js" rel="modulepreload">
 		<link href="../../_app/immutable/chunks/-UyI9lYi.js" rel="modulepreload">
-		<link href="../../_app/immutable/entry/app.DSNqPlQY.js" rel="modulepreload">
+		<link href="../../_app/immutable/entry/app.BfFaDnX0.js" rel="modulepreload">
 		<link href="../../_app/immutable/chunks/UvLSSn0x.js" rel="modulepreload">
 		<link href="../../_app/immutable/chunks/B_VMSjsS.js" rel="modulepreload">
 		<link href="../../_app/immutable/chunks/DZ5l5Npp.js" rel="modulepreload">
 		<link href="../../_app/immutable/chunks/D4XOtMCO.js" rel="modulepreload">
 		<link href="../../_app/immutable/chunks/BjssrpAp.js" rel="modulepreload">
-		<link href="../../_app/immutable/nodes/0.DGlOASei.js" rel="modulepreload">
+		<link href="../../_app/immutable/nodes/0.BePd05qV.js" rel="modulepreload">
 		<link href="../../_app/immutable/chunks/BlsrwPw9.js" rel="modulepreload">
 		<link href="../../_app/immutable/chunks/B6fv0Rl3.js" rel="modulepreload">
-		<link href="../../_app/immutable/chunks/B09_YwYr.js" rel="modulepreload">
+		<link href="../../_app/immutable/chunks/D3Oq22OG.js" rel="modulepreload">
 		<link href="../../_app/immutable/chunks/D05jWaDr.js" rel="modulepreload">
-		<link href="../../_app/immutable/nodes/4.Cje9lO91.js" rel="modulepreload">
+		<link href="../../_app/immutable/nodes/4.DjiEBqDu.js" rel="modulepreload">
 		<link href="../../_app/immutable/chunks/Cmb1_t-t.js" rel="modulepreload">
-		<link href="../../_app/immutable/chunks/BSpU7Xk3.js" rel="modulepreload">
-		<link href="../../_app/immutable/chunks/C8HS85xe.js" rel="modulepreload">
+		<link href="../../_app/immutable/chunks/DUxIAun7.js" rel="modulepreload">
+		<link href="../../_app/immutable/chunks/Ja1RO7Qg.js" rel="modulepreload">
 		<!--11o795e--><meta name="description" content="How a context becomes a decision, one stage at a time."/><!----><title>The matching pipeline — x.uma</title>
 		<link href="../../_app/immutable/assets/0.Bd28AARH.css" rel="stylesheet">
 		<link href="../../_app/immutable/assets/Matcher.D7oT7suN.css" rel="stylesheet">
@@ -75,7 +75,7 @@ let matcher: Matcher&lt;HttpMessage, &amp;str> = Matcher::list(
 );
 
 let request = HttpMessageBuilder::new().method("GET").path("/api/users").build();
-assert_eq!(matcher.evaluate(&amp;request), Some("api_backend"));
+assert_eq!(matcher.evaluate(&amp;request).into_action(), Some("api_backend"));
 <!--]--><!--]--><!----></code><!----><!--]--><!--]--><!--]--><!--]--><!----></pre><!----><!--]--><!--]--><!--]--><!--[2-->
 <!--]--><!--[1--><!--[0--><!--[1--><!----><p><!--[--><!--[2-->The Python and TypeScript packages do not expose these types. A binding takes
 the same rule as a config document, hands it to this engine, and hands the
@@ -116,7 +116,7 @@ custom event types.<!--]--><!--]--><!----></p><!----><!--]--><!--]--><!--]--><!-
 <!--]--><!--[1--><!--[0--><!--[1--><!----><span class="line"><!--[--><!--[1--><!--[0--><!--[1--><!----><span style="color:#E1E4E8"><!--[--><!--[2-->);<!--]--><!--]--><!----></span><!----><!--]--><!--]--><!--]--><!--]--><!----></span><!----><!--]--><!--]--><!--]--><!--[2-->
 <!--]--><!--[1--><!--[0--><!--[-1--><!----><span class="line"><!----></span><!----><!--]--><!--]--><!--]--><!--[2-->
 <!--]--><!--[1--><!--[0--><!--[1--><!----><span class="line"><!--[--><!--[1--><!--[0--><!--[1--><!----><span style="color:#F97583"><!--[--><!--[2-->let<!--]--><!--]--><!----></span><!----><!--]--><!--]--><!--]--><!--[1--><!--[0--><!--[1--><!----><span style="color:#E1E4E8"><!--[--><!--[2--> event <!--]--><!--]--><!----></span><!----><!--]--><!--]--><!--]--><!--[1--><!--[0--><!--[1--><!----><span style="color:#F97583"><!--[--><!--[2-->=<!--]--><!--]--><!----></span><!----><!--]--><!--]--><!--]--><!--[1--><!--[0--><!--[1--><!----><span style="color:#B392F0"><!--[--><!--[2--> CloudEvent<!--]--><!--]--><!----></span><!----><!--]--><!--]--><!--]--><!--[1--><!--[0--><!--[1--><!----><span style="color:#E1E4E8"><!--[--><!--[2--> { kind<!--]--><!--]--><!----></span><!----><!--]--><!--]--><!--]--><!--[1--><!--[0--><!--[1--><!----><span style="color:#F97583"><!--[--><!--[2-->:<!--]--><!--]--><!----></span><!----><!--]--><!--]--><!--]--><!--[1--><!--[0--><!--[1--><!----><span style="color:#9ECBFF"><!--[--><!--[2--> "com.example.user.created"<!--]--><!--]--><!----></span><!----><!--]--><!--]--><!--]--><!--[1--><!--[0--><!--[1--><!----><span style="color:#F97583"><!--[--><!--[2-->.<!--]--><!--]--><!----></span><!----><!--]--><!--]--><!--]--><!--[1--><!--[0--><!--[1--><!----><span style="color:#B392F0"><!--[--><!--[2-->into<!--]--><!--]--><!----></span><!----><!--]--><!--]--><!--]--><!--[1--><!--[0--><!--[1--><!----><span style="color:#E1E4E8"><!--[--><!--[2-->() };<!--]--><!--]--><!----></span><!----><!--]--><!--]--><!--]--><!--]--><!----></span><!----><!--]--><!--]--><!--]--><!--[2-->
-<!--]--><!--[1--><!--[0--><!--[1--><!----><span class="line"><!--[--><!--[1--><!--[0--><!--[1--><!----><span style="color:#B392F0"><!--[--><!--[2-->assert_eq!<!--]--><!--]--><!----></span><!----><!--]--><!--]--><!--]--><!--[1--><!--[0--><!--[1--><!----><span style="color:#E1E4E8"><!--[--><!--[2-->(matcher<!--]--><!--]--><!----></span><!----><!--]--><!--]--><!--]--><!--[1--><!--[0--><!--[1--><!----><span style="color:#F97583"><!--[--><!--[2-->.<!--]--><!--]--><!----></span><!----><!--]--><!--]--><!--]--><!--[1--><!--[0--><!--[1--><!----><span style="color:#B392F0"><!--[--><!--[2-->evaluate<!--]--><!--]--><!----></span><!----><!--]--><!--]--><!--]--><!--[1--><!--[0--><!--[1--><!----><span style="color:#E1E4E8"><!--[--><!--[2-->(<!--]--><!--]--><!----></span><!----><!--]--><!--]--><!--]--><!--[1--><!--[0--><!--[1--><!----><span style="color:#F97583"><!--[--><!--[2-->&amp;<!--]--><!--]--><!----></span><!----><!--]--><!--]--><!--]--><!--[1--><!--[0--><!--[1--><!----><span style="color:#E1E4E8"><!--[--><!--[2-->event), <!--]--><!--]--><!----></span><!----><!--]--><!--]--><!--]--><!--[1--><!--[0--><!--[1--><!----><span style="color:#B392F0"><!--[--><!--[2-->Some<!--]--><!--]--><!----></span><!----><!--]--><!--]--><!--]--><!--[1--><!--[0--><!--[1--><!----><span style="color:#E1E4E8"><!--[--><!--[2-->(<!--]--><!--]--><!----></span><!----><!--]--><!--]--><!--]--><!--[1--><!--[0--><!--[1--><!----><span style="color:#9ECBFF"><!--[--><!--[2-->"handle_event"<!--]--><!--]--><!----></span><!----><!--]--><!--]--><!--]--><!--[1--><!--[0--><!--[1--><!----><span style="color:#E1E4E8"><!--[--><!--[2-->));<!--]--><!--]--><!----></span><!----><!--]--><!--]--><!--]--><!--]--><!----></span><!----><!--]--><!--]--><!--]--><!--]--><!----></code><!----><!--]--><!--]--><!--]--><!--]--><!----></pre><!----><!--]--><!--]--><!--]--><!--]--><!--]--><!--[2-->
+<!--]--><!--[1--><!--[0--><!--[1--><!----><span class="line"><!--[--><!--[1--><!--[0--><!--[1--><!----><span style="color:#B392F0"><!--[--><!--[2-->assert_eq!<!--]--><!--]--><!----></span><!----><!--]--><!--]--><!--]--><!--[1--><!--[0--><!--[1--><!----><span style="color:#E1E4E8"><!--[--><!--[2-->(matcher<!--]--><!--]--><!----></span><!----><!--]--><!--]--><!--]--><!--[1--><!--[0--><!--[1--><!----><span style="color:#F97583"><!--[--><!--[2-->.<!--]--><!--]--><!----></span><!----><!--]--><!--]--><!--]--><!--[1--><!--[0--><!--[1--><!----><span style="color:#B392F0"><!--[--><!--[2-->evaluate<!--]--><!--]--><!----></span><!----><!--]--><!--]--><!--]--><!--[1--><!--[0--><!--[1--><!----><span style="color:#E1E4E8"><!--[--><!--[2-->(<!--]--><!--]--><!----></span><!----><!--]--><!--]--><!--]--><!--[1--><!--[0--><!--[1--><!----><span style="color:#F97583"><!--[--><!--[2-->&amp;<!--]--><!--]--><!----></span><!----><!--]--><!--]--><!--]--><!--[1--><!--[0--><!--[1--><!----><span style="color:#E1E4E8"><!--[--><!--[2-->event)<!--]--><!--]--><!----></span><!----><!--]--><!--]--><!--]--><!--[1--><!--[0--><!--[1--><!----><span style="color:#F97583"><!--[--><!--[2-->.<!--]--><!--]--><!----></span><!----><!--]--><!--]--><!--]--><!--[1--><!--[0--><!--[1--><!----><span style="color:#B392F0"><!--[--><!--[2-->into_action<!--]--><!--]--><!----></span><!----><!--]--><!--]--><!--]--><!--[1--><!--[0--><!--[1--><!----><span style="color:#E1E4E8"><!--[--><!--[2-->(), <!--]--><!--]--><!----></span><!----><!--]--><!--]--><!--]--><!--[1--><!--[0--><!--[1--><!----><span style="color:#B392F0"><!--[--><!--[2-->Some<!--]--><!--]--><!----></span><!----><!--]--><!--]--><!--]--><!--[1--><!--[0--><!--[1--><!----><span style="color:#E1E4E8"><!--[--><!--[2-->(<!--]--><!--]--><!----></span><!----><!--]--><!--]--><!--]--><!--[1--><!--[0--><!--[1--><!----><span style="color:#9ECBFF"><!--[--><!--[2-->"handle_event"<!--]--><!--]--><!----></span><!----><!--]--><!--]--><!--]--><!--[1--><!--[0--><!--[1--><!----><span style="color:#E1E4E8"><!--[--><!--[2-->));<!--]--><!--]--><!----></span><!----><!--]--><!--]--><!--]--><!--]--><!----></span><!----><!--]--><!--]--><!--]--><!--]--><!----></code><!----><!--]--><!--]--><!--]--><!--]--><!----></pre><!----><!--]--><!--]--><!--]--><!--]--><!--]--><!--[2-->
 <!--]--><!--[1--><!--[0--><!--[1--><!----><p><!--[--><!--[1--><!--[0--><!--[1--><!----><code><!--[--><!--[2-->PrefixMatcher<!--]--><!--]--><!----></code><!----><!--]--><!--]--><!--]--><!--[2--> operates on <!--]--><!--[1--><!--[0--><!--[1--><!----><code><!--[--><!--[2-->MatchingData<!--]--><!--]--><!----></code><!----><!--]--><!--]--><!--]--><!--[2--> (the erased string), not on
 <!--]--><!--[1--><!--[0--><!--[1--><!----><code><!--[--><!--[2-->CloudEvent<!--]--><!--]--><!----></code><!----><!--]--><!--]--><!--]--><!--[2--> or <!--]--><!--[1--><!--[0--><!--[1--><!----><code><!--[--><!--[2-->HttpMessage<!--]--><!--]--><!----></code><!----><!--]--><!--]--><!--]--><!--[2-->. Domain adapters (<!--]--><!--[1--><!--[0--><!--[1--><!----><code><!--[--><!--[2-->PathInput<!--]--><!--]--><!----></code><!----><!--]--><!--]--><!--]--><!--[2-->,
 <!--]--><!--[1--><!--[0--><!--[1--><!----><code><!--[--><!--[2-->EventTypeInput<!--]--><!--]--><!----></code><!----><!--]--><!--]--><!--]--><!--[2-->) are context-specific. Matchers are universal.<!--]--><!--]--><!----></p><!----><!--]--><!--]--><!--]--><!--[2-->
@@ -183,7 +183,7 @@ custom event types.<!--]--><!--]--><!----></p><!----><!--]--><!--]--><!--]--><!-
 			
 			<script>
 				{
-					__sveltekit_e10omy = {
+					__sveltekit_1clbeol = {
 						base: new URL("../..", location).pathname.slice(0, -1),
 						assets: "/x.uma"
 					};
@@ -191,8 +191,8 @@ custom event types.<!--]--><!--]--><!----></p><!----><!--]--><!--]--><!--]--><!-
 					const element = document.currentScript.parentElement;
 
 					Promise.all([
-						import("../../_app/immutable/entry/start.CTlMeJDx.js"),
-						import("../../_app/immutable/entry/app.DSNqPlQY.js")
+						import("../../_app/immutable/entry/start.Che_tH-r.js"),
+						import("../../_app/immutable/entry/app.BfFaDnX0.js")
 					]).then(([kit, app]) => {
 						kit.start(app, element, {
 							node_ids: [0, 4],

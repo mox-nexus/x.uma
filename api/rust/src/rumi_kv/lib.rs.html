@@ -270,7 +270,7 @@
 <a href=#270 id=270 data-nosnippet>270</a>            <span class="prelude-val">Some</span>(OnMatch::Action(<span class="string">"denied"</span>)),
 <a href=#271 id=271 data-nosnippet>271</a>        );
 <a href=#272 id=272 data-nosnippet>272</a>
-<a href=#273 id=273 data-nosnippet>273</a>        <span class="macro">assert_eq!</span>(matcher.evaluate(<span class="kw-2">&amp;</span>ctx), <span class="prelude-val">Some</span>(<span class="string">"allowed"</span>));
+<a href=#273 id=273 data-nosnippet>273</a>        <span class="macro">assert_eq!</span>(matcher.evaluate(<span class="kw-2">&amp;</span>ctx).into_action(), <span class="prelude-val">Some</span>(<span class="string">"allowed"</span>));
 <a href=#274 id=274 data-nosnippet>274</a>    }
 <a href=#275 id=275 data-nosnippet>275</a>}
 <a href=#276 id=276 data-nosnippet>276</a>
@@ -340,40 +340,49 @@
 <a href=#340 id=340 data-nosnippet>340</a>        <span class="kw">let </span>matcher = registry.load_matcher(config).unwrap();
 <a href=#341 id=341 data-nosnippet>341</a>
 <a href=#342 id=342 data-nosnippet>342</a>        <span class="kw">let </span>ctx = KvContext::new().with(<span class="string">"role"</span>, <span class="string">"admin"</span>);
-<a href=#343 id=343 data-nosnippet>343</a>        <span class="macro">assert_eq!</span>(matcher.evaluate(<span class="kw-2">&amp;</span>ctx), <span class="prelude-val">Some</span>(<span class="string">"allow"</span>.to_string()));
-<a href=#344 id=344 data-nosnippet>344</a>
-<a href=#345 id=345 data-nosnippet>345</a>        <span class="kw">let </span>ctx = KvContext::new().with(<span class="string">"role"</span>, <span class="string">"viewer"</span>);
-<a href=#346 id=346 data-nosnippet>346</a>        <span class="macro">assert_eq!</span>(matcher.evaluate(<span class="kw-2">&amp;</span>ctx), <span class="prelude-val">Some</span>(<span class="string">"deny"</span>.to_string()));
-<a href=#347 id=347 data-nosnippet>347</a>    }
-<a href=#348 id=348 data-nosnippet>348</a>
-<a href=#349 id=349 data-nosnippet>349</a>    <span class="attr">#[test]
-<a href=#350 id=350 data-nosnippet>350</a>    </span><span class="kw">fn </span>load_matcher_with_and_predicate() {
-<a href=#351 id=351 data-nosnippet>351</a>        <span class="kw">let </span>registry = register(rumi::RegistryBuilder::new()).build();
-<a href=#352 id=352 data-nosnippet>352</a>
-<a href=#353 id=353 data-nosnippet>353</a>        <span class="kw">let </span>config = MatcherIr::list(<span class="macro">vec!</span>[field(
-<a href=#354 id=354 data-nosnippet>354</a>            PredicateIr::And {
-<a href=#355 id=355 data-nosnippet>355</a>                predicates: <span class="macro">vec!</span>[
-<a href=#356 id=356 data-nosnippet>356</a>                    built_in(<span class="string">"role"</span>, StringMatchSpec::Exact(<span class="string">"admin"</span>.into())),
-<a href=#357 id=357 data-nosnippet>357</a>                    built_in(<span class="string">"org"</span>, StringMatchSpec::Prefix(<span class="string">"acme"</span>.into())),
-<a href=#358 id=358 data-nosnippet>358</a>                ],
-<a href=#359 id=359 data-nosnippet>359</a>            },
-<a href=#360 id=360 data-nosnippet>360</a>            act(<span class="string">"admin_acme"</span>),
-<a href=#361 id=361 data-nosnippet>361</a>        )]);
-<a href=#362 id=362 data-nosnippet>362</a>        <span class="kw">let </span>matcher = registry.load_matcher(config).unwrap();
-<a href=#363 id=363 data-nosnippet>363</a>
-<a href=#364 id=364 data-nosnippet>364</a>        <span class="kw">let </span>ctx = KvContext::new()
-<a href=#365 id=365 data-nosnippet>365</a>            .with(<span class="string">"role"</span>, <span class="string">"admin"</span>)
-<a href=#366 id=366 data-nosnippet>366</a>            .with(<span class="string">"org"</span>, <span class="string">"acme-corp"</span>);
-<a href=#367 id=367 data-nosnippet>367</a>        <span class="macro">assert_eq!</span>(matcher.evaluate(<span class="kw-2">&amp;</span>ctx), <span class="prelude-val">Some</span>(<span class="string">"admin_acme"</span>.to_string()));
-<a href=#368 id=368 data-nosnippet>368</a>
-<a href=#369 id=369 data-nosnippet>369</a>        <span class="kw">let </span>ctx = KvContext::new().with(<span class="string">"role"</span>, <span class="string">"admin"</span>).with(<span class="string">"org"</span>, <span class="string">"other"</span>);
-<a href=#370 id=370 data-nosnippet>370</a>        <span class="macro">assert_eq!</span>(matcher.evaluate(<span class="kw-2">&amp;</span>ctx), <span class="prelude-val">None</span>);
-<a href=#371 id=371 data-nosnippet>371</a>    }
-<a href=#372 id=372 data-nosnippet>372</a>}
-<a href=#373 id=373 data-nosnippet>373</a>
-<a href=#374 id=374 data-nosnippet>374</a><span class="doccomment">/// The crate README's Rust blocks, compiled and run as doctests: the README is the
-<a href=#375 id=375 data-nosnippet>375</a>/// crates.io front page, so its examples must load.
-<a href=#376 id=376 data-nosnippet>376</a></span><span class="attr">#[cfg(doctest)]
-<a href=#377 id=377 data-nosnippet>377</a>#[doc = <span class="macro">include_str!</span>(<span class="string">"../README.md"</span>)]
-<a href=#378 id=378 data-nosnippet>378</a></span><span class="kw">pub struct </span>ReadmeDoctests;
+<a href=#343 id=343 data-nosnippet>343</a>        <span class="macro">assert_eq!</span>(
+<a href=#344 id=344 data-nosnippet>344</a>            matcher.evaluate(<span class="kw-2">&amp;</span>ctx).into_action(),
+<a href=#345 id=345 data-nosnippet>345</a>            <span class="prelude-val">Some</span>(<span class="string">"allow"</span>.to_string())
+<a href=#346 id=346 data-nosnippet>346</a>        );
+<a href=#347 id=347 data-nosnippet>347</a>
+<a href=#348 id=348 data-nosnippet>348</a>        <span class="kw">let </span>ctx = KvContext::new().with(<span class="string">"role"</span>, <span class="string">"viewer"</span>);
+<a href=#349 id=349 data-nosnippet>349</a>        <span class="macro">assert_eq!</span>(
+<a href=#350 id=350 data-nosnippet>350</a>            matcher.evaluate(<span class="kw-2">&amp;</span>ctx).into_action(),
+<a href=#351 id=351 data-nosnippet>351</a>            <span class="prelude-val">Some</span>(<span class="string">"deny"</span>.to_string())
+<a href=#352 id=352 data-nosnippet>352</a>        );
+<a href=#353 id=353 data-nosnippet>353</a>    }
+<a href=#354 id=354 data-nosnippet>354</a>
+<a href=#355 id=355 data-nosnippet>355</a>    <span class="attr">#[test]
+<a href=#356 id=356 data-nosnippet>356</a>    </span><span class="kw">fn </span>load_matcher_with_and_predicate() {
+<a href=#357 id=357 data-nosnippet>357</a>        <span class="kw">let </span>registry = register(rumi::RegistryBuilder::new()).build();
+<a href=#358 id=358 data-nosnippet>358</a>
+<a href=#359 id=359 data-nosnippet>359</a>        <span class="kw">let </span>config = MatcherIr::list(<span class="macro">vec!</span>[field(
+<a href=#360 id=360 data-nosnippet>360</a>            PredicateIr::And {
+<a href=#361 id=361 data-nosnippet>361</a>                predicates: <span class="macro">vec!</span>[
+<a href=#362 id=362 data-nosnippet>362</a>                    built_in(<span class="string">"role"</span>, StringMatchSpec::Exact(<span class="string">"admin"</span>.into())),
+<a href=#363 id=363 data-nosnippet>363</a>                    built_in(<span class="string">"org"</span>, StringMatchSpec::Prefix(<span class="string">"acme"</span>.into())),
+<a href=#364 id=364 data-nosnippet>364</a>                ],
+<a href=#365 id=365 data-nosnippet>365</a>            },
+<a href=#366 id=366 data-nosnippet>366</a>            act(<span class="string">"admin_acme"</span>),
+<a href=#367 id=367 data-nosnippet>367</a>        )]);
+<a href=#368 id=368 data-nosnippet>368</a>        <span class="kw">let </span>matcher = registry.load_matcher(config).unwrap();
+<a href=#369 id=369 data-nosnippet>369</a>
+<a href=#370 id=370 data-nosnippet>370</a>        <span class="kw">let </span>ctx = KvContext::new()
+<a href=#371 id=371 data-nosnippet>371</a>            .with(<span class="string">"role"</span>, <span class="string">"admin"</span>)
+<a href=#372 id=372 data-nosnippet>372</a>            .with(<span class="string">"org"</span>, <span class="string">"acme-corp"</span>);
+<a href=#373 id=373 data-nosnippet>373</a>        <span class="macro">assert_eq!</span>(
+<a href=#374 id=374 data-nosnippet>374</a>            matcher.evaluate(<span class="kw-2">&amp;</span>ctx).into_action(),
+<a href=#375 id=375 data-nosnippet>375</a>            <span class="prelude-val">Some</span>(<span class="string">"admin_acme"</span>.to_string())
+<a href=#376 id=376 data-nosnippet>376</a>        );
+<a href=#377 id=377 data-nosnippet>377</a>
+<a href=#378 id=378 data-nosnippet>378</a>        <span class="kw">let </span>ctx = KvContext::new().with(<span class="string">"role"</span>, <span class="string">"admin"</span>).with(<span class="string">"org"</span>, <span class="string">"other"</span>);
+<a href=#379 id=379 data-nosnippet>379</a>        <span class="macro">assert_eq!</span>(matcher.evaluate(<span class="kw-2">&amp;</span>ctx).into_action(), <span class="prelude-val">None</span>);
+<a href=#380 id=380 data-nosnippet>380</a>    }
+<a href=#381 id=381 data-nosnippet>381</a>}
+<a href=#382 id=382 data-nosnippet>382</a>
+<a href=#383 id=383 data-nosnippet>383</a><span class="doccomment">/// The crate README's Rust blocks, compiled and run as doctests: the README is the
+<a href=#384 id=384 data-nosnippet>384</a>/// crates.io front page, so its examples must load.
+<a href=#385 id=385 data-nosnippet>385</a></span><span class="attr">#[cfg(doctest)]
+<a href=#386 id=386 data-nosnippet>386</a>#[doc = <span class="macro">include_str!</span>(<span class="string">"../README.md"</span>)]
+<a href=#387 id=387 data-nosnippet>387</a></span><span class="kw">pub struct </span>ReadmeDoctests;
 </code></pre></div></section></main></body></html>

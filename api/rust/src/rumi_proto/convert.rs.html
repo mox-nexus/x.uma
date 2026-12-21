@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Source of the Rust file `proto/src/convert.rs`."><title>convert.rs - source</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../static.files/rustdoc-b7b9f40b.css"><meta name="rustdoc-vars" data-root-path="../../" data-static-root-path="../../static.files/" data-current-crate="rumi_proto" data-themes="" data-resource-suffix="" data-rustdoc-version="1.95.0 (59807616e 2026-04-14)" data-channel="1.95.0" data-search-js="search-63369b7b.js" data-stringdex-js="stringdex-b897f86f.js" data-settings-js="settings-170eb4bf.js" ><script src="../../static.files/storage-41dd4d93.js"></script><script defer src="../../static.files/src-script-813739b1.js"></script><script defer src="../../src-files.js"></script><script defer src="../../static.files/main-5013f961.js"></script><noscript><link rel="stylesheet" href="../../static.files/noscript-f7c3ffd8.css"></noscript><link rel="alternate icon" type="image/png" href="../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../static.files/favicon-044be391.svg"></head><body class="rustdoc src"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><nav class="sidebar"><div class="src-sidebar-title"><h2>Files</h2></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><h1><div class="sub-heading">rumi_proto/</div>convert.rs</h1><rustdoc-toolbar></rustdoc-toolbar></div><div class="example-wrap digits-3"><pre class="rust"><code><a href=#1 id=1 data-nosnippet>1</a><span class="doccomment">//! Converts proto `Matcher` → `MatcherIr&lt;TypedExtensionConfig&gt;`.
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Source of the Rust file `proto/src/convert.rs`."><title>convert.rs - source</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../static.files/rustdoc-b7b9f40b.css"><meta name="rustdoc-vars" data-root-path="../../" data-static-root-path="../../static.files/" data-current-crate="rumi_proto" data-themes="" data-resource-suffix="" data-rustdoc-version="1.95.0 (59807616e 2026-04-14)" data-channel="1.95.0" data-search-js="search-63369b7b.js" data-stringdex-js="stringdex-b897f86f.js" data-settings-js="settings-170eb4bf.js" ><script src="../../static.files/storage-41dd4d93.js"></script><script defer src="../../static.files/src-script-813739b1.js"></script><script defer src="../../src-files.js"></script><script defer src="../../static.files/main-5013f961.js"></script><noscript><link rel="stylesheet" href="../../static.files/noscript-f7c3ffd8.css"></noscript><link rel="alternate icon" type="image/png" href="../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../static.files/favicon-044be391.svg"></head><body class="rustdoc src"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><nav class="sidebar"><div class="src-sidebar-title"><h2>Files</h2></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><h1><div class="sub-heading">rumi_proto/</div>convert.rs</h1><rustdoc-toolbar></rustdoc-toolbar></div><div class="example-wrap digits-4"><pre class="rust"><code><a href=#1 id=1 data-nosnippet>1</a><span class="doccomment">//! Converts proto `Matcher` → `MatcherIr&lt;TypedExtensionConfig&gt;`.
 <a href=#2 id=2 data-nosnippet>2</a>//!
 <a href=#3 id=3 data-nosnippet>3</a>//! Walks the xDS proto matcher tree and produces the rumi config types that
 <a href=#4 id=4 data-nosnippet>4</a>//! can be loaded through [`Registry::load_typed_matcher()`](rumi::Registry::load_typed_matcher).
@@ -694,12 +694,12 @@
 <a href=#694 id=694 data-nosnippet>694</a>        <span class="kw">let </span>shouting = rumi_kv::KvContext::new().with(<span class="string">"role"</span>, <span class="string">"ADMIN"</span>);
 <a href=#695 id=695 data-nosnippet>695</a>
 <a href=#696 id=696 data-nosnippet>696</a>        <span class="macro">assert_eq!</span>(
-<a href=#697 id=697 data-nosnippet>697</a>            build(<span class="bool-val">true</span>).evaluate(<span class="kw-2">&amp;</span>shouting),
+<a href=#697 id=697 data-nosnippet>697</a>            build(<span class="bool-val">true</span>).evaluate(<span class="kw-2">&amp;</span>shouting).into_action(),
 <a href=#698 id=698 data-nosnippet>698</a>            <span class="prelude-val">Some</span>(<span class="string">"allow"</span>.to_string()),
 <a href=#699 id=699 data-nosnippet>699</a>            <span class="string">"ignoreCase: true must match ADMIN"
 <a href=#700 id=700 data-nosnippet>700</a>        </span>);
 <a href=#701 id=701 data-nosnippet>701</a>        <span class="macro">assert_eq!</span>(
-<a href=#702 id=702 data-nosnippet>702</a>            build(<span class="bool-val">false</span>).evaluate(<span class="kw-2">&amp;</span>shouting),
+<a href=#702 id=702 data-nosnippet>702</a>            build(<span class="bool-val">false</span>).evaluate(<span class="kw-2">&amp;</span>shouting).into_action(),
 <a href=#703 id=703 data-nosnippet>703</a>            <span class="prelude-val">None</span>,
 <a href=#704 id=704 data-nosnippet>704</a>            <span class="string">"without the flag it must stay case-sensitive"
 <a href=#705 id=705 data-nosnippet>705</a>        </span>);
@@ -758,239 +758,251 @@
 <a href=#758 id=758 data-nosnippet>758</a>        <span class="kw">let </span>matcher = load_proto_matcher(<span class="kw-2">&amp;</span>registry, <span class="kw-2">&amp;</span>actions, <span class="kw-2">&amp;</span>resolver, <span class="kw-2">&amp;</span>proto).unwrap();
 <a href=#759 id=759 data-nosnippet>759</a>
 <a href=#760 id=760 data-nosnippet>760</a>        <span class="kw">let </span>ctx = rumi_kv::KvContext::new().with(<span class="string">"role"</span>, <span class="string">"admin"</span>);
-<a href=#761 id=761 data-nosnippet>761</a>        <span class="macro">assert_eq!</span>(matcher.evaluate(<span class="kw-2">&amp;</span>ctx), <span class="prelude-val">Some</span>(<span class="string">"allow"</span>.to_string()));
-<a href=#762 id=762 data-nosnippet>762</a>
-<a href=#763 id=763 data-nosnippet>763</a>        <span class="kw">let </span>ctx = rumi_kv::KvContext::new().with(<span class="string">"role"</span>, <span class="string">"viewer"</span>);
-<a href=#764 id=764 data-nosnippet>764</a>        <span class="macro">assert_eq!</span>(matcher.evaluate(<span class="kw-2">&amp;</span>ctx), <span class="prelude-val">None</span>);
-<a href=#765 id=765 data-nosnippet>765</a>    }
-<a href=#766 id=766 data-nosnippet>766</a>
-<a href=#767 id=767 data-nosnippet>767</a>    <span class="attr">#[test]
-<a href=#768 id=768 data-nosnippet>768</a>    </span><span class="kw">fn </span>e2e_proto_with_on_no_match_fallback() {
-<a href=#769 id=769 data-nosnippet>769</a>        <span class="kw">let </span>registry = rumi_kv::register(rumi::RegistryBuilder::new()).build();
-<a href=#770 id=770 data-nosnippet>770</a>        <span class="kw">let </span>actions = test_action_registry();
-<a href=#771 id=771 data-nosnippet>771</a>        <span class="kw">let </span>resolver = test_resolver();
-<a href=#772 id=772 data-nosnippet>772</a>
-<a href=#773 id=773 data-nosnippet>773</a>        <span class="kw">let </span>input_config = <span class="kw">crate</span>::xuma::core::v1::MapInput {
-<a href=#774 id=774 data-nosnippet>774</a>            key: <span class="string">"role"</span>.into(),
-<a href=#775 id=775 data-nosnippet>775</a>            ..Default::default()
-<a href=#776 id=776 data-nosnippet>776</a>        };
-<a href=#777 id=777 data-nosnippet>777</a>        <span class="kw">let </span>hit_action = <span class="kw">crate</span>::xuma::core::v1::NamedAction {
-<a href=#778 id=778 data-nosnippet>778</a>            metadata: Default::default(),
-<a href=#779 id=779 data-nosnippet>779</a>            name: <span class="string">"allow"</span>.into(),
-<a href=#780 id=780 data-nosnippet>780</a>        };
-<a href=#781 id=781 data-nosnippet>781</a>        <span class="kw">let </span>miss_action = <span class="kw">crate</span>::xuma::core::v1::NamedAction {
-<a href=#782 id=782 data-nosnippet>782</a>            metadata: Default::default(),
-<a href=#783 id=783 data-nosnippet>783</a>            name: <span class="string">"deny"</span>.into(),
-<a href=#784 id=784 data-nosnippet>784</a>        };
-<a href=#785 id=785 data-nosnippet>785</a>
-<a href=#786 id=786 data-nosnippet>786</a>        <span class="kw">let </span>proto = proto_matcher::Matcher {
-<a href=#787 id=787 data-nosnippet>787</a>            on_no_match: <span class="prelude-val">Some</span>(Box::new(proto_matcher::matcher::OnMatch {
-<a href=#788 id=788 data-nosnippet>788</a>                keep_matching: <span class="bool-val">false</span>,
-<a href=#789 id=789 data-nosnippet>789</a>                on_match: <span class="prelude-val">Some</span>(proto_matcher::matcher::on_match::OnMatch::Action(
-<a href=#790 id=790 data-nosnippet>790</a>                    make_ext(<span class="string">"fallback"</span>, <span class="string">"xuma.core.v1.NamedAction"</span>, <span class="kw-2">&amp;</span>miss_action),
-<a href=#791 id=791 data-nosnippet>791</a>                )),
-<a href=#792 id=792 data-nosnippet>792</a>            })),
-<a href=#793 id=793 data-nosnippet>793</a>            matcher_type: <span class="prelude-val">Some</span>(proto_matcher::matcher::MatcherType::MatcherList(
-<a href=#794 id=794 data-nosnippet>794</a>                proto_matcher::matcher::MatcherList {
-<a href=#795 id=795 data-nosnippet>795</a>                    matchers: <span class="macro">vec!</span>[proto_matcher::matcher::matcher_list::FieldMatcher {
-<a href=#796 id=796 data-nosnippet>796</a>                        predicate: <span class="prelude-val">Some</span>(proto_matcher::matcher::matcher_list::Predicate {
-<a href=#797 id=797 data-nosnippet>797</a>                            match_type: <span class="prelude-val">Some</span>(
-<a href=#798 id=798 data-nosnippet>798</a>                                proto_matcher::matcher::matcher_list::predicate::MatchType::SinglePredicate(
-<a href=#799 id=799 data-nosnippet>799</a>                                    proto_matcher::matcher::matcher_list::predicate::SinglePredicate {
-<a href=#800 id=800 data-nosnippet>800</a>                                        input: <span class="prelude-val">Some</span>(make_ext(<span class="string">"input"</span>, <span class="string">"xuma.core.v1.MapInput"</span>, <span class="kw-2">&amp;</span>input_config)),
-<a href=#801 id=801 data-nosnippet>801</a>                                        matcher: <span class="prelude-val">Some</span>(
-<a href=#802 id=802 data-nosnippet>802</a>                                            proto_matcher::matcher::matcher_list::predicate::single_predicate::Matcher::ValueMatch(
-<a href=#803 id=803 data-nosnippet>803</a>                                                proto_matcher::StringMatcher {
-<a href=#804 id=804 data-nosnippet>804</a>                                                    ignore_case: <span class="bool-val">false</span>,
-<a href=#805 id=805 data-nosnippet>805</a>                                                    match_pattern: <span class="prelude-val">Some</span>(
-<a href=#806 id=806 data-nosnippet>806</a>                                                        proto_matcher::string_matcher::MatchPattern::Exact(<span class="string">"admin"</span>.into()),
-<a href=#807 id=807 data-nosnippet>807</a>                                                    ),
-<a href=#808 id=808 data-nosnippet>808</a>                                                },
-<a href=#809 id=809 data-nosnippet>809</a>                                            ),
-<a href=#810 id=810 data-nosnippet>810</a>                                        ),
-<a href=#811 id=811 data-nosnippet>811</a>                                    },
-<a href=#812 id=812 data-nosnippet>812</a>                                ),
-<a href=#813 id=813 data-nosnippet>813</a>                            ),
-<a href=#814 id=814 data-nosnippet>814</a>                        }),
-<a href=#815 id=815 data-nosnippet>815</a>                        on_match: <span class="prelude-val">Some</span>(proto_matcher::matcher::OnMatch {
-<a href=#816 id=816 data-nosnippet>816</a>                            keep_matching: <span class="bool-val">false</span>,
-<a href=#817 id=817 data-nosnippet>817</a>                            on_match: <span class="prelude-val">Some</span>(proto_matcher::matcher::on_match::OnMatch::Action(
-<a href=#818 id=818 data-nosnippet>818</a>                                make_ext(<span class="string">"action"</span>, <span class="string">"xuma.core.v1.NamedAction"</span>, <span class="kw-2">&amp;</span>hit_action),
-<a href=#819 id=819 data-nosnippet>819</a>                            )),
-<a href=#820 id=820 data-nosnippet>820</a>                        }),
-<a href=#821 id=821 data-nosnippet>821</a>                    }],
-<a href=#822 id=822 data-nosnippet>822</a>                },
-<a href=#823 id=823 data-nosnippet>823</a>            )),
-<a href=#824 id=824 data-nosnippet>824</a>        };
-<a href=#825 id=825 data-nosnippet>825</a>
-<a href=#826 id=826 data-nosnippet>826</a>        <span class="kw">let </span>matcher = load_proto_matcher(<span class="kw-2">&amp;</span>registry, <span class="kw-2">&amp;</span>actions, <span class="kw-2">&amp;</span>resolver, <span class="kw-2">&amp;</span>proto).unwrap();
-<a href=#827 id=827 data-nosnippet>827</a>
-<a href=#828 id=828 data-nosnippet>828</a>        <span class="kw">let </span>ctx = rumi_kv::KvContext::new().with(<span class="string">"role"</span>, <span class="string">"admin"</span>);
-<a href=#829 id=829 data-nosnippet>829</a>        <span class="macro">assert_eq!</span>(matcher.evaluate(<span class="kw-2">&amp;</span>ctx), <span class="prelude-val">Some</span>(<span class="string">"allow"</span>.to_string()));
+<a href=#761 id=761 data-nosnippet>761</a>        <span class="macro">assert_eq!</span>(
+<a href=#762 id=762 data-nosnippet>762</a>            matcher.evaluate(<span class="kw-2">&amp;</span>ctx).into_action(),
+<a href=#763 id=763 data-nosnippet>763</a>            <span class="prelude-val">Some</span>(<span class="string">"allow"</span>.to_string())
+<a href=#764 id=764 data-nosnippet>764</a>        );
+<a href=#765 id=765 data-nosnippet>765</a>
+<a href=#766 id=766 data-nosnippet>766</a>        <span class="kw">let </span>ctx = rumi_kv::KvContext::new().with(<span class="string">"role"</span>, <span class="string">"viewer"</span>);
+<a href=#767 id=767 data-nosnippet>767</a>        <span class="macro">assert_eq!</span>(matcher.evaluate(<span class="kw-2">&amp;</span>ctx).into_action(), <span class="prelude-val">None</span>);
+<a href=#768 id=768 data-nosnippet>768</a>    }
+<a href=#769 id=769 data-nosnippet>769</a>
+<a href=#770 id=770 data-nosnippet>770</a>    <span class="attr">#[test]
+<a href=#771 id=771 data-nosnippet>771</a>    </span><span class="kw">fn </span>e2e_proto_with_on_no_match_fallback() {
+<a href=#772 id=772 data-nosnippet>772</a>        <span class="kw">let </span>registry = rumi_kv::register(rumi::RegistryBuilder::new()).build();
+<a href=#773 id=773 data-nosnippet>773</a>        <span class="kw">let </span>actions = test_action_registry();
+<a href=#774 id=774 data-nosnippet>774</a>        <span class="kw">let </span>resolver = test_resolver();
+<a href=#775 id=775 data-nosnippet>775</a>
+<a href=#776 id=776 data-nosnippet>776</a>        <span class="kw">let </span>input_config = <span class="kw">crate</span>::xuma::core::v1::MapInput {
+<a href=#777 id=777 data-nosnippet>777</a>            key: <span class="string">"role"</span>.into(),
+<a href=#778 id=778 data-nosnippet>778</a>            ..Default::default()
+<a href=#779 id=779 data-nosnippet>779</a>        };
+<a href=#780 id=780 data-nosnippet>780</a>        <span class="kw">let </span>hit_action = <span class="kw">crate</span>::xuma::core::v1::NamedAction {
+<a href=#781 id=781 data-nosnippet>781</a>            metadata: Default::default(),
+<a href=#782 id=782 data-nosnippet>782</a>            name: <span class="string">"allow"</span>.into(),
+<a href=#783 id=783 data-nosnippet>783</a>        };
+<a href=#784 id=784 data-nosnippet>784</a>        <span class="kw">let </span>miss_action = <span class="kw">crate</span>::xuma::core::v1::NamedAction {
+<a href=#785 id=785 data-nosnippet>785</a>            metadata: Default::default(),
+<a href=#786 id=786 data-nosnippet>786</a>            name: <span class="string">"deny"</span>.into(),
+<a href=#787 id=787 data-nosnippet>787</a>        };
+<a href=#788 id=788 data-nosnippet>788</a>
+<a href=#789 id=789 data-nosnippet>789</a>        <span class="kw">let </span>proto = proto_matcher::Matcher {
+<a href=#790 id=790 data-nosnippet>790</a>            on_no_match: <span class="prelude-val">Some</span>(Box::new(proto_matcher::matcher::OnMatch {
+<a href=#791 id=791 data-nosnippet>791</a>                keep_matching: <span class="bool-val">false</span>,
+<a href=#792 id=792 data-nosnippet>792</a>                on_match: <span class="prelude-val">Some</span>(proto_matcher::matcher::on_match::OnMatch::Action(
+<a href=#793 id=793 data-nosnippet>793</a>                    make_ext(<span class="string">"fallback"</span>, <span class="string">"xuma.core.v1.NamedAction"</span>, <span class="kw-2">&amp;</span>miss_action),
+<a href=#794 id=794 data-nosnippet>794</a>                )),
+<a href=#795 id=795 data-nosnippet>795</a>            })),
+<a href=#796 id=796 data-nosnippet>796</a>            matcher_type: <span class="prelude-val">Some</span>(proto_matcher::matcher::MatcherType::MatcherList(
+<a href=#797 id=797 data-nosnippet>797</a>                proto_matcher::matcher::MatcherList {
+<a href=#798 id=798 data-nosnippet>798</a>                    matchers: <span class="macro">vec!</span>[proto_matcher::matcher::matcher_list::FieldMatcher {
+<a href=#799 id=799 data-nosnippet>799</a>                        predicate: <span class="prelude-val">Some</span>(proto_matcher::matcher::matcher_list::Predicate {
+<a href=#800 id=800 data-nosnippet>800</a>                            match_type: <span class="prelude-val">Some</span>(
+<a href=#801 id=801 data-nosnippet>801</a>                                proto_matcher::matcher::matcher_list::predicate::MatchType::SinglePredicate(
+<a href=#802 id=802 data-nosnippet>802</a>                                    proto_matcher::matcher::matcher_list::predicate::SinglePredicate {
+<a href=#803 id=803 data-nosnippet>803</a>                                        input: <span class="prelude-val">Some</span>(make_ext(<span class="string">"input"</span>, <span class="string">"xuma.core.v1.MapInput"</span>, <span class="kw-2">&amp;</span>input_config)),
+<a href=#804 id=804 data-nosnippet>804</a>                                        matcher: <span class="prelude-val">Some</span>(
+<a href=#805 id=805 data-nosnippet>805</a>                                            proto_matcher::matcher::matcher_list::predicate::single_predicate::Matcher::ValueMatch(
+<a href=#806 id=806 data-nosnippet>806</a>                                                proto_matcher::StringMatcher {
+<a href=#807 id=807 data-nosnippet>807</a>                                                    ignore_case: <span class="bool-val">false</span>,
+<a href=#808 id=808 data-nosnippet>808</a>                                                    match_pattern: <span class="prelude-val">Some</span>(
+<a href=#809 id=809 data-nosnippet>809</a>                                                        proto_matcher::string_matcher::MatchPattern::Exact(<span class="string">"admin"</span>.into()),
+<a href=#810 id=810 data-nosnippet>810</a>                                                    ),
+<a href=#811 id=811 data-nosnippet>811</a>                                                },
+<a href=#812 id=812 data-nosnippet>812</a>                                            ),
+<a href=#813 id=813 data-nosnippet>813</a>                                        ),
+<a href=#814 id=814 data-nosnippet>814</a>                                    },
+<a href=#815 id=815 data-nosnippet>815</a>                                ),
+<a href=#816 id=816 data-nosnippet>816</a>                            ),
+<a href=#817 id=817 data-nosnippet>817</a>                        }),
+<a href=#818 id=818 data-nosnippet>818</a>                        on_match: <span class="prelude-val">Some</span>(proto_matcher::matcher::OnMatch {
+<a href=#819 id=819 data-nosnippet>819</a>                            keep_matching: <span class="bool-val">false</span>,
+<a href=#820 id=820 data-nosnippet>820</a>                            on_match: <span class="prelude-val">Some</span>(proto_matcher::matcher::on_match::OnMatch::Action(
+<a href=#821 id=821 data-nosnippet>821</a>                                make_ext(<span class="string">"action"</span>, <span class="string">"xuma.core.v1.NamedAction"</span>, <span class="kw-2">&amp;</span>hit_action),
+<a href=#822 id=822 data-nosnippet>822</a>                            )),
+<a href=#823 id=823 data-nosnippet>823</a>                        }),
+<a href=#824 id=824 data-nosnippet>824</a>                    }],
+<a href=#825 id=825 data-nosnippet>825</a>                },
+<a href=#826 id=826 data-nosnippet>826</a>            )),
+<a href=#827 id=827 data-nosnippet>827</a>        };
+<a href=#828 id=828 data-nosnippet>828</a>
+<a href=#829 id=829 data-nosnippet>829</a>        <span class="kw">let </span>matcher = load_proto_matcher(<span class="kw-2">&amp;</span>registry, <span class="kw-2">&amp;</span>actions, <span class="kw-2">&amp;</span>resolver, <span class="kw-2">&amp;</span>proto).unwrap();
 <a href=#830 id=830 data-nosnippet>830</a>
-<a href=#831 id=831 data-nosnippet>831</a>        <span class="kw">let </span>ctx = rumi_kv::KvContext::new().with(<span class="string">"role"</span>, <span class="string">"viewer"</span>);
-<a href=#832 id=832 data-nosnippet>832</a>        <span class="macro">assert_eq!</span>(matcher.evaluate(<span class="kw-2">&amp;</span>ctx), <span class="prelude-val">Some</span>(<span class="string">"deny"</span>.to_string()));
-<a href=#833 id=833 data-nosnippet>833</a>    }
-<a href=#834 id=834 data-nosnippet>834</a>
-<a href=#835 id=835 data-nosnippet>835</a>    <span class="attr">#[test]
-<a href=#836 id=836 data-nosnippet>836</a>    </span><span class="kw">fn </span>e2e_proto_and_predicate() {
-<a href=#837 id=837 data-nosnippet>837</a>        <span class="kw">let </span>registry = rumi_kv::register(rumi::RegistryBuilder::new()).build();
-<a href=#838 id=838 data-nosnippet>838</a>        <span class="kw">let </span>actions = test_action_registry();
-<a href=#839 id=839 data-nosnippet>839</a>        <span class="kw">let </span>resolver = test_resolver();
-<a href=#840 id=840 data-nosnippet>840</a>
-<a href=#841 id=841 data-nosnippet>841</a>        <span class="kw">let </span>input_role = <span class="kw">crate</span>::xuma::core::v1::MapInput {
-<a href=#842 id=842 data-nosnippet>842</a>            key: <span class="string">"role"</span>.into(),
-<a href=#843 id=843 data-nosnippet>843</a>            ..Default::default()
-<a href=#844 id=844 data-nosnippet>844</a>        };
-<a href=#845 id=845 data-nosnippet>845</a>        <span class="kw">let </span>input_org = <span class="kw">crate</span>::xuma::core::v1::MapInput {
-<a href=#846 id=846 data-nosnippet>846</a>            key: <span class="string">"org"</span>.into(),
-<a href=#847 id=847 data-nosnippet>847</a>            ..Default::default()
-<a href=#848 id=848 data-nosnippet>848</a>        };
-<a href=#849 id=849 data-nosnippet>849</a>        <span class="kw">let </span>action = <span class="kw">crate</span>::xuma::core::v1::NamedAction {
-<a href=#850 id=850 data-nosnippet>850</a>            metadata: Default::default(),
-<a href=#851 id=851 data-nosnippet>851</a>            name: <span class="string">"admin_acme"</span>.into(),
-<a href=#852 id=852 data-nosnippet>852</a>        };
-<a href=#853 id=853 data-nosnippet>853</a>
-<a href=#854 id=854 data-nosnippet>854</a>        <span class="kw">let </span>make_single = |input: <span class="kw-2">&amp;</span><span class="kw">crate</span>::xuma::core::v1::MapInput, pattern: <span class="kw-2">&amp;</span>str| {
-<a href=#855 id=855 data-nosnippet>855</a>            proto_matcher::matcher::matcher_list::Predicate {
-<a href=#856 id=856 data-nosnippet>856</a>                match_type: <span class="prelude-val">Some</span>(
-<a href=#857 id=857 data-nosnippet>857</a>                    proto_matcher::matcher::matcher_list::predicate::MatchType::SinglePredicate(
-<a href=#858 id=858 data-nosnippet>858</a>                        proto_matcher::matcher::matcher_list::predicate::SinglePredicate {
-<a href=#859 id=859 data-nosnippet>859</a>                            input: <span class="prelude-val">Some</span>(make_ext(<span class="string">"in"</span>, <span class="string">"xuma.core.v1.MapInput"</span>, input)),
-<a href=#860 id=860 data-nosnippet>860</a>                            matcher: <span class="prelude-val">Some</span>(
-<a href=#861 id=861 data-nosnippet>861</a>                                proto_matcher::matcher::matcher_list::predicate::single_predicate::Matcher::ValueMatch(
-<a href=#862 id=862 data-nosnippet>862</a>                                    proto_matcher::StringMatcher {
-<a href=#863 id=863 data-nosnippet>863</a>                                        ignore_case: <span class="bool-val">false</span>,
-<a href=#864 id=864 data-nosnippet>864</a>                                        match_pattern: <span class="prelude-val">Some</span>(
-<a href=#865 id=865 data-nosnippet>865</a>                                            proto_matcher::string_matcher::MatchPattern::Exact(pattern.into()),
-<a href=#866 id=866 data-nosnippet>866</a>                                        ),
-<a href=#867 id=867 data-nosnippet>867</a>                                    },
-<a href=#868 id=868 data-nosnippet>868</a>                                ),
-<a href=#869 id=869 data-nosnippet>869</a>                            ),
-<a href=#870 id=870 data-nosnippet>870</a>                        },
-<a href=#871 id=871 data-nosnippet>871</a>                    ),
-<a href=#872 id=872 data-nosnippet>872</a>                ),
-<a href=#873 id=873 data-nosnippet>873</a>            }
-<a href=#874 id=874 data-nosnippet>874</a>        };
-<a href=#875 id=875 data-nosnippet>875</a>
-<a href=#876 id=876 data-nosnippet>876</a>        <span class="kw">let </span>proto = proto_matcher::Matcher {
-<a href=#877 id=877 data-nosnippet>877</a>            on_no_match: <span class="prelude-val">None</span>,
-<a href=#878 id=878 data-nosnippet>878</a>            matcher_type: <span class="prelude-val">Some</span>(proto_matcher::matcher::MatcherType::MatcherList(
-<a href=#879 id=879 data-nosnippet>879</a>                proto_matcher::matcher::MatcherList {
-<a href=#880 id=880 data-nosnippet>880</a>                    matchers: <span class="macro">vec!</span>[proto_matcher::matcher::matcher_list::FieldMatcher {
-<a href=#881 id=881 data-nosnippet>881</a>                        predicate: <span class="prelude-val">Some</span>(proto_matcher::matcher::matcher_list::Predicate {
-<a href=#882 id=882 data-nosnippet>882</a>                            match_type: <span class="prelude-val">Some</span>(
-<a href=#883 id=883 data-nosnippet>883</a>                                proto_matcher::matcher::matcher_list::predicate::MatchType::AndMatcher(
-<a href=#884 id=884 data-nosnippet>884</a>                                    proto_matcher::matcher::matcher_list::predicate::PredicateList {
-<a href=#885 id=885 data-nosnippet>885</a>                                        predicate: <span class="macro">vec!</span>[
-<a href=#886 id=886 data-nosnippet>886</a>                                            make_single(<span class="kw-2">&amp;</span>input_role, <span class="string">"admin"</span>),
-<a href=#887 id=887 data-nosnippet>887</a>                                            make_single(<span class="kw-2">&amp;</span>input_org, <span class="string">"acme"</span>),
-<a href=#888 id=888 data-nosnippet>888</a>                                        ],
-<a href=#889 id=889 data-nosnippet>889</a>                                    },
-<a href=#890 id=890 data-nosnippet>890</a>                                ),
-<a href=#891 id=891 data-nosnippet>891</a>                            ),
-<a href=#892 id=892 data-nosnippet>892</a>                        }),
-<a href=#893 id=893 data-nosnippet>893</a>                        on_match: <span class="prelude-val">Some</span>(proto_matcher::matcher::OnMatch {
-<a href=#894 id=894 data-nosnippet>894</a>                            keep_matching: <span class="bool-val">false</span>,
-<a href=#895 id=895 data-nosnippet>895</a>                            on_match: <span class="prelude-val">Some</span>(proto_matcher::matcher::on_match::OnMatch::Action(
-<a href=#896 id=896 data-nosnippet>896</a>                                make_ext(<span class="string">"act"</span>, <span class="string">"xuma.core.v1.NamedAction"</span>, <span class="kw-2">&amp;</span>action),
-<a href=#897 id=897 data-nosnippet>897</a>                            )),
-<a href=#898 id=898 data-nosnippet>898</a>                        }),
-<a href=#899 id=899 data-nosnippet>899</a>                    }],
-<a href=#900 id=900 data-nosnippet>900</a>                },
-<a href=#901 id=901 data-nosnippet>901</a>            )),
-<a href=#902 id=902 data-nosnippet>902</a>        };
-<a href=#903 id=903 data-nosnippet>903</a>
-<a href=#904 id=904 data-nosnippet>904</a>        <span class="kw">let </span>matcher = load_proto_matcher(<span class="kw-2">&amp;</span>registry, <span class="kw-2">&amp;</span>actions, <span class="kw-2">&amp;</span>resolver, <span class="kw-2">&amp;</span>proto).unwrap();
-<a href=#905 id=905 data-nosnippet>905</a>
-<a href=#906 id=906 data-nosnippet>906</a>        <span class="kw">let </span>ctx = rumi_kv::KvContext::new()
-<a href=#907 id=907 data-nosnippet>907</a>            .with(<span class="string">"role"</span>, <span class="string">"admin"</span>)
-<a href=#908 id=908 data-nosnippet>908</a>            .with(<span class="string">"org"</span>, <span class="string">"acme"</span>);
-<a href=#909 id=909 data-nosnippet>909</a>        <span class="macro">assert_eq!</span>(matcher.evaluate(<span class="kw-2">&amp;</span>ctx), <span class="prelude-val">Some</span>(<span class="string">"admin_acme"</span>.to_string()));
-<a href=#910 id=910 data-nosnippet>910</a>
-<a href=#911 id=911 data-nosnippet>911</a>        <span class="kw">let </span>ctx = rumi_kv::KvContext::new()
-<a href=#912 id=912 data-nosnippet>912</a>            .with(<span class="string">"role"</span>, <span class="string">"admin"</span>)
-<a href=#913 id=913 data-nosnippet>913</a>            .with(<span class="string">"org"</span>, <span class="string">"other"</span>);
-<a href=#914 id=914 data-nosnippet>914</a>        <span class="macro">assert_eq!</span>(matcher.evaluate(<span class="kw-2">&amp;</span>ctx), <span class="prelude-val">None</span>);
-<a href=#915 id=915 data-nosnippet>915</a>
-<a href=#916 id=916 data-nosnippet>916</a>        <span class="kw">let </span>ctx = rumi_kv::KvContext::new()
-<a href=#917 id=917 data-nosnippet>917</a>            .with(<span class="string">"role"</span>, <span class="string">"viewer"</span>)
-<a href=#918 id=918 data-nosnippet>918</a>            .with(<span class="string">"org"</span>, <span class="string">"other"</span>);
-<a href=#919 id=919 data-nosnippet>919</a>        <span class="macro">assert_eq!</span>(matcher.evaluate(<span class="kw-2">&amp;</span>ctx), <span class="prelude-val">None</span>);
-<a href=#920 id=920 data-nosnippet>920</a>    }
-<a href=#921 id=921 data-nosnippet>921</a>}
+<a href=#831 id=831 data-nosnippet>831</a>        <span class="kw">let </span>ctx = rumi_kv::KvContext::new().with(<span class="string">"role"</span>, <span class="string">"admin"</span>);
+<a href=#832 id=832 data-nosnippet>832</a>        <span class="macro">assert_eq!</span>(
+<a href=#833 id=833 data-nosnippet>833</a>            matcher.evaluate(<span class="kw-2">&amp;</span>ctx).into_action(),
+<a href=#834 id=834 data-nosnippet>834</a>            <span class="prelude-val">Some</span>(<span class="string">"allow"</span>.to_string())
+<a href=#835 id=835 data-nosnippet>835</a>        );
+<a href=#836 id=836 data-nosnippet>836</a>
+<a href=#837 id=837 data-nosnippet>837</a>        <span class="kw">let </span>ctx = rumi_kv::KvContext::new().with(<span class="string">"role"</span>, <span class="string">"viewer"</span>);
+<a href=#838 id=838 data-nosnippet>838</a>        <span class="macro">assert_eq!</span>(
+<a href=#839 id=839 data-nosnippet>839</a>            matcher.evaluate(<span class="kw-2">&amp;</span>ctx).into_action(),
+<a href=#840 id=840 data-nosnippet>840</a>            <span class="prelude-val">Some</span>(<span class="string">"deny"</span>.to_string())
+<a href=#841 id=841 data-nosnippet>841</a>        );
+<a href=#842 id=842 data-nosnippet>842</a>    }
+<a href=#843 id=843 data-nosnippet>843</a>
+<a href=#844 id=844 data-nosnippet>844</a>    <span class="attr">#[test]
+<a href=#845 id=845 data-nosnippet>845</a>    </span><span class="kw">fn </span>e2e_proto_and_predicate() {
+<a href=#846 id=846 data-nosnippet>846</a>        <span class="kw">let </span>registry = rumi_kv::register(rumi::RegistryBuilder::new()).build();
+<a href=#847 id=847 data-nosnippet>847</a>        <span class="kw">let </span>actions = test_action_registry();
+<a href=#848 id=848 data-nosnippet>848</a>        <span class="kw">let </span>resolver = test_resolver();
+<a href=#849 id=849 data-nosnippet>849</a>
+<a href=#850 id=850 data-nosnippet>850</a>        <span class="kw">let </span>input_role = <span class="kw">crate</span>::xuma::core::v1::MapInput {
+<a href=#851 id=851 data-nosnippet>851</a>            key: <span class="string">"role"</span>.into(),
+<a href=#852 id=852 data-nosnippet>852</a>            ..Default::default()
+<a href=#853 id=853 data-nosnippet>853</a>        };
+<a href=#854 id=854 data-nosnippet>854</a>        <span class="kw">let </span>input_org = <span class="kw">crate</span>::xuma::core::v1::MapInput {
+<a href=#855 id=855 data-nosnippet>855</a>            key: <span class="string">"org"</span>.into(),
+<a href=#856 id=856 data-nosnippet>856</a>            ..Default::default()
+<a href=#857 id=857 data-nosnippet>857</a>        };
+<a href=#858 id=858 data-nosnippet>858</a>        <span class="kw">let </span>action = <span class="kw">crate</span>::xuma::core::v1::NamedAction {
+<a href=#859 id=859 data-nosnippet>859</a>            metadata: Default::default(),
+<a href=#860 id=860 data-nosnippet>860</a>            name: <span class="string">"admin_acme"</span>.into(),
+<a href=#861 id=861 data-nosnippet>861</a>        };
+<a href=#862 id=862 data-nosnippet>862</a>
+<a href=#863 id=863 data-nosnippet>863</a>        <span class="kw">let </span>make_single = |input: <span class="kw-2">&amp;</span><span class="kw">crate</span>::xuma::core::v1::MapInput, pattern: <span class="kw-2">&amp;</span>str| {
+<a href=#864 id=864 data-nosnippet>864</a>            proto_matcher::matcher::matcher_list::Predicate {
+<a href=#865 id=865 data-nosnippet>865</a>                match_type: <span class="prelude-val">Some</span>(
+<a href=#866 id=866 data-nosnippet>866</a>                    proto_matcher::matcher::matcher_list::predicate::MatchType::SinglePredicate(
+<a href=#867 id=867 data-nosnippet>867</a>                        proto_matcher::matcher::matcher_list::predicate::SinglePredicate {
+<a href=#868 id=868 data-nosnippet>868</a>                            input: <span class="prelude-val">Some</span>(make_ext(<span class="string">"in"</span>, <span class="string">"xuma.core.v1.MapInput"</span>, input)),
+<a href=#869 id=869 data-nosnippet>869</a>                            matcher: <span class="prelude-val">Some</span>(
+<a href=#870 id=870 data-nosnippet>870</a>                                proto_matcher::matcher::matcher_list::predicate::single_predicate::Matcher::ValueMatch(
+<a href=#871 id=871 data-nosnippet>871</a>                                    proto_matcher::StringMatcher {
+<a href=#872 id=872 data-nosnippet>872</a>                                        ignore_case: <span class="bool-val">false</span>,
+<a href=#873 id=873 data-nosnippet>873</a>                                        match_pattern: <span class="prelude-val">Some</span>(
+<a href=#874 id=874 data-nosnippet>874</a>                                            proto_matcher::string_matcher::MatchPattern::Exact(pattern.into()),
+<a href=#875 id=875 data-nosnippet>875</a>                                        ),
+<a href=#876 id=876 data-nosnippet>876</a>                                    },
+<a href=#877 id=877 data-nosnippet>877</a>                                ),
+<a href=#878 id=878 data-nosnippet>878</a>                            ),
+<a href=#879 id=879 data-nosnippet>879</a>                        },
+<a href=#880 id=880 data-nosnippet>880</a>                    ),
+<a href=#881 id=881 data-nosnippet>881</a>                ),
+<a href=#882 id=882 data-nosnippet>882</a>            }
+<a href=#883 id=883 data-nosnippet>883</a>        };
+<a href=#884 id=884 data-nosnippet>884</a>
+<a href=#885 id=885 data-nosnippet>885</a>        <span class="kw">let </span>proto = proto_matcher::Matcher {
+<a href=#886 id=886 data-nosnippet>886</a>            on_no_match: <span class="prelude-val">None</span>,
+<a href=#887 id=887 data-nosnippet>887</a>            matcher_type: <span class="prelude-val">Some</span>(proto_matcher::matcher::MatcherType::MatcherList(
+<a href=#888 id=888 data-nosnippet>888</a>                proto_matcher::matcher::MatcherList {
+<a href=#889 id=889 data-nosnippet>889</a>                    matchers: <span class="macro">vec!</span>[proto_matcher::matcher::matcher_list::FieldMatcher {
+<a href=#890 id=890 data-nosnippet>890</a>                        predicate: <span class="prelude-val">Some</span>(proto_matcher::matcher::matcher_list::Predicate {
+<a href=#891 id=891 data-nosnippet>891</a>                            match_type: <span class="prelude-val">Some</span>(
+<a href=#892 id=892 data-nosnippet>892</a>                                proto_matcher::matcher::matcher_list::predicate::MatchType::AndMatcher(
+<a href=#893 id=893 data-nosnippet>893</a>                                    proto_matcher::matcher::matcher_list::predicate::PredicateList {
+<a href=#894 id=894 data-nosnippet>894</a>                                        predicate: <span class="macro">vec!</span>[
+<a href=#895 id=895 data-nosnippet>895</a>                                            make_single(<span class="kw-2">&amp;</span>input_role, <span class="string">"admin"</span>),
+<a href=#896 id=896 data-nosnippet>896</a>                                            make_single(<span class="kw-2">&amp;</span>input_org, <span class="string">"acme"</span>),
+<a href=#897 id=897 data-nosnippet>897</a>                                        ],
+<a href=#898 id=898 data-nosnippet>898</a>                                    },
+<a href=#899 id=899 data-nosnippet>899</a>                                ),
+<a href=#900 id=900 data-nosnippet>900</a>                            ),
+<a href=#901 id=901 data-nosnippet>901</a>                        }),
+<a href=#902 id=902 data-nosnippet>902</a>                        on_match: <span class="prelude-val">Some</span>(proto_matcher::matcher::OnMatch {
+<a href=#903 id=903 data-nosnippet>903</a>                            keep_matching: <span class="bool-val">false</span>,
+<a href=#904 id=904 data-nosnippet>904</a>                            on_match: <span class="prelude-val">Some</span>(proto_matcher::matcher::on_match::OnMatch::Action(
+<a href=#905 id=905 data-nosnippet>905</a>                                make_ext(<span class="string">"act"</span>, <span class="string">"xuma.core.v1.NamedAction"</span>, <span class="kw-2">&amp;</span>action),
+<a href=#906 id=906 data-nosnippet>906</a>                            )),
+<a href=#907 id=907 data-nosnippet>907</a>                        }),
+<a href=#908 id=908 data-nosnippet>908</a>                    }],
+<a href=#909 id=909 data-nosnippet>909</a>                },
+<a href=#910 id=910 data-nosnippet>910</a>            )),
+<a href=#911 id=911 data-nosnippet>911</a>        };
+<a href=#912 id=912 data-nosnippet>912</a>
+<a href=#913 id=913 data-nosnippet>913</a>        <span class="kw">let </span>matcher = load_proto_matcher(<span class="kw-2">&amp;</span>registry, <span class="kw-2">&amp;</span>actions, <span class="kw-2">&amp;</span>resolver, <span class="kw-2">&amp;</span>proto).unwrap();
+<a href=#914 id=914 data-nosnippet>914</a>
+<a href=#915 id=915 data-nosnippet>915</a>        <span class="kw">let </span>ctx = rumi_kv::KvContext::new()
+<a href=#916 id=916 data-nosnippet>916</a>            .with(<span class="string">"role"</span>, <span class="string">"admin"</span>)
+<a href=#917 id=917 data-nosnippet>917</a>            .with(<span class="string">"org"</span>, <span class="string">"acme"</span>);
+<a href=#918 id=918 data-nosnippet>918</a>        <span class="macro">assert_eq!</span>(
+<a href=#919 id=919 data-nosnippet>919</a>            matcher.evaluate(<span class="kw-2">&amp;</span>ctx).into_action(),
+<a href=#920 id=920 data-nosnippet>920</a>            <span class="prelude-val">Some</span>(<span class="string">"admin_acme"</span>.to_string())
+<a href=#921 id=921 data-nosnippet>921</a>        );
 <a href=#922 id=922 data-nosnippet>922</a>
-<a href=#923 id=923 data-nosnippet>923</a><span class="attr">#[cfg(test)]
-<a href=#924 id=924 data-nosnippet>924</a></span><span class="kw">mod </span>keep_matching_tests {
-<a href=#925 id=925 data-nosnippet>925</a>    <span class="kw">use </span>super::<span class="kw-2">*</span>;
-<a href=#926 id=926 data-nosnippet>926</a>    <span class="kw">use </span><span class="kw">crate</span>::any_resolver::AnyResolverBuilder;
-<a href=#927 id=927 data-nosnippet>927</a>    <span class="kw">use </span><span class="kw">crate</span>::protojson::parse_matcher_str;
-<a href=#928 id=928 data-nosnippet>928</a>
-<a href=#929 id=929 data-nosnippet>929</a>    <span class="kw">fn </span>resolver() -&gt; AnyResolver {
-<a href=#930 id=930 data-nosnippet>930</a>        AnyResolverBuilder::new()
-<a href=#931 id=931 data-nosnippet>931</a>            .register::&lt;<span class="kw">crate</span>::xuma::core::v1::MapInput&gt;(<span class="string">"xuma.core.v1.MapInput"</span>)
-<a href=#932 id=932 data-nosnippet>932</a>            .register::&lt;<span class="kw">crate</span>::xuma::core::v1::NamedAction&gt;(<span class="string">"xuma.core.v1.NamedAction"</span>)
-<a href=#933 id=933 data-nosnippet>933</a>            .build()
-<a href=#934 id=934 data-nosnippet>934</a>    }
-<a href=#935 id=935 data-nosnippet>935</a>
-<a href=#936 id=936 data-nosnippet>936</a>    <span class="kw">fn </span>doc(keep_matching: <span class="kw-2">&amp;</span>str) -&gt; String {
-<a href=#937 id=937 data-nosnippet>937</a>        <span class="macro">format!</span>(
-<a href=#938 id=938 data-nosnippet>938</a>            <span class="string">r#"{{
-<a href=#939 id=939 data-nosnippet>939</a>              "matcherList": {{
-<a href=#940 id=940 data-nosnippet>940</a>                "matchers": [{{
-<a href=#941 id=941 data-nosnippet>941</a>                  "predicate": {{
-<a href=#942 id=942 data-nosnippet>942</a>                    "singlePredicate": {{
-<a href=#943 id=943 data-nosnippet>943</a>                      "input": {{
-<a href=#944 id=944 data-nosnippet>944</a>                        "name": "role",
-<a href=#945 id=945 data-nosnippet>945</a>                        "typedConfig": {{
-<a href=#946 id=946 data-nosnippet>946</a>                          "@type": "type.googleapis.com/xuma.core.v1.MapInput",
-<a href=#947 id=947 data-nosnippet>947</a>                          "key": "role"
-<a href=#948 id=948 data-nosnippet>948</a>                        }}
-<a href=#949 id=949 data-nosnippet>949</a>                      }},
-<a href=#950 id=950 data-nosnippet>950</a>                      "valueMatch": {{ "exact": "admin" }}
-<a href=#951 id=951 data-nosnippet>951</a>                    }}
-<a href=#952 id=952 data-nosnippet>952</a>                  }},
-<a href=#953 id=953 data-nosnippet>953</a>                  "onMatch": {{
-<a href=#954 id=954 data-nosnippet>954</a>                    {keep_matching}
-<a href=#955 id=955 data-nosnippet>955</a>                    "action": {{
-<a href=#956 id=956 data-nosnippet>956</a>                      "name": "allow",
-<a href=#957 id=957 data-nosnippet>957</a>                      "typedConfig": {{
-<a href=#958 id=958 data-nosnippet>958</a>                        "@type": "type.googleapis.com/xuma.core.v1.NamedAction",
-<a href=#959 id=959 data-nosnippet>959</a>                        "name": "allow"
-<a href=#960 id=960 data-nosnippet>960</a>                      }}
-<a href=#961 id=961 data-nosnippet>961</a>                    }}
-<a href=#962 id=962 data-nosnippet>962</a>                  }}
-<a href=#963 id=963 data-nosnippet>963</a>                }}]
-<a href=#964 id=964 data-nosnippet>964</a>              }}
-<a href=#965 id=965 data-nosnippet>965</a>            }}"#
-<a href=#966 id=966 data-nosnippet>966</a>        </span>)
-<a href=#967 id=967 data-nosnippet>967</a>    }
-<a href=#968 id=968 data-nosnippet>968</a>
-<a href=#969 id=969 data-nosnippet>969</a>    <span class="doccomment">/// Refused, not ignored. xDS `keep_matching` records the action and keeps
-<a href=#970 id=970 data-nosnippet>970</a>    /// evaluating; this engine returns the first match. Accepting the field
-<a href=#971 id=971 data-nosnippet>971</a>    /// silently would answer a different question than the config asked.
-<a href=#972 id=972 data-nosnippet>972</a>    </span><span class="attr">#[test]
-<a href=#973 id=973 data-nosnippet>973</a>    </span><span class="kw">fn </span>keep_matching_is_refused_rather_than_ignored() {
-<a href=#974 id=974 data-nosnippet>974</a>        <span class="kw">let </span>r = resolver();
-<a href=#975 id=975 data-nosnippet>975</a>        <span class="kw">let </span>proto = parse_matcher_str(<span class="kw-2">&amp;</span>r, <span class="kw-2">&amp;</span>doc(<span class="string">r#""keepMatching": true,"#</span>)).unwrap();
-<a href=#976 id=976 data-nosnippet>976</a>        <span class="kw">let </span>err = convert_matcher(<span class="kw-2">&amp;</span>proto, <span class="kw-2">&amp;</span>r).unwrap_err();
-<a href=#977 id=977 data-nosnippet>977</a>        <span class="kw">match </span>err {
-<a href=#978 id=978 data-nosnippet>978</a>            MatcherError::InvalidConfig { <span class="kw-2">ref </span>source } =&gt; {
-<a href=#979 id=979 data-nosnippet>979</a>                <span class="macro">assert!</span>(source.contains(<span class="string">"keep_matching"</span>), <span class="string">"{source}"</span>);
-<a href=#980 id=980 data-nosnippet>980</a>            }
-<a href=#981 id=981 data-nosnippet>981</a>            other =&gt; <span class="macro">panic!</span>(<span class="string">"expected InvalidConfig, got {other:?}"</span>),
-<a href=#982 id=982 data-nosnippet>982</a>        }
-<a href=#983 id=983 data-nosnippet>983</a>    }
-<a href=#984 id=984 data-nosnippet>984</a>
-<a href=#985 id=985 data-nosnippet>985</a>    <span class="doccomment">/// The refusal must be about the flag being *set*, not about the field
-<a href=#986 id=986 data-nosnippet>986</a>    /// existing — an explicit `false` is the same config as omitting it.
-<a href=#987 id=987 data-nosnippet>987</a>    </span><span class="attr">#[test]
-<a href=#988 id=988 data-nosnippet>988</a>    </span><span class="kw">fn </span>keep_matching_false_and_absent_both_load() {
-<a href=#989 id=989 data-nosnippet>989</a>        <span class="kw">let </span>r = resolver();
-<a href=#990 id=990 data-nosnippet>990</a>        <span class="kw">for </span>variant <span class="kw">in </span>[<span class="string">""</span>, <span class="string">r#""keepMatching": false,"#</span>] {
-<a href=#991 id=991 data-nosnippet>991</a>            <span class="kw">let </span>proto = parse_matcher_str(<span class="kw-2">&amp;</span>r, <span class="kw-2">&amp;</span>doc(variant)).unwrap();
-<a href=#992 id=992 data-nosnippet>992</a>            <span class="macro">assert!</span>(convert_matcher(<span class="kw-2">&amp;</span>proto, <span class="kw-2">&amp;</span>r).is_ok(), <span class="string">"variant {variant:?}"</span>);
-<a href=#993 id=993 data-nosnippet>993</a>        }
-<a href=#994 id=994 data-nosnippet>994</a>    }
-<a href=#995 id=995 data-nosnippet>995</a>}
+<a href=#923 id=923 data-nosnippet>923</a>        <span class="kw">let </span>ctx = rumi_kv::KvContext::new()
+<a href=#924 id=924 data-nosnippet>924</a>            .with(<span class="string">"role"</span>, <span class="string">"admin"</span>)
+<a href=#925 id=925 data-nosnippet>925</a>            .with(<span class="string">"org"</span>, <span class="string">"other"</span>);
+<a href=#926 id=926 data-nosnippet>926</a>        <span class="macro">assert_eq!</span>(matcher.evaluate(<span class="kw-2">&amp;</span>ctx).into_action(), <span class="prelude-val">None</span>);
+<a href=#927 id=927 data-nosnippet>927</a>
+<a href=#928 id=928 data-nosnippet>928</a>        <span class="kw">let </span>ctx = rumi_kv::KvContext::new()
+<a href=#929 id=929 data-nosnippet>929</a>            .with(<span class="string">"role"</span>, <span class="string">"viewer"</span>)
+<a href=#930 id=930 data-nosnippet>930</a>            .with(<span class="string">"org"</span>, <span class="string">"other"</span>);
+<a href=#931 id=931 data-nosnippet>931</a>        <span class="macro">assert_eq!</span>(matcher.evaluate(<span class="kw-2">&amp;</span>ctx).into_action(), <span class="prelude-val">None</span>);
+<a href=#932 id=932 data-nosnippet>932</a>    }
+<a href=#933 id=933 data-nosnippet>933</a>}
+<a href=#934 id=934 data-nosnippet>934</a>
+<a href=#935 id=935 data-nosnippet>935</a><span class="attr">#[cfg(test)]
+<a href=#936 id=936 data-nosnippet>936</a></span><span class="kw">mod </span>keep_matching_tests {
+<a href=#937 id=937 data-nosnippet>937</a>    <span class="kw">use </span>super::<span class="kw-2">*</span>;
+<a href=#938 id=938 data-nosnippet>938</a>    <span class="kw">use </span><span class="kw">crate</span>::any_resolver::AnyResolverBuilder;
+<a href=#939 id=939 data-nosnippet>939</a>    <span class="kw">use </span><span class="kw">crate</span>::protojson::parse_matcher_str;
+<a href=#940 id=940 data-nosnippet>940</a>
+<a href=#941 id=941 data-nosnippet>941</a>    <span class="kw">fn </span>resolver() -&gt; AnyResolver {
+<a href=#942 id=942 data-nosnippet>942</a>        AnyResolverBuilder::new()
+<a href=#943 id=943 data-nosnippet>943</a>            .register::&lt;<span class="kw">crate</span>::xuma::core::v1::MapInput&gt;(<span class="string">"xuma.core.v1.MapInput"</span>)
+<a href=#944 id=944 data-nosnippet>944</a>            .register::&lt;<span class="kw">crate</span>::xuma::core::v1::NamedAction&gt;(<span class="string">"xuma.core.v1.NamedAction"</span>)
+<a href=#945 id=945 data-nosnippet>945</a>            .build()
+<a href=#946 id=946 data-nosnippet>946</a>    }
+<a href=#947 id=947 data-nosnippet>947</a>
+<a href=#948 id=948 data-nosnippet>948</a>    <span class="kw">fn </span>doc(keep_matching: <span class="kw-2">&amp;</span>str) -&gt; String {
+<a href=#949 id=949 data-nosnippet>949</a>        <span class="macro">format!</span>(
+<a href=#950 id=950 data-nosnippet>950</a>            <span class="string">r#"{{
+<a href=#951 id=951 data-nosnippet>951</a>              "matcherList": {{
+<a href=#952 id=952 data-nosnippet>952</a>                "matchers": [{{
+<a href=#953 id=953 data-nosnippet>953</a>                  "predicate": {{
+<a href=#954 id=954 data-nosnippet>954</a>                    "singlePredicate": {{
+<a href=#955 id=955 data-nosnippet>955</a>                      "input": {{
+<a href=#956 id=956 data-nosnippet>956</a>                        "name": "role",
+<a href=#957 id=957 data-nosnippet>957</a>                        "typedConfig": {{
+<a href=#958 id=958 data-nosnippet>958</a>                          "@type": "type.googleapis.com/xuma.core.v1.MapInput",
+<a href=#959 id=959 data-nosnippet>959</a>                          "key": "role"
+<a href=#960 id=960 data-nosnippet>960</a>                        }}
+<a href=#961 id=961 data-nosnippet>961</a>                      }},
+<a href=#962 id=962 data-nosnippet>962</a>                      "valueMatch": {{ "exact": "admin" }}
+<a href=#963 id=963 data-nosnippet>963</a>                    }}
+<a href=#964 id=964 data-nosnippet>964</a>                  }},
+<a href=#965 id=965 data-nosnippet>965</a>                  "onMatch": {{
+<a href=#966 id=966 data-nosnippet>966</a>                    {keep_matching}
+<a href=#967 id=967 data-nosnippet>967</a>                    "action": {{
+<a href=#968 id=968 data-nosnippet>968</a>                      "name": "allow",
+<a href=#969 id=969 data-nosnippet>969</a>                      "typedConfig": {{
+<a href=#970 id=970 data-nosnippet>970</a>                        "@type": "type.googleapis.com/xuma.core.v1.NamedAction",
+<a href=#971 id=971 data-nosnippet>971</a>                        "name": "allow"
+<a href=#972 id=972 data-nosnippet>972</a>                      }}
+<a href=#973 id=973 data-nosnippet>973</a>                    }}
+<a href=#974 id=974 data-nosnippet>974</a>                  }}
+<a href=#975 id=975 data-nosnippet>975</a>                }}]
+<a href=#976 id=976 data-nosnippet>976</a>              }}
+<a href=#977 id=977 data-nosnippet>977</a>            }}"#
+<a href=#978 id=978 data-nosnippet>978</a>        </span>)
+<a href=#979 id=979 data-nosnippet>979</a>    }
+<a href=#980 id=980 data-nosnippet>980</a>
+<a href=#981 id=981 data-nosnippet>981</a>    <span class="doccomment">/// Refused, not ignored. xDS `keep_matching` records the action and keeps
+<a href=#982 id=982 data-nosnippet>982</a>    /// evaluating; this engine returns the first match. Accepting the field
+<a href=#983 id=983 data-nosnippet>983</a>    /// silently would answer a different question than the config asked.
+<a href=#984 id=984 data-nosnippet>984</a>    </span><span class="attr">#[test]
+<a href=#985 id=985 data-nosnippet>985</a>    </span><span class="kw">fn </span>keep_matching_is_refused_rather_than_ignored() {
+<a href=#986 id=986 data-nosnippet>986</a>        <span class="kw">let </span>r = resolver();
+<a href=#987 id=987 data-nosnippet>987</a>        <span class="kw">let </span>proto = parse_matcher_str(<span class="kw-2">&amp;</span>r, <span class="kw-2">&amp;</span>doc(<span class="string">r#""keepMatching": true,"#</span>)).unwrap();
+<a href=#988 id=988 data-nosnippet>988</a>        <span class="kw">let </span>err = convert_matcher(<span class="kw-2">&amp;</span>proto, <span class="kw-2">&amp;</span>r).unwrap_err();
+<a href=#989 id=989 data-nosnippet>989</a>        <span class="kw">match </span>err {
+<a href=#990 id=990 data-nosnippet>990</a>            MatcherError::InvalidConfig { <span class="kw-2">ref </span>source } =&gt; {
+<a href=#991 id=991 data-nosnippet>991</a>                <span class="macro">assert!</span>(source.contains(<span class="string">"keep_matching"</span>), <span class="string">"{source}"</span>);
+<a href=#992 id=992 data-nosnippet>992</a>            }
+<a href=#993 id=993 data-nosnippet>993</a>            other =&gt; <span class="macro">panic!</span>(<span class="string">"expected InvalidConfig, got {other:?}"</span>),
+<a href=#994 id=994 data-nosnippet>994</a>        }
+<a href=#995 id=995 data-nosnippet>995</a>    }
+<a href=#996 id=996 data-nosnippet>996</a>
+<a href=#997 id=997 data-nosnippet>997</a>    <span class="doccomment">/// The refusal must be about the flag being *set*, not about the field
+<a href=#998 id=998 data-nosnippet>998</a>    /// existing — an explicit `false` is the same config as omitting it.
+<a href=#999 id=999 data-nosnippet>999</a>    </span><span class="attr">#[test]
+<a href=#1000 id=1000 data-nosnippet>1000</a>    </span><span class="kw">fn </span>keep_matching_false_and_absent_both_load() {
+<a href=#1001 id=1001 data-nosnippet>1001</a>        <span class="kw">let </span>r = resolver();
+<a href=#1002 id=1002 data-nosnippet>1002</a>        <span class="kw">for </span>variant <span class="kw">in </span>[<span class="string">""</span>, <span class="string">r#""keepMatching": false,"#</span>] {
+<a href=#1003 id=1003 data-nosnippet>1003</a>            <span class="kw">let </span>proto = parse_matcher_str(<span class="kw-2">&amp;</span>r, <span class="kw-2">&amp;</span>doc(variant)).unwrap();
+<a href=#1004 id=1004 data-nosnippet>1004</a>            <span class="macro">assert!</span>(convert_matcher(<span class="kw-2">&amp;</span>proto, <span class="kw-2">&amp;</span>r).is_ok(), <span class="string">"variant {variant:?}"</span>);
+<a href=#1005 id=1005 data-nosnippet>1005</a>        }
+<a href=#1006 id=1006 data-nosnippet>1006</a>    }
+<a href=#1007 id=1007 data-nosnippet>1007</a>}
 </code></pre></div></section></main></body></html>
