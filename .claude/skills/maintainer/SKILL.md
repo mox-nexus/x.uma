@@ -52,8 +52,8 @@ including this one:
 | `scratch/` | Session notes and working documents. Not tracked. |
 
 **What will be published** (nothing is yet):
-- **Four crates on crates.io,** in dependency order: `rumi-core`, `rumi-config`, `rumi-http`,
-  `rumi-cli`. `scripts/check-publishable.mjs` derives the list from `cargo
+- **Five crates on crates.io,** in dependency order: `rumi-core`, `rumi-config`, `rumi-http`,
+  `rumi-agent`, `rumi-cli`. `scripts/check-publishable.mjs` derives the list from `cargo
   metadata` and fails if the release workflow disagrees.
 - **`xuma-crust`** on PyPI and on npm.
 - **Not published:** the crusts as Cargo crates (`publish = false`) and the test harness.

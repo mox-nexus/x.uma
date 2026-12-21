@@ -1,0 +1,18 @@
+[package]
+name = "rumi-agent"
+description = "Agent matching domain for rumi: one event of an agent host, with adapters for Claude Code and Antigravity"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+readme = "README.md"
+keywords = ["xds", "matcher", "agent", "hooks", "policy"]
+categories = ["config", "development-tools"]
+
+# No features: the context is a JSON payload and the config types are the
+# generated ones, so every dependency below is needed by the domain itself.
+[dependencies]
+rumi-core = { workspace = true, features = ["registry"] }
+rumi-config = { path = "../../config", version = "0.0.2" }
+serde_json.workspace = true

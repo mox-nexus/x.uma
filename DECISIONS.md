@@ -206,6 +206,24 @@ Antigravity. D-071's answer table for Claude Code becomes the `claude_code`
 adapter's data, with `PermissionRequest` added. `scripts/check-publishable.mjs`
 and `release.yml` take `rumi-agent` where D-073 said `rumi-claude`.
 
+*Recorded 2026-12-21, with the crate.* `rumi-agent` lands with `FieldInput`,
+`Decision` and both adapters. Four points the entry left to the build:
+
+- A path under `payload` needs a field after the agent host. `["payload"]`
+  and `["payload", "claude_code"]` read an object, which is always absent, so
+  they are refused at load like an empty header name.
+- No match on Antigravity's tool gate answers `{}`. Its contract, reread
+  today, defaults an absent decision to allow, so no spelling there means "no
+  opinion"; `{}` is the one that grants nothing explicitly. The open point
+  below stands.
+- When the payload is too broken to name its event, the Antigravity adapter
+  answers with a deny, because the event may be a tool call and a deny is the
+  only answer that refuses one. The Claude Code adapter exits 2.
+- `CelInput` arrives with `rumi-cel`, and the `Domain` value with the client
+  surface (D-070). Core's `claude` feature stays until the CLI and the
+  bindings, its last users, move to this crate; removing it first would leave
+  them without a hook.
+
 **Open, and blocking the "working hook" proof, not the freeze.** Whether
 Antigravity's `{}` and `allow` skip its own approval of a tool call. If they
 do, no match cannot be silence there. A headless run cannot answer it: with
@@ -1821,6 +1839,13 @@ past a skip pattern written as `option` — is why it was tested at all.
 
 **Revisit** by deleting a ban and adding the round-trip fixture that replaces
 the proof for that type.
+
+*Revised 2026-12-21: a singular enum declared in the same file is allowed.*
+`xuma.agent.v1.Decision.verdict` (D-075) is the first. A name comes back as
+itself, a number comes back as its name, and a name the schema lacks is refused
+before the hop; `a_verdict_survives_the_config_path` in `rumi-agent` is the
+fixture. Repeated enums and enums from another file stay banned, having no
+user and no fixture.
 
 ## 2026-08-17 · Reproducibility
 

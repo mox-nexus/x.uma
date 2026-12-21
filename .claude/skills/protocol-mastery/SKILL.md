@@ -255,7 +255,8 @@ maintainer can settle a semantic question by pointing at Envoy's code.
 ## 5. Namespaces and layout
 
 - **Packages:** extensions live under `xuma.<area>.v1`: `xuma.core.v1` (shared inputs, matchers,
-  actions), `xuma.http.v1`, `xuma.claude.v1`. New domains follow the pattern of Google
+  actions), `xuma.http.v1`, `xuma.agent.v1`, and `xuma.claude.v1` until the agent domain
+  replaces it. New domains follow the pattern of Google
   (`google.protobuf`), xDS (`xds.type.matcher.v3`) and Envoy (`envoy.config.core.v3`).
 - **Schemas:** `proto/xuma/<area>/v1/*.proto`. Upstream xDS and protoc-gen-validate arrive as
   buf dependencies (`buf.yaml`); never vendor them.
