@@ -16,6 +16,6 @@ rumi-core = { workspace = true, features = ["registry", "claude"] }
 # Gateway API types, not the data plane. Pinning ext-proc here would unify it
 # into every workspace build and mask a gateway-only build that does not compile.
 rumi-http = { path = "../ext/http", features = ["registry", "gateway"], default-features = false }
-rumi-proto = { path = "../proto" }
+rumi-config = { path = "../config" }
 serde_yaml.workspace = true
 serde_json.workspace = true

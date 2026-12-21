@@ -61,7 +61,7 @@ jobs:
       # This list is the single source of that order. It is not trusted on its
       # own — `scripts/check-publishable.mjs` asserts on every PR that it holds
       # every publishable workspace crate and that the order is topological.
-      CRATES: rumi/core rumi/proto rumi/ext/kv rumi/ext/http rumi/cli
+      CRATES: rumi/core rumi/config rumi/ext/http rumi/cli
     steps:
       - uses: actions/checkout@v4
 

@@ -28,7 +28,7 @@ use std::fmt::Debug;
 /// # Example
 ///
 /// ```ignore
-/// use rumi::{DataInput, MatchingData};
+/// use rumi_core::{DataInput, MatchingData};
 ///
 /// #[derive(Debug)]
 /// struct HeaderInput { name: String }

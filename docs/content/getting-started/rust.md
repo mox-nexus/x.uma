@@ -14,7 +14,7 @@ rumi-core = "0.0.2"
 rumi-http = { version = "0.0.2", features = ["registry"] }   # add "gateway" for the compiler
 ```
 
-`rumi-http` brings in `rumi-core` as a transitive dependency. The lib name is `rumi`, so you write `use rumi::prelude::*`.
+`rumi-http` brings in `rumi-core` as a transitive dependency. The library is `rumi_core`, so you write `use rumi_core::prelude::*`.
 
 The CLI is a separate binary:
 
@@ -120,13 +120,13 @@ not_found
 The same config file works programmatically via the Registry API:
 
 ```rust,no_run
-use rumi::prelude::*;
-use rumi::RegistryBuilder;
+use rumi_core::prelude::*;
+use rumi_core::RegistryBuilder;
 use rumi_http::{register, HttpMessageBuilder};
-use rumi_proto::any_resolver::{AnyResolver, AnyResolverBuilder};
-use rumi_proto::convert::convert_matcher;
-use rumi_proto::protojson::parse_matcher;
-use rumi_proto::xuma;
+use rumi_config::any_resolver::{AnyResolver, AnyResolverBuilder};
+use rumi_config::convert::convert_matcher;
+use rumi_config::protojson::parse_matcher;
+use rumi_config::xuma;
 
 /// Every type URL a config may name, and the one action type this engine ships.
 fn resolver() -> AnyResolver {
@@ -139,10 +139,10 @@ fn resolver() -> AnyResolver {
 
 struct NamedActionFactory;
 
-impl rumi::ActionFactory<String> for NamedActionFactory {
+impl rumi_core::ActionFactory<String> for NamedActionFactory {
     type Config = xuma::core::v1::NamedAction;
 
-    fn from_config(config: Self::Config) -> Result<String, rumi::MatcherError> {
+    fn from_config(config: Self::Config) -> Result<String, rumi_core::MatcherError> {
         Ok(config.name)
     }
 }
@@ -151,7 +151,7 @@ fn main() {
     // Build registry with HTTP inputs, and the action registry NamedAction
     // resolves through.
     let registry = register(RegistryBuilder::new()).build();
-    let actions = rumi::ActionRegistryBuilder::new()
+    let actions = rumi_core::ActionRegistryBuilder::new()
         .action::<NamedActionFactory>("xuma.core.v1.NamedAction")
         .build();
 
@@ -182,7 +182,7 @@ error listing available types.
 For type-safe HTTP matching without config files, use the Gateway API compiler:
 
 ```rust,no_run
-use rumi::prelude::*;
+use rumi_core::prelude::*;
 use rumi_http::{compile_route_matches, HttpPathMatch, HttpRouteMatch};
 
 // Declarative config. Note `PathPrefix`, not `Prefix` — these are the Gateway

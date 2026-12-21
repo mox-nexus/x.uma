@@ -80,7 +80,7 @@ and once it runs in CI, it holds without anyone remembering.
 
 ### One generated tree, for the one engine
 
-**Principle.** buf generates Rust only, into `rumi/proto/src/gen/`, and the generated code is
+**Principle.** buf generates Rust only, into `rumi/config/src/gen/`, and the generated code is
 committed. Python and TypeScript have no generated types: the bindings hand protojson text to
 the engine, which reads it through this one tree.
 
@@ -109,7 +109,7 @@ CI fails if the committed tree differs from a fresh generation.
 - **Floating plugin versions** have already broken the build once. A newer prost plugin derived
   `Eq` and `Hash` on messages that hold an `Any`, which does not implement them, so xDS's
   `TypedExtensionConfig` stopped compiling.
-- **The pinned plugin** matches the `prost` runtime version in `rumi/proto`.
+- **The pinned plugin** matches the `prost` runtime version in `rumi/config`.
 
 **What it helps you catch.**
 - Adding `clean` to the second template.
@@ -259,7 +259,7 @@ maintainer can settle a semantic question by pointing at Envoy's code.
   (`google.protobuf`), xDS (`xds.type.matcher.v3`) and Envoy (`envoy.config.core.v3`).
 - **Schemas:** `proto/xuma/<area>/v1/*.proto`. Upstream xDS and protoc-gen-validate arrive as
   buf dependencies (`buf.yaml`); never vendor them.
-- **Generated code:** `rumi/proto/src/gen/`, machine-written. Hand-written code beside it
+- **Generated code:** `rumi/config/src/gen/`, machine-written. Hand-written code beside it
   converts the proto `Matcher` to rumi's internal form (`convert.rs`), resolves `Any`
   (`any_resolver.rs`) and handles protojson (`protojson.rs`).
 - **A domain's context:** described by a proto message in its package, such as

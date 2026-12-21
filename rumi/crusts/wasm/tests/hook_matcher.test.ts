@@ -2,7 +2,7 @@
  * Tests for xuma-crust HookMatcher.
  *
  * Mirrors xuma-crust (Python)'s 37 pytest tests:
- * - Conformance: same input → same result as Rust rumi::claude
+ * - Conformance: same input → same result as Rust rumi_core::claude
  * - Security: fail-closed, input limits, invalid regex
  * - Trace: debugging visibility
  * - DX: StringMatch factories, bare string convenience
@@ -18,7 +18,7 @@ beforeAll(async () => {
 });
 
 // ═══════════════════════════════════════════════════════════════════════════════
-// Conformance: must produce identical results to rumi::claude Rust tests
+// Conformance: must produce identical results to rumi_core::claude Rust tests
 // ═══════════════════════════════════════════════════════════════════════════════
 
 describe("Conformance", () => {

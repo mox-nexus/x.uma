@@ -498,6 +498,14 @@ stable would be a claim without evidence.
 
 **What it entails.** kv's config type lives in core with serde only; if it
 cannot, kv goes to `rumi-config` and the reason is recorded here.
+
+*Recorded 2026-12-20: it cannot, so kv is `rumi_config::kv`.* The config type
+of `MapInput` is the generated `xuma.core.v1.MapInput`, and the generated
+types are `rumi-config`'s, which depends on core. Holding it in core would
+mean a hand-written copy of a generated message, a second definition of one
+schema, which is what the single config vocabulary (D-037) removed. The
+factory impl cannot sit apart from the type either, since both the trait and
+the type would be foreign to `rumi-config`.
 `scripts/check-publishable.mjs` and `release.yml` follow the new list and
 order. `CLAUDE.md`'s structure sections are rewritten with the code, not
 before it.

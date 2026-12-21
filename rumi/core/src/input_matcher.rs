@@ -28,7 +28,7 @@ use std::fmt::Debug;
 /// # Example
 ///
 /// ```
-/// use rumi::{InputMatcher, MatchingData, ExactMatcher};
+/// use rumi_core::{InputMatcher, MatchingData, ExactMatcher};
 ///
 /// let matcher = ExactMatcher::new("hello");
 /// assert!(matcher.matches(&MatchingData::String("hello".to_string())).is_match());
@@ -78,7 +78,7 @@ impl InputMatcher for Box<dyn InputMatcher> {
 /// # Example
 ///
 /// ```
-/// use rumi::{InputMatcher, MatchingData, ExactMatcher};
+/// use rumi_core::{InputMatcher, MatchingData, ExactMatcher};
 ///
 /// let matcher = ExactMatcher::new("hello");
 /// assert!(matcher.matches(&"hello".into()).is_match());
@@ -118,7 +118,7 @@ impl InputMatcher for ExactMatcher {
 /// # Example
 ///
 /// ```
-/// use rumi::{InputMatcher, MatchingData, PrefixMatcher};
+/// use rumi_core::{InputMatcher, MatchingData, PrefixMatcher};
 ///
 /// let matcher = PrefixMatcher::new("/api/");
 /// assert!(matcher.matches(&"/api/users".into()).is_match());
@@ -158,7 +158,7 @@ impl InputMatcher for PrefixMatcher {
 /// # Example
 ///
 /// ```
-/// use rumi::{InputMatcher, MatchingData, SuffixMatcher};
+/// use rumi_core::{InputMatcher, MatchingData, SuffixMatcher};
 ///
 /// let matcher = SuffixMatcher::new(".json");
 /// assert!(matcher.matches(&"data.json".into()).is_match());
@@ -197,7 +197,7 @@ impl InputMatcher for SuffixMatcher {
 /// # Example
 ///
 /// ```
-/// use rumi::{InputMatcher, MatchingData, ContainsMatcher};
+/// use rumi_core::{InputMatcher, MatchingData, ContainsMatcher};
 ///
 /// let matcher = ContainsMatcher::new("error");
 /// assert!(matcher.matches(&"connection error".into()).is_match());
@@ -241,7 +241,7 @@ impl InputMatcher for ContainsMatcher {
 /// # Example
 ///
 /// ```
-/// use rumi::{InputMatcher, MatchingData, BoolMatcher};
+/// use rumi_core::{InputMatcher, MatchingData, BoolMatcher};
 ///
 /// let matcher = BoolMatcher::new(true);
 /// assert!(matcher.matches(&MatchingData::Bool(true)).is_match());
@@ -282,7 +282,7 @@ impl InputMatcher for BoolMatcher {
 /// # Example
 ///
 /// ```
-/// use rumi::{InputMatcher, MatchingData, StringMatcher};
+/// use rumi_core::{InputMatcher, MatchingData, StringMatcher};
 ///
 /// // Case-insensitive prefix match
 /// let matcher = StringMatcher::prefix("/API/", true);

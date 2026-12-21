@@ -7,7 +7,7 @@ message: "INV-CRUST-NO-LOCAL-LIMITS (rust-mastery §4 'Constants and limits come
 files:
   - rumi/crusts/*/src/**/*.rs
 ignores:
-  - rumi/proto/src/gen/**
+  - rumi/config/src/gen/**
 utils:
   in-test:
     any:

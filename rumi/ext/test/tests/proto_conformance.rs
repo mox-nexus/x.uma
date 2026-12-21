@@ -5,11 +5,11 @@
 
 #![cfg(all(feature = "fixtures", feature = "registry"))]
 
-use rumi_proto::any_resolver::{AnyResolver, AnyResolverBuilder};
-use rumi_proto::convert::load_proto_matcher;
-use rumi_proto::protojson::parse_matcher;
+use rumi_config::any_resolver::{AnyResolver, AnyResolverBuilder};
+use rumi_config::convert::load_proto_matcher;
+use rumi_config::kv::KvContext;
+use rumi_config::protojson::parse_matcher;
 use rumi_test::proto_fixture::{observed, Domain, Implementation, ProtoFixture};
-use rumi_test::KvContext;
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -26,30 +26,30 @@ fn fixtures_dir() -> PathBuf {
 
 fn resolver() -> AnyResolver {
     AnyResolverBuilder::new()
-        .register::<rumi_proto::xuma::core::v1::MapInput>("xuma.core.v1.MapInput")
-        .register::<rumi_proto::xuma::http::v1::HeaderInput>("xuma.http.v1.HeaderInput")
-        .register::<rumi_proto::xuma::http::v1::PathInput>("xuma.http.v1.PathInput")
-        .register::<rumi_proto::xuma::http::v1::MethodInput>("xuma.http.v1.MethodInput")
-        .register::<rumi_proto::xuma::http::v1::QueryParamInput>("xuma.http.v1.QueryParamInput")
-        .register::<rumi_proto::xuma::http::v1::AuthorityInput>("xuma.http.v1.AuthorityInput")
-        .register::<rumi_proto::xuma::http::v1::SchemeInput>("xuma.http.v1.SchemeInput")
-        .register::<rumi_proto::xuma::core::v1::BoolMatcher>("xuma.core.v1.BoolMatcher")
-        .register::<rumi_proto::xuma::core::v1::NamedAction>("xuma.core.v1.NamedAction")
+        .register::<rumi_config::xuma::core::v1::MapInput>("xuma.core.v1.MapInput")
+        .register::<rumi_config::xuma::http::v1::HeaderInput>("xuma.http.v1.HeaderInput")
+        .register::<rumi_config::xuma::http::v1::PathInput>("xuma.http.v1.PathInput")
+        .register::<rumi_config::xuma::http::v1::MethodInput>("xuma.http.v1.MethodInput")
+        .register::<rumi_config::xuma::http::v1::QueryParamInput>("xuma.http.v1.QueryParamInput")
+        .register::<rumi_config::xuma::http::v1::AuthorityInput>("xuma.http.v1.AuthorityInput")
+        .register::<rumi_config::xuma::http::v1::SchemeInput>("xuma.http.v1.SchemeInput")
+        .register::<rumi_config::xuma::core::v1::BoolMatcher>("xuma.core.v1.BoolMatcher")
+        .register::<rumi_config::xuma::core::v1::NamedAction>("xuma.core.v1.NamedAction")
         .build()
 }
 
 /// `NamedAction` → `String`. The action's `name` is the action.
 struct NamedActionFactory;
 
-impl rumi::ActionFactory<String> for NamedActionFactory {
-    type Config = rumi_proto::xuma::core::v1::NamedAction;
+impl rumi_core::ActionFactory<String> for NamedActionFactory {
+    type Config = rumi_config::xuma::core::v1::NamedAction;
 
-    fn from_config(config: Self::Config) -> Result<String, rumi::MatcherError> {
+    fn from_config(config: Self::Config) -> Result<String, rumi_core::MatcherError> {
         // An empty name would make the rule *fire* and return "", leaving the
         // polarity to whatever the host does with it. Every other empty
         // identifier merely makes a predicate false.
         if config.name.is_empty() {
-            return Err(rumi::MatcherError::EmptyIdentifier {
+            return Err(rumi_core::MatcherError::EmptyIdentifier {
                 what: "action name",
             });
         }
@@ -58,17 +58,17 @@ impl rumi::ActionFactory<String> for NamedActionFactory {
 }
 
 /// Build the matcher a fixture describes, or say why it could not be built.
-fn actions() -> rumi::ActionRegistry<String> {
-    rumi::ActionRegistryBuilder::new()
+fn actions() -> rumi_core::ActionRegistry<String> {
+    rumi_core::ActionRegistryBuilder::new()
         .action::<NamedActionFactory>("xuma.core.v1.NamedAction")
         .build()
 }
 
 fn build_matcher(
     fixture: &ProtoFixture,
-) -> Result<rumi::Matcher<KvContext, String>, rumi::MatcherError> {
+) -> Result<rumi_core::Matcher<KvContext, String>, rumi_core::MatcherError> {
     let resolver = resolver();
-    let registry = rumi_test::register(rumi::RegistryBuilder::new()).build();
+    let registry = rumi_config::kv::register(rumi_core::RegistryBuilder::new()).build();
     let proto = parse_matcher(&resolver, fixture.proto_matcher.clone())?;
     load_proto_matcher(&registry, &actions(), &resolver, &proto)
 }
@@ -79,9 +79,9 @@ fn build_matcher(
 /// context (D-059).
 fn build_http_matcher(
     fixture: &ProtoFixture,
-) -> Result<rumi::Matcher<rumi_http::HttpMessage, String>, rumi::MatcherError> {
+) -> Result<rumi_core::Matcher<rumi_http::HttpMessage, String>, rumi_core::MatcherError> {
     let resolver = resolver();
-    let registry = rumi_http::register(rumi::RegistryBuilder::new()).build();
+    let registry = rumi_http::register(rumi_core::RegistryBuilder::new()).build();
     let proto = parse_matcher(&resolver, fixture.proto_matcher.clone())?;
     load_proto_matcher(&registry, &actions(), &resolver, &proto)
 }
@@ -90,7 +90,7 @@ fn build_http_matcher(
 ///
 /// Used where only the *outcome* of loading matters, so the two domains'
 /// different `Matcher<Ctx, _>` types do not need to unify.
-fn try_load(fixture: &ProtoFixture) -> Result<(), rumi::MatcherError> {
+fn try_load(fixture: &ProtoFixture) -> Result<(), rumi_core::MatcherError> {
     match fixture.domain {
         Domain::Kv => build_matcher(fixture).map(|_| ()),
         Domain::Http => build_http_matcher(fixture).map(|_| ()),

@@ -38,7 +38,7 @@ fn load_all() -> Vec<HttpFixture> {
 
 fn build(
     fixture: &HttpFixture,
-) -> Result<rumi::Matcher<rumi_http::HttpMessage, String>, rumi::MatcherError> {
+) -> Result<rumi_core::Matcher<rumi_http::HttpMessage, String>, rumi_core::MatcherError> {
     let matches: Vec<HttpRouteMatch> = fixture.route_matches();
     compile_route_matches(
         &matches,

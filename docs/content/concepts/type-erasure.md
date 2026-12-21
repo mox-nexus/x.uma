@@ -103,7 +103,7 @@ one implementation, every language.
 `DataInput::get` returns `Option<MatchingData>`. When it returns `None`, the predicate evaluates to `false` without calling the matcher.
 
 ```rust
-use rumi::prelude::*;
+use rumi_core::prelude::*;
 use rumi_http::{HeaderInput, HttpMessageBuilder};
 
 let predicate = Predicate::Single(SinglePredicate::new(

@@ -6,13 +6,13 @@ Match on method, path, headers and query parameters — either from a config fil
 through the registry, or by compiling Gateway API `HttpRouteMatch` values
 directly.
 
-Configs are canonical protojson, read through `rumi-proto`. This example builds
+Configs are canonical protojson, read through `rumi-config`. This example builds
 the same matcher directly, so it stays self-contained:
 
 ```rust
 # #[cfg(feature = "registry")] {
-use rumi::prelude::*;
-use rumi::{
+use rumi_core::prelude::*;
+use rumi_core::{
     FieldMatcherIr, MatcherIr, OnMatchIr, PredicateIr, RegistryBuilder,
     SinglePredicateIr, StringMatchSpec, TypedExtensionConfig, ValueMatchIr,
 };

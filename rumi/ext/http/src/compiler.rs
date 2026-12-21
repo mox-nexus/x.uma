@@ -6,8 +6,8 @@
 use crate::inputs::{HeaderInput, MethodInput, PathInput, QueryParamInput};
 use crate::message::HttpMessage;
 use k8s_gateway_api::{HttpHeaderMatch, HttpPathMatch, HttpQueryParamMatch, HttpRouteMatch};
-use rumi::prelude::*;
-use rumi::{MatcherError, StringMatchSpec};
+use rumi_core::prelude::*;
+use rumi_core::{MatcherError, StringMatchSpec};
 
 /// Extension trait for compiling `HttpRouteMatch` to rumi Matcher.
 ///
@@ -242,7 +242,7 @@ mod tests {
     fn a_single_route_is_held_to_the_limits_too() {
         let route = HttpRouteMatch {
             headers: Some(
-                (0..=rumi::MAX_PREDICATES_PER_EVALUATION)
+                (0..=rumi_core::MAX_PREDICATES_PER_EVALUATION)
                     .map(|i| HttpHeaderMatch::Exact {
                         name: format!("x-h{i}"),
                         value: "v".into(),
@@ -261,7 +261,7 @@ mod tests {
 
     #[test]
     fn compiler_rejects_more_routes_than_the_limit() {
-        let routes: Vec<HttpRouteMatch> = (0..=rumi::MAX_PREDICATES_PER_EVALUATION)
+        let routes: Vec<HttpRouteMatch> = (0..=rumi_core::MAX_PREDICATES_PER_EVALUATION)
             .map(|i| HttpRouteMatch {
                 path: Some(HttpPathMatch::Exact {
                     value: format!("/r{i}"),
@@ -716,7 +716,7 @@ mod tests {
 
     #[test]
     fn oversized_regex_is_rejected_not_swallowed() {
-        let huge = "a".repeat(rumi::MAX_REGEX_PATTERN_LENGTH + 1);
+        let huge = "a".repeat(rumi_core::MAX_REGEX_PATTERN_LENGTH + 1);
         let route = HttpRouteMatch {
             path: Some(HttpPathMatch::RegularExpression { value: huge }),
             ..Default::default()
@@ -752,7 +752,7 @@ mod tests {
 
     #[test]
     fn limits_apply_to_headers_and_query_params_too() {
-        let huge = "a".repeat(rumi::MAX_REGEX_PATTERN_LENGTH + 1);
+        let huge = "a".repeat(rumi_core::MAX_REGEX_PATTERN_LENGTH + 1);
         let by_header = HttpRouteMatch {
             headers: Some(vec![HttpHeaderMatch::RegularExpression {
                 name: "x-test".into(),

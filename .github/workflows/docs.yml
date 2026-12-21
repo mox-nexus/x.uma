@@ -51,7 +51,7 @@ jobs:
 
       # Named crates, not a bare `cargo doc`: that documents `default-members`,
       # which put `rumi_docs_tests` and `rumi_test` — both `publish = false`
-      # internals — on the public site, and left out `rumi-proto`, which is
+      # internals — on the public site, and left out `rumi-config`, which is
       # published.
       #
       # Spelled out rather than `just docs-rust`, because no workflow in this
@@ -60,7 +60,7 @@ jobs:
       # docs-rust` is not left to vigilance: check-publishable.mjs asserts both
       # lists equal the set of publishable crates.
       - name: Build Rust API docs
-        run: cargo doc --manifest-path rumi/Cargo.toml --no-deps -p rumi-core -p rumi-proto -p rumi-kv -p rumi-http -p rumi-cli
+        run: cargo doc --manifest-path rumi/Cargo.toml --no-deps -p rumi-core -p rumi-config -p rumi-http -p rumi-cli
 
       - name: Assemble site
         run: |

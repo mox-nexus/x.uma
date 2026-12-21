@@ -7,7 +7,7 @@
 //! sorted key, and each matcher's fallback after its entries. Two loads of
 //! one document produce one table.
 
-use rumi::{
+use rumi_core::{
     FieldMatcherIr, MatcherIr, MatcherKindIr, MatcherTreeIr, OnMatchIr, TreeTypeIr,
     TypedExtensionConfig,
 };
@@ -127,7 +127,7 @@ fn walk_on_match(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use rumi::{PredicateIr, SinglePredicateIr, StringMatchSpec, ValueMatchIr};
+    use rumi_core::{PredicateIr, SinglePredicateIr, StringMatchSpec, ValueMatchIr};
 
     fn named(name: &str) -> TypedExtensionConfig {
         TypedExtensionConfig {

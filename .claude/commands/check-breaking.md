@@ -10,7 +10,7 @@ recorded in `DECISIONS.md`, because each will freeze at first publish.
 
 1. **Schema:** run `just breaking` (`buf breaking` against `main`). Report each finding.
 2. **Rust public API:** if `cargo semver-checks` or `cargo public-api` is installed, run it on
-   the five published crates (`rumi-core`, `rumi-proto`, `rumi-kv`, `rumi-http`, `rumi-cli`).
+   the four published crates (`rumi-core`, `rumi-config`, `rumi-http`, `rumi-cli`).
    If neither is installed, say so. Then review the diff for changed or removed `pub` items,
    trait signatures, enum variants and error types.
 3. **Binding surfaces:** review the diff in `rumi/crusts/python/` and `rumi/crusts/wasm/` for

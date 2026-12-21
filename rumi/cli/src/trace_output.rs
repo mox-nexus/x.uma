@@ -6,7 +6,7 @@
 
 use std::fmt::Display;
 
-use rumi::{
+use rumi_core::{
     ActionMatchResult, EvalSteps, EvalTrace, MatchResult, OnMatchTrace, PredicateTrace, TreeKind,
     TreeLookupTrace,
 };

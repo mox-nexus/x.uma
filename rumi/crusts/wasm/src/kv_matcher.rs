@@ -5,11 +5,11 @@
 
 use std::sync::OnceLock;
 
-use rumi::prelude::*;
-use rumi_kv::KvContext;
+use rumi_config::kv::KvContext;
+use rumi_core::prelude::*;
 use wasm_bindgen::prelude::*;
 
-use rumi_proto::index::ActionIndex;
+use rumi_config::index::ActionIndex;
 
 use crate::matcher::Actions;
 
@@ -112,9 +112,9 @@ impl KvMatcher {
 
 /// The registry every `KvMatcher` loads through. Built on first use; every
 /// call after that returns the same instance.
-pub(crate) fn registry() -> &'static rumi::Registry<KvContext> {
-    static REGISTRY: OnceLock<rumi::Registry<KvContext>> = OnceLock::new();
-    REGISTRY.get_or_init(|| rumi_kv::register(rumi::RegistryBuilder::new()).build())
+pub(crate) fn registry() -> &'static rumi_core::Registry<KvContext> {
+    static REGISTRY: OnceLock<rumi_core::Registry<KvContext>> = OnceLock::new();
+    REGISTRY.get_or_init(|| rumi_config::kv::register(rumi_core::RegistryBuilder::new()).build())
 }
 
 /// Build a `KvContext` from a JS plain object (Record<string, string>).

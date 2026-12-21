@@ -6,25 +6,25 @@
 use crate::config::{PyHookMatch, PyStringMatch};
 use pyo3::exceptions::PyValueError;
 use pyo3::PyResult;
-use rumi::claude::{ArgumentMatch, HookEvent, HookMatch, StringMatch};
+use rumi_core::claude::{ArgumentMatch, HookEvent, HookMatch, StringMatch};
 
 /// Maximum length for any string pattern.
 ///
 /// Re-exported from core rather than re-declared. Three hand-copied constants
-/// with no compile-time link is how they drift; `rumi::StringMatchSpec` is the
+/// with no compile-time link is how they drift; `rumi_core::StringMatchSpec` is the
 /// authority and enforces these itself. The checks here stay only to produce a
 /// boundary-shaped error message before core produces a generic one.
-use rumi::MAX_PATTERN_LENGTH;
+use rumi_core::MAX_PATTERN_LENGTH;
 
 /// Maximum number of argument matchers per `HookMatch`.
 const MAX_ARGUMENTS: usize = 64;
 
 /// Rules per `compile()` call, refused before conversion: every rule costs at
 /// least one predicate on the one path the compiler emits (D-068).
-pub const MAX_RULES: usize = rumi::MAX_PREDICATES_PER_EVALUATION;
+pub const MAX_RULES: usize = rumi_core::MAX_PREDICATES_PER_EVALUATION;
 
 /// Maximum regex pattern length. Re-exported from core — see above.
-use rumi::MAX_REGEX_PATTERN_LENGTH;
+use rumi_core::MAX_REGEX_PATTERN_LENGTH;
 
 /// Convert a Python `PyHookMatch` to a Rust `HookMatch`.
 ///

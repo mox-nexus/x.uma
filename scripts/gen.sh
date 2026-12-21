@@ -27,7 +27,7 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
-TREES=(rumi/proto/src/gen)
+TREES=(rumi/config/src/gen)
 
 STAGE=$(mktemp -d)
 echo "gen: staging in $STAGE"

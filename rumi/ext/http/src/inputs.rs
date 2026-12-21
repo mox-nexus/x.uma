@@ -4,7 +4,7 @@
 //! All lookups are O(1) thanks to the pre-built index.
 
 use crate::message::HttpMessage;
-use rumi::prelude::*;
+use rumi_core::prelude::*;
 use std::borrow::Cow;
 
 /// Extracts the request path (without query string) from `HttpMessage`.
@@ -52,16 +52,16 @@ impl HeaderInput {
     ///
     /// # Errors
     ///
-    /// [`MatcherError::EmptyIdentifier`](rumi::MatcherError::EmptyIdentifier)
+    /// [`MatcherError::EmptyIdentifier`](rumi_core::MatcherError::EmptyIdentifier)
     /// if `name` is empty. An empty header name reads no header, so the
     /// predicate is always false and a rule keyed on it silently stops firing
     /// — a deny rule that never denies. Rejecting it here rather than in the
     /// config loader means every route inherits the check: the proto config
     /// path, the compiler, the FFI bindings and direct construction.
-    pub fn new(name: impl Into<String>) -> Result<Self, rumi::MatcherError> {
+    pub fn new(name: impl Into<String>) -> Result<Self, rumi_core::MatcherError> {
         let name = name.into();
         if name.is_empty() {
-            return Err(rumi::MatcherError::EmptyIdentifier {
+            return Err(rumi_core::MatcherError::EmptyIdentifier {
                 what: "header name",
             });
         }
@@ -96,13 +96,13 @@ impl QueryParamInput {
     ///
     /// # Errors
     ///
-    /// [`MatcherError::EmptyIdentifier`](rumi::MatcherError::EmptyIdentifier)
+    /// [`MatcherError::EmptyIdentifier`](rumi_core::MatcherError::EmptyIdentifier)
     /// if `name` is empty — see [`HeaderInput::new`] for why this is a
     /// constructor's job.
-    pub fn new(name: impl Into<String>) -> Result<Self, rumi::MatcherError> {
+    pub fn new(name: impl Into<String>) -> Result<Self, rumi_core::MatcherError> {
         let name = name.into();
         if name.is_empty() {
-            return Err(rumi::MatcherError::EmptyIdentifier {
+            return Err(rumi_core::MatcherError::EmptyIdentifier {
                 what: "query parameter name",
             });
         }
@@ -167,18 +167,19 @@ mod configs {
         AuthorityInput, HeaderInput, MethodInput, PathInput, QueryParamInput, SchemeInput,
     };
     use crate::message::HttpMessage;
-    use rumi_proto::xuma::http::v1 as proto;
+    use rumi_config::xuma::http::v1 as proto;
 
     /// Inputs that read a fixed part of the message take no configuration, but
     /// still need a `Config` type — their proto messages are empty ones.
     macro_rules! unit_input {
         ($input:ty, $config:ty) => {
-            impl rumi::DataInputFactory<HttpMessage> for $input {
+            impl rumi_core::DataInputFactory<HttpMessage> for $input {
                 type Config = $config;
 
                 fn from_config(
                     _: $config,
-                ) -> Result<Box<dyn rumi::DataInput<HttpMessage>>, rumi::MatcherError> {
+                ) -> Result<Box<dyn rumi_core::DataInput<HttpMessage>>, rumi_core::MatcherError>
+                {
                     Ok(Box::new(<$input>::default()))
                 }
             }
@@ -190,22 +191,22 @@ mod configs {
     unit_input!(SchemeInput, proto::SchemeInput);
     unit_input!(AuthorityInput, proto::AuthorityInput);
 
-    impl rumi::DataInputFactory<HttpMessage> for HeaderInput {
+    impl rumi_core::DataInputFactory<HttpMessage> for HeaderInput {
         type Config = proto::HeaderInput;
 
         fn from_config(
             config: proto::HeaderInput,
-        ) -> Result<Box<dyn rumi::DataInput<HttpMessage>>, rumi::MatcherError> {
+        ) -> Result<Box<dyn rumi_core::DataInput<HttpMessage>>, rumi_core::MatcherError> {
             Ok(Box::new(HeaderInput::new(config.name)?))
         }
     }
 
-    impl rumi::DataInputFactory<HttpMessage> for QueryParamInput {
+    impl rumi_core::DataInputFactory<HttpMessage> for QueryParamInput {
         type Config = proto::QueryParamInput;
 
         fn from_config(
             config: proto::QueryParamInput,
-        ) -> Result<Box<dyn rumi::DataInput<HttpMessage>>, rumi::MatcherError> {
+        ) -> Result<Box<dyn rumi_core::DataInput<HttpMessage>>, rumi_core::MatcherError> {
             Ok(Box::new(QueryParamInput::new(config.name)?))
         }
     }
@@ -224,7 +225,7 @@ mod tests {
     fn an_empty_header_name_is_rejected() {
         let err = HeaderInput::new("").unwrap_err();
         assert!(
-            matches!(err, rumi::MatcherError::EmptyIdentifier { .. }),
+            matches!(err, rumi_core::MatcherError::EmptyIdentifier { .. }),
             "{err:?}"
         );
     }
@@ -254,7 +255,7 @@ mod tests {
     fn an_empty_query_param_name_is_rejected() {
         let err = QueryParamInput::new("").unwrap_err();
         assert!(
-            matches!(err, rumi::MatcherError::EmptyIdentifier { .. }),
+            matches!(err, rumi_core::MatcherError::EmptyIdentifier { .. }),
             "{err:?}"
         );
     }

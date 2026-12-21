@@ -1172,12 +1172,24 @@ checksum = "d6f6ff9a378485b298a5286656da665ba74413d36db0979633275d2e708145d4"
 name = "rumi-cli"
 version = "0.0.2"
 dependencies = [
+ "rumi-config",
  "rumi-core",
  "rumi-http",
- "rumi-kv",
- "rumi-proto",
  "serde_json",
  "serde_yaml",
+]
+
+[[package]]
+name = "rumi-config"
+version = "0.0.2"
+dependencies = [
+ "pbjson",
+ "pbjson-types",
+ "prost 0.13.5",
+ "rumi-core",
+ "rumi-test",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -1186,8 +1198,7 @@ version = "0.0.2"
 dependencies = [
  "divan",
  "regex",
- "rumi-kv",
- "rumi-proto",
+ "rumi-config",
  "rumi-test",
  "serde",
  "serde_json",
@@ -1198,9 +1209,9 @@ dependencies = [
 name = "rumi-docs-tests"
 version = "0.0.2"
 dependencies = [
+ "rumi-config",
  "rumi-core",
  "rumi-http",
- "rumi-proto",
  "serde_json",
  "serde_yaml",
 ]
@@ -1212,31 +1223,8 @@ dependencies = [
  "envoy-grpc-ext-proc",
  "k8s-gateway-api",
  "k8s-openapi",
+ "rumi-config",
  "rumi-core",
- "rumi-proto",
- "serde_json",
-]
-
-[[package]]
-name = "rumi-kv"
-version = "0.0.2"
-dependencies = [
- "rumi-core",
- "rumi-proto",
- "serde_json",
-]
-
-[[package]]
-name = "rumi-proto"
-version = "0.0.2"
-dependencies = [
- "pbjson",
- "pbjson-types",
- "prost 0.13.5",
- "rumi-core",
- "rumi-kv",
- "rumi-test",
- "serde",
  "serde_json",
 ]
 
@@ -1244,10 +1232,9 @@ dependencies = [
 name = "rumi-test"
 version = "0.0.2"
 dependencies = [
+ "rumi-config",
  "rumi-core",
  "rumi-http",
- "rumi-kv",
- "rumi-proto",
  "serde",
  "serde_json",
  "serde_yaml",
@@ -1839,10 +1826,9 @@ name = "xuma-crust"
 version = "0.0.2"
 dependencies = [
  "js-sys",
+ "rumi-config",
  "rumi-core",
  "rumi-http",
- "rumi-kv",
- "rumi-proto",
  "rumi-test",
  "serde",
  "serde-wasm-bindgen",
@@ -1855,10 +1841,9 @@ name = "xuma-crust-python"
 version = "0.0.2"
 dependencies = [
  "pyo3",
+ "rumi-config",
  "rumi-core",
  "rumi-http",
- "rumi-kv",
- "rumi-proto",
  "rumi-test",
  "serde_json",
 ]

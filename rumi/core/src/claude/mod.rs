@@ -8,7 +8,7 @@
 //! # Compiler (recommended)
 //!
 //! ```ignore
-//! use rumi::claude::prelude::*;
+//! use rumi_core::claude::prelude::*;
 //!
 //! // Declarative: block dangerous Bash commands
 //! let rule = HookMatch {

@@ -5,7 +5,7 @@ message: "INV-TWO-TYPE-PARAMS (rust-mastery §2 'Two type parameters, no more'):
 files:
   - rumi/core/src/**/*.rs
 ignores:
-  - rumi/proto/src/gen/**
+  - rumi/config/src/gen/**
 utils:
   generic-param:
     any:

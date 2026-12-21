@@ -7,11 +7,11 @@
 //! shipping path: `parse_matcher` (which expands `@type` bodies) then
 //! `load_proto_matcher`, so it measures what a caller actually runs.
 
-use rumi::prelude::*;
-use rumi_kv::KvContext;
-use rumi_proto::any_resolver::{AnyResolver, AnyResolverBuilder};
-use rumi_proto::convert::load_proto_matcher;
-use rumi_proto::protojson::parse_matcher_str;
+use rumi_config::any_resolver::{AnyResolver, AnyResolverBuilder};
+use rumi_config::convert::load_proto_matcher;
+use rumi_config::kv::KvContext;
+use rumi_config::protojson::parse_matcher_str;
+use rumi_core::prelude::*;
 
 fn main() {
     divan::main();
@@ -176,33 +176,33 @@ const NESTED_CONFIG: &str = r#"{
 
 #[divan::bench]
 fn config_registry_build(bencher: divan::Bencher) {
-    bencher.bench_local(|| rumi_test::register(rumi::RegistryBuilder::new()).build());
+    bencher.bench_local(|| rumi_config::kv::register(rumi_core::RegistryBuilder::new()).build());
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // Config loading: JSON string → Registry → Matcher
 // ═══════════════════════════════════════════════════════════════════════════════
 
-fn build_registry() -> rumi::Registry<KvContext> {
-    rumi_test::register(rumi::RegistryBuilder::new()).build()
+fn build_registry() -> rumi_core::Registry<KvContext> {
+    rumi_config::kv::register(rumi_core::RegistryBuilder::new()).build()
 }
 
 fn resolver() -> AnyResolver {
     AnyResolverBuilder::new()
-        .register::<rumi_proto::xuma::core::v1::MapInput>("xuma.core.v1.MapInput")
-        .register::<rumi_proto::xuma::core::v1::NamedAction>("xuma.core.v1.NamedAction")
+        .register::<rumi_config::xuma::core::v1::MapInput>("xuma.core.v1.MapInput")
+        .register::<rumi_config::xuma::core::v1::NamedAction>("xuma.core.v1.NamedAction")
         .build()
 }
 
 /// `NamedAction` -> `String`, mirroring what the conformance runner registers.
 struct NamedActionFactory;
 
-impl rumi::ActionFactory<String> for NamedActionFactory {
-    type Config = rumi_proto::xuma::core::v1::NamedAction;
+impl rumi_core::ActionFactory<String> for NamedActionFactory {
+    type Config = rumi_config::xuma::core::v1::NamedAction;
 
-    fn from_config(config: Self::Config) -> Result<String, rumi::MatcherError> {
+    fn from_config(config: Self::Config) -> Result<String, rumi_core::MatcherError> {
         if config.name.is_empty() {
-            return Err(rumi::MatcherError::EmptyIdentifier {
+            return Err(rumi_core::MatcherError::EmptyIdentifier {
                 what: "action name",
             });
         }
@@ -210,19 +210,19 @@ impl rumi::ActionFactory<String> for NamedActionFactory {
     }
 }
 
-fn actions() -> rumi::ActionRegistry<String> {
-    rumi::ActionRegistryBuilder::new()
+fn actions() -> rumi_core::ActionRegistry<String> {
+    rumi_core::ActionRegistryBuilder::new()
         .action::<NamedActionFactory>("xuma.core.v1.NamedAction")
         .build()
 }
 
 /// The whole shipping config path: protojson text -> evaluable `Matcher`.
 fn load(
-    registry: &rumi::Registry<KvContext>,
+    registry: &rumi_core::Registry<KvContext>,
     resolver: &AnyResolver,
-    actions: &rumi::ActionRegistry<String>,
+    actions: &rumi_core::ActionRegistry<String>,
     json: &str,
-) -> rumi::Matcher<KvContext, String> {
+) -> rumi_core::Matcher<KvContext, String> {
     let proto = parse_matcher_str(resolver, json).unwrap();
     load_proto_matcher(registry, actions, resolver, &proto).unwrap()
 }
@@ -269,7 +269,7 @@ fn compiler_evaluate_simple(bencher: divan::Bencher) {
     let matcher = Matcher::list(
         vec![FieldMatcher::new(
             Predicate::Single(SinglePredicate::new(
-                Box::new(rumi_kv::MapInput::new("role").unwrap()),
+                Box::new(rumi_config::kv::MapInput::new("role").unwrap()),
                 Box::new(ExactMatcher::new("admin")),
             )),
             OnMatch::Action("matched".to_string()),
@@ -302,7 +302,7 @@ fn compiler_construct_simple(bencher: divan::Bencher) {
         Matcher::<KvContext, String>::list(
             vec![FieldMatcher::new(
                 Predicate::Single(SinglePredicate::new(
-                    Box::new(rumi_kv::MapInput::new("role").unwrap()),
+                    Box::new(rumi_config::kv::MapInput::new("role").unwrap()),
                     Box::new(ExactMatcher::new("admin")),
                 )),
                 OnMatch::Action("matched".to_string()),

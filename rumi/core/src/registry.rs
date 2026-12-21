@@ -31,8 +31,8 @@
 //!     .input::<HeaderInput>("xuma.http.v1.HeaderInput")
 //!     .build();
 //!
-//! let proto = rumi_proto::protojson::parse_matcher(&resolver, document)?;
-//! let matcher = rumi_proto::convert::load_proto_matcher(&registry, &actions, &resolver, &proto)?;
+//! let proto = rumi_config::protojson::parse_matcher(&resolver, document)?;
+//! let matcher = rumi_config::convert::load_proto_matcher(&registry, &actions, &resolver, &proto)?;
 //! ```
 //!
 //! The IR is built by a protojson reader, never parsed from a dialect of its
@@ -238,7 +238,7 @@ impl<Ctx: 'static> Default for RegistryBuilder<Ctx> {
 ///
 /// ```ignore
 /// pub fn register(builder: RegistryBuilder<MyCtx>) -> RegistryBuilder<MyCtx> {
-///     rumi::register_core_matchers(builder)
+///     rumi_core::register_core_matchers(builder)
 ///         .input::<MyInput>("xuma.my.v1.MyInput")
 /// }
 /// ```

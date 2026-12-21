@@ -5,7 +5,7 @@ message: "INV-NON-EXHAUSTIVE (design-mastery §1 'A list the caller receives mus
 files:
   - rumi/core/src/**/*.rs
 ignores:
-  - rumi/proto/src/gen/**
+  - rumi/config/src/gen/**
 rule:
   kind: enum_item
   all:

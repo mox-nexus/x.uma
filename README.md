@@ -80,14 +80,14 @@ onNoMatch:
 
 **Rust:**
 ```rust,ignore
-use rumi::prelude::*;
+use rumi_core::prelude::*;
 use rumi_http::{register, HttpMessageBuilder};
-use rumi_proto::{any_resolver::AnyResolverBuilder, convert::convert_matcher, protojson::parse_matcher};
+use rumi_config::{any_resolver::AnyResolverBuilder, convert::convert_matcher, protojson::parse_matcher};
 
 let resolver = AnyResolverBuilder::new()
-    .register::<rumi_proto::xuma::http::v1::PathInput>("xuma.http.v1.PathInput")
-    .register::<rumi_proto::xuma::http::v1::MethodInput>("xuma.http.v1.MethodInput")
-    .register::<rumi_proto::xuma::core::v1::NamedAction>("xuma.core.v1.NamedAction")
+    .register::<rumi_config::xuma::http::v1::PathInput>("xuma.http.v1.PathInput")
+    .register::<rumi_config::xuma::http::v1::MethodInput>("xuma.http.v1.MethodInput")
+    .register::<rumi_config::xuma::core::v1::NamedAction>("xuma.core.v1.NamedAction")
     .build();
 
 let registry = register(RegistryBuilder::new()).build();

@@ -10,11 +10,11 @@ use std::collections::HashMap;
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 use pyo3::types::PyString;
-use rumi_proto::index::ActionIndex;
+use rumi_config::index::ActionIndex;
 
 use crate::matcher::{Actions, PyDecision};
-use rumi::prelude::*;
-use rumi_kv::KvContext;
+use rumi_config::kv::KvContext;
+use rumi_core::prelude::*;
 
 /// An opaque compiled key-value matcher.
 ///
@@ -127,9 +127,9 @@ impl KvMatcher {
 
 /// The registry every `KvMatcher` loads through. Built on first use; every
 /// call after that returns the same instance.
-pub(crate) fn registry() -> &'static rumi::Registry<KvContext> {
-    static REGISTRY: OnceLock<rumi::Registry<KvContext>> = OnceLock::new();
-    REGISTRY.get_or_init(|| rumi_kv::register(rumi::RegistryBuilder::new()).build())
+pub(crate) fn registry() -> &'static rumi_core::Registry<KvContext> {
+    static REGISTRY: OnceLock<rumi_core::Registry<KvContext>> = OnceLock::new();
+    REGISTRY.get_or_init(|| rumi_config::kv::register(rumi_core::RegistryBuilder::new()).build())
 }
 
 /// Build a `KvContext` from a Python dict.

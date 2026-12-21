@@ -60,7 +60,7 @@ pub mod prelude {
     #[cfg(feature = "ext-proc")]
     pub use super::{ProcessingRequest, ProcessingResponse};
 
-    pub use rumi::prelude::*;
+    pub use rumi_core::prelude::*;
 }
 
 /// Register all rumi-http types for [`HttpMessage`] with the given builder.
@@ -74,8 +74,10 @@ pub mod prelude {
 /// - `xuma.http.v1.AuthorityInput` → [`AuthorityInput`]
 #[cfg(feature = "registry")]
 #[must_use]
-pub fn register(builder: rumi::RegistryBuilder<HttpMessage>) -> rumi::RegistryBuilder<HttpMessage> {
-    rumi::register_core_matchers(builder)
+pub fn register(
+    builder: rumi_core::RegistryBuilder<HttpMessage>,
+) -> rumi_core::RegistryBuilder<HttpMessage> {
+    rumi_core::register_core_matchers(builder)
         .input::<PathInput>("xuma.http.v1.PathInput")
         .input::<MethodInput>("xuma.http.v1.MethodInput")
         .input::<HeaderInput>("xuma.http.v1.HeaderInput")
@@ -92,7 +94,7 @@ pub fn register(builder: rumi::RegistryBuilder<HttpMessage>) -> rumi::RegistryBu
 #[cfg(all(test, feature = "registry"))]
 mod proto_tests {
     use super::*;
-    use rumi::{
+    use rumi_core::{
         FieldMatcherIr, MatcherIr, OnMatchIr, PredicateIr, SinglePredicateIr, StringMatchSpec,
         TypedExtensionConfig, ValueMatchIr,
     };
@@ -143,7 +145,7 @@ mod proto_tests {
 
     #[test]
     fn register_builds_with_proto_configs() {
-        let registry = register(rumi::RegistryBuilder::new()).build();
+        let registry = register(rumi_core::RegistryBuilder::new()).build();
 
         assert!(registry.contains_input("xuma.http.v1.PathInput"));
         assert!(registry.contains_input("xuma.http.v1.MethodInput"));
@@ -155,7 +157,7 @@ mod proto_tests {
 
     #[test]
     fn load_matcher_with_proto_path_input() {
-        let registry = register(rumi::RegistryBuilder::new()).build();
+        let registry = register(rumi_core::RegistryBuilder::new()).build();
 
         // PathInput is an empty proto message — no config fields
         let config = MatcherIr::list(vec![FieldMatcherIr {
@@ -183,7 +185,7 @@ mod proto_tests {
 
     #[test]
     fn load_matcher_with_proto_header_input() {
-        let registry = register(rumi::RegistryBuilder::new()).build();
+        let registry = register(rumi_core::RegistryBuilder::new()).build();
 
         // HeaderInput config has "name" field (the header name to extract)
         let config = one(
@@ -210,7 +212,7 @@ mod proto_tests {
 
     #[test]
     fn load_matcher_with_and_path_and_method() {
-        let registry = register(rumi::RegistryBuilder::new()).build();
+        let registry = register(rumi_core::RegistryBuilder::new()).build();
 
         let config = one(
             PredicateIr::And {

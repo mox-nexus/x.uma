@@ -38,9 +38,9 @@ including this one:
 | `proto/xuma/<area>/v1/` | The schema users write configs against. The contract. |
 | `spec/tests/07_protojson/` | The conformance suite. Runs in the engine and both bindings. |
 | `spec/tests/05_http/` | Gateway API route matches through the HTTP domain compiler. Runs in rumi. |
-| `rumi/core/` | The engine: package `rumi-core`, library name `rumi`. The claude domain is its `claude` feature. |
-| `rumi/proto/` | Generated proto types (`src/gen/`, committed) plus config loading: `convert.rs`, `any_resolver.rs`, `protojson.rs`. |
-| `rumi/ext/kv/`, `rumi/ext/http/` | Domain crates. |
+| `rumi/core/` | The engine: package `rumi-core`, library `rumi_core`. The claude domain is its `claude` feature. |
+| `rumi/config/` | Generated proto types (`src/gen/`, committed) plus config loading (`convert.rs`, `any_resolver.rs`, `protojson.rs`) and the key-value domain (`kv.rs`). |
+| `rumi/ext/http/` | The HTTP domain crate. |
 | `rumi/ext/test/` | The conformance harness. Not published. |
 | `rumi/cli/` | The `rumi` binary, including Claude Code hook mode. |
 | `rumi/crusts/python/`, `rumi/crusts/wasm/` | The two bindings. |
@@ -52,8 +52,8 @@ including this one:
 | `scratch/` | Session notes and working documents. Not tracked. |
 
 **What will be published** (nothing is yet):
-- **Five crates on crates.io,** in dependency order: `rumi-core`, `rumi-proto`, `rumi-kv`,
-  `rumi-http`, `rumi-cli`. `scripts/check-publishable.mjs` derives the list from `cargo
+- **Four crates on crates.io,** in dependency order: `rumi-core`, `rumi-config`, `rumi-http`,
+  `rumi-cli`. `scripts/check-publishable.mjs` derives the list from `cargo
   metadata` and fails if the release workflow disagrees.
 - **`xuma-crust`** on PyPI and on npm.
 - **Not published:** the crusts as Cargo crates (`publish = false`) and the test harness.
@@ -67,7 +67,7 @@ including this one:
 | Evaluation logic, a matcher kind, a limit | `rumi/core/` | Domain-agnostic, shared by everything |
 | A new input or action for an existing domain | that domain's crate, plus its message in `proto/xuma/<area>/v1/` | Domains own their vocabulary |
 | A new domain | a new `proto/xuma/<area>/v1/` package and a domain crate (or a core feature, if it brings no heavy dependency) | New domains must land without touching the engine's interfaces |
-| Config loading or `Any` handling | `rumi/proto/` | One load path for files and control planes |
+| Config loading or `Any` handling | `rumi/config/` | One load path for files and control planes |
 | Anything a binding needs to know | the engine, exposed to both bindings | Bindings interpret nothing |
 | A behaviour test | a fixture in `spec/tests/07_protojson/` first | The suite is the source of truth for all three implementations |
 | A rule about the repository | a check in `scripts/`, called from `just ci` | A rule nothing checks is a wish |

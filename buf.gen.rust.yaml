@@ -8,9 +8,9 @@ managed:
 
 plugins:
   - remote: buf.build/community/neoeinstein-prost:v0.4.0
-    out: rumi/proto/src/gen
+    out: rumi/config/src/gen
     opt:
       - file_descriptor_set
 
   - remote: buf.build/community/neoeinstein-prost-serde:v0.3.0
-    out: rumi/proto/src/gen
+    out: rumi/config/src/gen

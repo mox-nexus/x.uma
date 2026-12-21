@@ -1,7 +1,7 @@
 //! Converts proto `Matcher` → `MatcherIr<TypedExtensionConfig>`.
 //!
 //! Walks the xDS proto matcher tree and produces the rumi config types that
-//! can be loaded through [`Registry::load_typed_matcher()`](rumi::Registry::load_typed_matcher).
+//! can be loaded through [`Registry::load_typed_matcher()`](rumi_core::Registry::load_typed_matcher).
 //!
 //! # Proto → Config mapping
 //!
@@ -17,7 +17,7 @@
 //! | `OnMatch::Action` | `OnMatchIr::Action { action: TypedExtensionConfig }` |
 //! | `OnMatch::Matcher` | `OnMatchIr::Matcher { matcher: Box<...> }` |
 
-use rumi::{
+use rumi_core::{
     ActionRegistry, FieldMatcherIr, Matcher, MatcherError, MatcherIr, MatcherKindIr, MatcherTreeIr,
     OnMatchIr, PredicateIr, Registry, SinglePredicateIr, StringMatchSpec, TreeTypeIr,
     TypedExtensionConfig, ValueMatchIr,
@@ -604,7 +604,7 @@ mod tests {
     /// NamedAction → String: extracts the `name` field as the action value.
     struct NamedActionFactory;
 
-    impl rumi::ActionFactory<String> for NamedActionFactory {
+    impl rumi_core::ActionFactory<String> for NamedActionFactory {
         type Config = crate::xuma::core::v1::NamedAction;
 
         fn from_config(config: Self::Config) -> Result<String, MatcherError> {
@@ -612,8 +612,8 @@ mod tests {
         }
     }
 
-    fn test_action_registry() -> rumi::ActionRegistry<String> {
-        rumi::ActionRegistryBuilder::new()
+    fn test_action_registry() -> rumi_core::ActionRegistry<String> {
+        rumi_core::ActionRegistryBuilder::new()
             .action::<NamedActionFactory>("xuma.core.v1.NamedAction")
             .build()
     }
@@ -630,7 +630,7 @@ mod tests {
     /// until the fixtures move to protojson.
     #[test]
     fn e2e_ignore_case_survives_the_proto_path() {
-        let registry = rumi_kv::register(rumi::RegistryBuilder::new()).build();
+        let registry = crate::kv::register(rumi_core::RegistryBuilder::new()).build();
         let actions = test_action_registry();
         let resolver = test_resolver();
 
@@ -687,11 +687,13 @@ mod tests {
                     },
                 )),
             };
-            load_proto_matcher::<rumi_kv::KvContext, String>(&registry, &actions, &resolver, &proto)
-                .unwrap()
+            load_proto_matcher::<crate::kv::KvContext, String>(
+                &registry, &actions, &resolver, &proto,
+            )
+            .unwrap()
         };
 
-        let shouting = rumi_kv::KvContext::new().with("role", "ADMIN");
+        let shouting = crate::kv::KvContext::new().with("role", "ADMIN");
 
         assert_eq!(
             build(true).evaluate(&shouting).into_action(),
@@ -707,7 +709,7 @@ mod tests {
 
     #[test]
     fn e2e_proto_to_evaluate_exact_match() {
-        let registry = rumi_kv::register(rumi::RegistryBuilder::new()).build();
+        let registry = crate::kv::register(rumi_core::RegistryBuilder::new()).build();
         let actions = test_action_registry();
         let resolver = test_resolver();
 
@@ -757,19 +759,19 @@ mod tests {
 
         let matcher = load_proto_matcher(&registry, &actions, &resolver, &proto).unwrap();
 
-        let ctx = rumi_kv::KvContext::new().with("role", "admin");
+        let ctx = crate::kv::KvContext::new().with("role", "admin");
         assert_eq!(
             matcher.evaluate(&ctx).into_action(),
             Some("allow".to_string())
         );
 
-        let ctx = rumi_kv::KvContext::new().with("role", "viewer");
+        let ctx = crate::kv::KvContext::new().with("role", "viewer");
         assert_eq!(matcher.evaluate(&ctx).into_action(), None);
     }
 
     #[test]
     fn e2e_proto_with_on_no_match_fallback() {
-        let registry = rumi_kv::register(rumi::RegistryBuilder::new()).build();
+        let registry = crate::kv::register(rumi_core::RegistryBuilder::new()).build();
         let actions = test_action_registry();
         let resolver = test_resolver();
 
@@ -828,13 +830,13 @@ mod tests {
 
         let matcher = load_proto_matcher(&registry, &actions, &resolver, &proto).unwrap();
 
-        let ctx = rumi_kv::KvContext::new().with("role", "admin");
+        let ctx = crate::kv::KvContext::new().with("role", "admin");
         assert_eq!(
             matcher.evaluate(&ctx).into_action(),
             Some("allow".to_string())
         );
 
-        let ctx = rumi_kv::KvContext::new().with("role", "viewer");
+        let ctx = crate::kv::KvContext::new().with("role", "viewer");
         assert_eq!(
             matcher.evaluate(&ctx).into_action(),
             Some("deny".to_string())
@@ -843,7 +845,7 @@ mod tests {
 
     #[test]
     fn e2e_proto_and_predicate() {
-        let registry = rumi_kv::register(rumi::RegistryBuilder::new()).build();
+        let registry = crate::kv::register(rumi_core::RegistryBuilder::new()).build();
         let actions = test_action_registry();
         let resolver = test_resolver();
 
@@ -912,7 +914,7 @@ mod tests {
 
         let matcher = load_proto_matcher(&registry, &actions, &resolver, &proto).unwrap();
 
-        let ctx = rumi_kv::KvContext::new()
+        let ctx = crate::kv::KvContext::new()
             .with("role", "admin")
             .with("org", "acme");
         assert_eq!(
@@ -920,12 +922,12 @@ mod tests {
             Some("admin_acme".to_string())
         );
 
-        let ctx = rumi_kv::KvContext::new()
+        let ctx = crate::kv::KvContext::new()
             .with("role", "admin")
             .with("org", "other");
         assert_eq!(matcher.evaluate(&ctx).into_action(), None);
 
-        let ctx = rumi_kv::KvContext::new()
+        let ctx = crate::kv::KvContext::new()
             .with("role", "viewer")
             .with("org", "other");
         assert_eq!(matcher.evaluate(&ctx).into_action(), None);
