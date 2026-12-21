@@ -141,7 +141,7 @@ fn run(fixture: &ProtoFixture) {
                     .iter()
                     .fold(KvContext::new(), |c, (k, v)| c.with(k, v));
                 assert_eq!(
-                    observed(matcher.outcome(&ctx), |a| a),
+                    observed(matcher.evaluate(&ctx), |a| a),
                     case.expected(),
                     "fixture '{}' case '{}'",
                     fixture.name,
@@ -161,7 +161,7 @@ fn run(fixture: &ProtoFixture) {
                 });
                 let req = spec.message();
                 assert_eq!(
-                    observed(matcher.outcome(&req), |a| a),
+                    observed(matcher.evaluate(&req), |a| a),
                     case.expected(),
                     "fixture '{}' case '{}'",
                     fixture.name,
@@ -310,7 +310,8 @@ onNoMatch:
         );
     }
     assert_eq!(
-        a.evaluate(&KvContext::new().with("role", "admin")),
+        a.evaluate(&KvContext::new().with("role", "admin"))
+            .into_action(),
         Some("allow".to_string()),
         "and the rule must actually fire, or this test proves nothing"
     );

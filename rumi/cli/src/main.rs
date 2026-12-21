@@ -300,10 +300,12 @@ fn report<Ctx, A: std::fmt::Display + Clone + Send + Sync + 'static>(
     if trace {
         trace_output::print(&matcher.evaluate_with_trace(ctx));
     } else {
-        match matcher.outcome(ctx) {
-            rumi::Outcome::Action(action) => println!("{action}"),
-            rumi::Outcome::NoMatch => println!("(no match)"),
-            rumi::Outcome::Undecided => println!("(undecided: a required value is absent)"),
+        match matcher.evaluate(ctx) {
+            rumi::ActionMatchResult::Action(action) => println!("{action}"),
+            rumi::ActionMatchResult::NoMatch => println!("(no match)"),
+            rumi::ActionMatchResult::Undecided => {
+                println!("(undecided: a required value is absent)")
+            }
         }
     }
 }
@@ -447,8 +449,8 @@ fn run_claude_hook(args: &[String]) -> ! {
         Err(e) => block("hook payload describes an event rumi does not know", &e),
     };
 
-    let decision = match matcher.outcome(&ctx) {
-        rumi::Outcome::Undecided => block(
+    let decision = match matcher.evaluate(&ctx) {
+        rumi::ActionMatchResult::Undecided => block(
             "a required value is absent from the hook payload",
             "the matcher could not decide (D-069)",
         ),
@@ -1110,13 +1112,22 @@ mod tests {
             .unwrap();
 
         let ctx = KvContext::new().with("method", "GET");
-        assert_eq!(matcher.evaluate(&ctx), Some("route-get".to_string()));
+        assert_eq!(
+            matcher.evaluate(&ctx).into_action(),
+            Some("route-get".to_string())
+        );
 
         let ctx = KvContext::new().with("method", "POST");
-        assert_eq!(matcher.evaluate(&ctx), Some("route-post".to_string()));
+        assert_eq!(
+            matcher.evaluate(&ctx).into_action(),
+            Some("route-post".to_string())
+        );
 
         let ctx = KvContext::new().with("method", "DELETE");
-        assert_eq!(matcher.evaluate(&ctx), Some("fallback".to_string()));
+        assert_eq!(
+            matcher.evaluate(&ctx).into_action(),
+            Some("fallback".to_string())
+        );
     }
     // ─── Skill accuracy ──────────────────────────────────────────────────
 

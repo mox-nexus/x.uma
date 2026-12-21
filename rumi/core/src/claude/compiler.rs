@@ -302,9 +302,10 @@ impl HookMatch {
 /// Compiles the `StringMatch` to an `InputMatcher` and checks against
 /// `MatchingData::String`. Returns false if the regex is invalid.
 fn trace_string_match(string_match: &StringMatch, value: &str) -> bool {
-    string_match
-        .to_input_matcher()
-        .is_ok_and(|m| m.matches(&MatchingData::String(value.to_string())))
+    string_match.to_input_matcher().is_ok_and(|m| {
+        m.matches(&MatchingData::String(value.to_string()))
+            .is_match()
+    })
 }
 
 #[cfg(test)]
@@ -365,13 +366,13 @@ mod tests {
         let matcher = m.compile("matched").unwrap();
 
         let ctx = HookContext::pre_tool_use("Bash");
-        assert_eq!(matcher.evaluate(&ctx), Some("matched"));
+        assert_eq!(matcher.evaluate(&ctx).into_action(), Some("matched"));
 
         let ctx = HookContext::post_tool_use("Bash");
-        assert_eq!(matcher.evaluate(&ctx), None);
+        assert_eq!(matcher.evaluate(&ctx).into_action(), None);
 
         let ctx = HookContext::stop();
-        assert_eq!(matcher.evaluate(&ctx), None);
+        assert_eq!(matcher.evaluate(&ctx).into_action(), None);
     }
 
     #[test]
@@ -383,11 +384,21 @@ mod tests {
         let matcher = m.compile("init").unwrap();
 
         assert_eq!(
-            matcher.evaluate(&HookContext::session_start()),
+            matcher
+                .evaluate(&HookContext::session_start())
+                .into_action(),
             Some("init")
         );
-        assert_eq!(matcher.evaluate(&HookContext::session_end()), None);
-        assert_eq!(matcher.evaluate(&HookContext::pre_tool_use("X")), None);
+        assert_eq!(
+            matcher.evaluate(&HookContext::session_end()).into_action(),
+            None
+        );
+        assert_eq!(
+            matcher
+                .evaluate(&HookContext::pre_tool_use("X"))
+                .into_action(),
+            None
+        );
     }
 
     // ========== E2E: Tool Name Matching ==========
@@ -401,10 +412,17 @@ mod tests {
         let matcher = m.compile("found").unwrap();
 
         assert_eq!(
-            matcher.evaluate(&HookContext::pre_tool_use("Bash")),
+            matcher
+                .evaluate(&HookContext::pre_tool_use("Bash"))
+                .into_action(),
             Some("found")
         );
-        assert_eq!(matcher.evaluate(&HookContext::pre_tool_use("Write")), None);
+        assert_eq!(
+            matcher
+                .evaluate(&HookContext::pre_tool_use("Write"))
+                .into_action(),
+            None
+        );
     }
 
     #[test]
@@ -416,10 +434,17 @@ mod tests {
         let matcher = m.compile("mcp_tool").unwrap();
 
         assert_eq!(
-            matcher.evaluate(&HookContext::pre_tool_use("mcp__db__query")),
+            matcher
+                .evaluate(&HookContext::pre_tool_use("mcp__db__query"))
+                .into_action(),
             Some("mcp_tool")
         );
-        assert_eq!(matcher.evaluate(&HookContext::pre_tool_use("Bash")), None);
+        assert_eq!(
+            matcher
+                .evaluate(&HookContext::pre_tool_use("Bash"))
+                .into_action(),
+            None
+        );
     }
 
     #[test]
@@ -431,14 +456,23 @@ mod tests {
         let matcher = m.compile("file_op").unwrap();
 
         assert_eq!(
-            matcher.evaluate(&HookContext::pre_tool_use("Write")),
+            matcher
+                .evaluate(&HookContext::pre_tool_use("Write"))
+                .into_action(),
             Some("file_op")
         );
         assert_eq!(
-            matcher.evaluate(&HookContext::pre_tool_use("Edit")),
+            matcher
+                .evaluate(&HookContext::pre_tool_use("Edit"))
+                .into_action(),
             Some("file_op")
         );
-        assert_eq!(matcher.evaluate(&HookContext::pre_tool_use("Read")), None);
+        assert_eq!(
+            matcher
+                .evaluate(&HookContext::pre_tool_use("Read"))
+                .into_action(),
+            None
+        );
     }
 
     // ========== E2E: Argument Matching ==========
@@ -455,10 +489,10 @@ mod tests {
         let matcher = m.compile("dangerous").unwrap();
 
         let ctx = HookContext::pre_tool_use("Bash").with_arg("command", "sudo rm -rf /");
-        assert_eq!(matcher.evaluate(&ctx), Some("dangerous"));
+        assert_eq!(matcher.evaluate(&ctx).into_action(), Some("dangerous"));
 
         let ctx = HookContext::pre_tool_use("Bash").with_arg("command", "ls -la");
-        assert_eq!(matcher.evaluate(&ctx), None);
+        assert_eq!(matcher.evaluate(&ctx).into_action(), None);
     }
 
     #[test]
@@ -474,7 +508,7 @@ mod tests {
 
         // No arguments at all — DataInput returns None → predicate false
         let ctx = HookContext::pre_tool_use("Bash");
-        assert_eq!(matcher.evaluate(&ctx), None);
+        assert_eq!(matcher.evaluate(&ctx).into_action(), None);
     }
 
     // ========== E2E: CWD + Git Branch ==========
@@ -488,10 +522,10 @@ mod tests {
         let matcher = m.compile("in_project").unwrap();
 
         let ctx = HookContext::pre_tool_use("Bash").with_cwd("/home/user/project/src");
-        assert_eq!(matcher.evaluate(&ctx), Some("in_project"));
+        assert_eq!(matcher.evaluate(&ctx).into_action(), Some("in_project"));
 
         let ctx = HookContext::pre_tool_use("Bash").with_cwd("/tmp");
-        assert_eq!(matcher.evaluate(&ctx), None);
+        assert_eq!(matcher.evaluate(&ctx).into_action(), None);
     }
 
     #[test]
@@ -503,13 +537,13 @@ mod tests {
         let matcher = m.compile("on_main").unwrap();
 
         let ctx = HookContext::pre_tool_use("Bash").with_git_branch("main");
-        assert_eq!(matcher.evaluate(&ctx), Some("on_main"));
+        assert_eq!(matcher.evaluate(&ctx).into_action(), Some("on_main"));
 
         let ctx = HookContext::pre_tool_use("Bash").with_git_branch("feature/x");
-        assert_eq!(matcher.evaluate(&ctx), None);
+        assert_eq!(matcher.evaluate(&ctx).into_action(), None);
 
         let ctx = HookContext::pre_tool_use("Bash");
-        assert_eq!(matcher.evaluate(&ctx), None);
+        assert_eq!(matcher.evaluate(&ctx).into_action(), None);
     }
 
     // ========== E2E: Combined Conditions (AND) ==========
@@ -524,15 +558,15 @@ mod tests {
         let matcher = m.compile("pre_bash").unwrap();
 
         let ctx = HookContext::pre_tool_use("Bash");
-        assert_eq!(matcher.evaluate(&ctx), Some("pre_bash"));
+        assert_eq!(matcher.evaluate(&ctx).into_action(), Some("pre_bash"));
 
         // Right tool, wrong event
         let ctx = HookContext::post_tool_use("Bash");
-        assert_eq!(matcher.evaluate(&ctx), None);
+        assert_eq!(matcher.evaluate(&ctx).into_action(), None);
 
         // Right event, wrong tool
         let ctx = HookContext::pre_tool_use("Write");
-        assert_eq!(matcher.evaluate(&ctx), None);
+        assert_eq!(matcher.evaluate(&ctx).into_action(), None);
     }
 
     #[test]
@@ -557,7 +591,7 @@ mod tests {
             .with_session_id("sess-1")
             .with_cwd("/home/user")
             .with_git_branch("main");
-        assert_eq!(matcher.evaluate(&ctx), Some("full_match"));
+        assert_eq!(matcher.evaluate(&ctx).into_action(), Some("full_match"));
 
         // One field doesn't match (wrong branch)
         let ctx = HookContext::pre_tool_use("Bash")
@@ -565,7 +599,7 @@ mod tests {
             .with_session_id("sess-1")
             .with_cwd("/home/user")
             .with_git_branch("develop");
-        assert_eq!(matcher.evaluate(&ctx), None);
+        assert_eq!(matcher.evaluate(&ctx).into_action(), None);
     }
 
     // ── Regression: SEC3 / review F-04 ──────────────────────────────────────
@@ -589,16 +623,20 @@ mod tests {
         let matcher = m.compile("allow").unwrap();
 
         let right = HookContext::pre_tool_use("Bash").with_session_id("sess-abc");
-        assert_eq!(matcher.evaluate(&right), Some("allow"));
+        assert_eq!(matcher.evaluate(&right).into_action(), Some("allow"));
 
         // The bug: this used to return Some("allow") because the rule compiled
         // to an unconstrained catch-all.
         let wrong = HookContext::pre_tool_use("Bash").with_session_id("sess-other");
-        assert_eq!(matcher.evaluate(&wrong), None, "session_id must constrain");
+        assert_eq!(
+            matcher.evaluate(&wrong).into_action(),
+            None,
+            "session_id must constrain"
+        );
 
         let absent = HookContext::pre_tool_use("Bash");
         assert_eq!(
-            matcher.evaluate(&absent),
+            matcher.evaluate(&absent).into_action(),
             None,
             "missing input -> false (INV-1)"
         );
@@ -617,7 +655,9 @@ mod tests {
         assert!(m.session_id.is_some());
         let matcher = m.compile("allow").unwrap();
         assert_eq!(
-            matcher.evaluate(&HookContext::pre_tool_use("Bash").with_session_id("sess-xyz")),
+            matcher
+                .evaluate(&HookContext::pre_tool_use("Bash").with_session_id("sess-xyz"))
+                .into_action(),
             Some("allow")
         );
     }
@@ -638,12 +678,19 @@ mod tests {
         };
         let matcher = m.compile("catch_all").unwrap();
         assert_eq!(
-            matcher.evaluate(&HookContext::pre_tool_use("Bash")),
+            matcher
+                .evaluate(&HookContext::pre_tool_use("Bash"))
+                .into_action(),
             Some("catch_all")
         );
-        assert_eq!(matcher.evaluate(&HookContext::stop()), Some("catch_all"));
         assert_eq!(
-            matcher.evaluate(&HookContext::session_start()),
+            matcher.evaluate(&HookContext::stop()).into_action(),
+            Some("catch_all")
+        );
+        assert_eq!(
+            matcher
+                .evaluate(&HookContext::session_start())
+                .into_action(),
             Some("catch_all")
         );
     }
@@ -666,14 +713,23 @@ mod tests {
         let matcher = compile_hook_matches(&rules, "blocked", None).unwrap();
 
         assert_eq!(
-            matcher.evaluate(&HookContext::pre_tool_use("Bash")),
+            matcher
+                .evaluate(&HookContext::pre_tool_use("Bash"))
+                .into_action(),
             Some("blocked")
         );
         assert_eq!(
-            matcher.evaluate(&HookContext::pre_tool_use("Write")),
+            matcher
+                .evaluate(&HookContext::pre_tool_use("Write"))
+                .into_action(),
             Some("blocked")
         );
-        assert_eq!(matcher.evaluate(&HookContext::pre_tool_use("Read")), None);
+        assert_eq!(
+            matcher
+                .evaluate(&HookContext::pre_tool_use("Read"))
+                .into_action(),
+            None
+        );
     }
 
     #[test]
@@ -686,11 +742,15 @@ mod tests {
         let matcher = compile_hook_matches(&rules, "block", Some("allow")).unwrap();
 
         assert_eq!(
-            matcher.evaluate(&HookContext::pre_tool_use("Bash")),
+            matcher
+                .evaluate(&HookContext::pre_tool_use("Bash"))
+                .into_action(),
             Some("block")
         );
         assert_eq!(
-            matcher.evaluate(&HookContext::pre_tool_use("Read")),
+            matcher
+                .evaluate(&HookContext::pre_tool_use("Read"))
+                .into_action(),
             Some("allow")
         );
     }
@@ -712,10 +772,15 @@ mod tests {
         // tests must be read together.
         let matcher = compile_catch_all("catch_all").unwrap();
         assert_eq!(
-            matcher.evaluate(&HookContext::pre_tool_use("anything")),
+            matcher
+                .evaluate(&HookContext::pre_tool_use("anything"))
+                .into_action(),
             Some("catch_all")
         );
-        assert_eq!(matcher.evaluate(&HookContext::stop()), Some("catch_all"));
+        assert_eq!(
+            matcher.evaluate(&HookContext::stop()).into_action(),
+            Some("catch_all")
+        );
     }
 
     // ========== Error Cases ==========
@@ -757,14 +822,14 @@ mod tests {
         let matcher = rule.compile("block").unwrap();
 
         let ctx = HookContext::pre_tool_use("Bash").with_arg("command", "rm -rf /important");
-        assert_eq!(matcher.evaluate(&ctx), Some("block"));
+        assert_eq!(matcher.evaluate(&ctx).into_action(), Some("block"));
 
         let ctx = HookContext::pre_tool_use("Bash").with_arg("command", "ls -la");
-        assert_eq!(matcher.evaluate(&ctx), None);
+        assert_eq!(matcher.evaluate(&ctx).into_action(), None);
 
         // Not Bash
         let ctx = HookContext::pre_tool_use("Write");
-        assert_eq!(matcher.evaluate(&ctx), None);
+        assert_eq!(matcher.evaluate(&ctx).into_action(), None);
     }
 
     #[test]
@@ -776,11 +841,15 @@ mod tests {
         let matcher = rule.compile("block").unwrap();
 
         assert_eq!(
-            matcher.evaluate(&HookContext::pre_tool_use("mcp__db__delete_row")),
+            matcher
+                .evaluate(&HookContext::pre_tool_use("mcp__db__delete_row"))
+                .into_action(),
             Some("block")
         );
         assert_eq!(
-            matcher.evaluate(&HookContext::pre_tool_use("mcp__db__query")),
+            matcher
+                .evaluate(&HookContext::pre_tool_use("mcp__db__query"))
+                .into_action(),
             None
         );
     }
@@ -802,13 +871,16 @@ mod tests {
         let ctx = HookContext::pre_tool_use("Bash")
             .with_arg("command", "git push origin main")
             .with_git_branch("main");
-        assert_eq!(matcher.evaluate(&ctx), Some("block_push_to_main"));
+        assert_eq!(
+            matcher.evaluate(&ctx).into_action(),
+            Some("block_push_to_main")
+        );
 
         // On a feature branch — allowed
         let ctx = HookContext::pre_tool_use("Bash")
             .with_arg("command", "git push origin feat/x")
             .with_git_branch("feat/x");
-        assert_eq!(matcher.evaluate(&ctx), None);
+        assert_eq!(matcher.evaluate(&ctx).into_action(), None);
     }
 
     // ========== Trace Tests ==========

@@ -42,7 +42,7 @@ let config = MatcherIr::list(vec![FieldMatcherIr {
 let matcher = registry.load_matcher(config).unwrap();
 
 let ctx = KvContext::new().with("role", "admin");
-assert_eq!(matcher.evaluate(&ctx), Some("allow".to_string()));
+assert_eq!(matcher.evaluate(&ctx).into_action(), Some("allow".to_string()));
 # }
 ```
 

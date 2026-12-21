@@ -59,7 +59,7 @@
 //!
 //! // Evaluate
 //! let result = matcher.evaluate(&Request { path: "/api".to_string() });
-//! assert_eq!(result, Some("api_backend".to_string()));
+//! assert_eq!(result.into_action(), Some("api_backend".to_string()));
 //! ```
 //!
 //! # Extensions
@@ -93,7 +93,7 @@ mod registry;
 pub use data_input::DataInput;
 pub use field_matcher::FieldMatcher;
 pub use input_matcher::InputMatcher;
-pub use matcher::{Matcher, MatcherKind, Outcome};
+pub use matcher::{ActionMatchResult, Matcher, MatcherKind};
 pub use matcher_tree::MatcherTree;
 pub use matching_data::{CustomMatchData, MatchingData};
 pub use on_match::OnMatch;
@@ -128,9 +128,9 @@ pub use input_matcher::{
 /// ```
 pub mod prelude {
     pub use crate::{
-        BoolMatcher, ContainsMatcher, CustomMatchData, DataInput, EvalStep, EvalTrace,
-        ExactMatcher, FieldMatcher, InputMatcher, MatchResult, Matcher, MatcherError, MatcherTree,
-        MatchingData, OnMatch, OnMatchTrace, Outcome, Predicate, PredicateTrace, PrefixMatcher,
+        ActionMatchResult, BoolMatcher, ContainsMatcher, CustomMatchData, DataInput, EvalStep,
+        EvalTrace, ExactMatcher, FieldMatcher, InputMatcher, MatchResult, Matcher, MatcherError,
+        MatcherTree, MatchingData, OnMatch, OnMatchTrace, Predicate, PredicateTrace, PrefixMatcher,
         RadixTree, SinglePredicate, StringMatchSpec, StringMatcher, SuffixMatcher,
     };
 
@@ -212,6 +212,7 @@ pub const REGEX_DFA_SIZE_LIMIT: usize = 1 << 20;
 /// These errors are caught at config load time, not evaluation time.
 /// Fix the configuration and reconstruct the matcher.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum MatcherError {
     /// Matcher nesting exceeds [`MAX_DEPTH`].
     DepthExceeded {

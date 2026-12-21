@@ -6,9 +6,9 @@
 use crate::{DataInput, InputMatcher, PredicateTrace};
 use std::fmt::Debug;
 
-/// What a predicate decided: Envoy's `MatchResult`, with its
-/// `InsufficientData` named for the one way it arises here, a required value
-/// that was absent (D-069).
+/// What a predicate or an [`InputMatcher`] decided. `Undecided` is rumi's own
+/// state, not Envoy's `InsufficientData`, which is about data still arriving
+/// (D-072).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MatchResult {
     /// The predicate holds.
@@ -16,12 +16,29 @@ pub enum MatchResult {
     /// The predicate does not hold. An absent value that is not required lands
     /// here (INV-1).
     NoMatch,
-    /// A required value was absent. `not` passes this through, and a matcher
-    /// that meets it stops without an action or its fallback.
+    /// A required value was absent, or a matcher could not tell. `not` passes
+    /// this through, and a matcher that meets it stops without an action or
+    /// its fallback.
     Undecided,
 }
 
+impl From<bool> for MatchResult {
+    fn from(matched: bool) -> Self {
+        if matched {
+            Self::Matched
+        } else {
+            Self::NoMatch
+        }
+    }
+}
+
 impl MatchResult {
+    /// `true` only for [`Matched`](Self::Matched): undecided is not a match.
+    #[must_use]
+    pub fn is_match(self) -> bool {
+        self == Self::Matched
+    }
+
     /// Negation that leaves `Undecided` undecided, as Envoy's `NotFieldMatcher`.
     #[must_use]
     pub fn negate(self) -> Self {
@@ -129,7 +146,7 @@ impl<Ctx> SinglePredicate<Ctx> {
     /// `true` only for [`MatchResult::Matched`]; an undecided predicate is not
     /// a match.
     pub fn evaluate(&self, ctx: &Ctx) -> bool {
-        self.match_result(ctx) == MatchResult::Matched
+        self.match_result(ctx).is_match()
     }
 
     /// Evaluate this predicate, keeping an absent required value apart from a
@@ -144,8 +161,7 @@ impl<Ctx> SinglePredicate<Ctx> {
         required: bool,
     ) -> MatchResult {
         match data {
-            Some(d) if matcher.matches(d) => MatchResult::Matched,
-            Some(_) => MatchResult::NoMatch,
+            Some(d) => matcher.matches(d),
             None if required => MatchResult::Undecided,
             None => MatchResult::NoMatch,
         }
@@ -224,7 +240,7 @@ impl<Ctx> Predicate<Ctx> {
     /// nested predicates. The depth limit (max 32) should be enforced at
     /// config load time, not evaluation time.
     pub fn evaluate(&self, ctx: &Ctx) -> bool {
-        self.match_result(ctx) == MatchResult::Matched
+        self.match_result(ctx).is_match()
     }
 
     /// Evaluate with Envoy's semantics for an undecided child: `and` stops at

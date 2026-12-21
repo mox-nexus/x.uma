@@ -69,20 +69,20 @@ impl<Ctx, A: Clone + Send + Sync + Debug + 'static> Debug for MatcherKind<Ctx, A
     }
 }
 
-/// What one evaluation decided (D-069).
+/// What one evaluation decided (D-069, D-072).
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Outcome<A> {
+pub enum ActionMatchResult<A> {
     /// A rule, or the fallback, produced this action.
     Action(A),
     /// No rule matched, and there was no fallback or it matched nothing.
     NoMatch,
-    /// A required value was absent: the evaluation stopped without an action,
-    /// and without its fallback.
+    /// A required value was absent, or a matcher could not tell: the
+    /// evaluation stopped without an action, and without its fallback.
     Undecided,
 }
 
-impl<A> Outcome<A> {
-    /// The action, if one was produced.
+impl<A> ActionMatchResult<A> {
+    /// The action, if one was produced. Discards why there was none.
     pub fn into_action(self) -> Option<A> {
         match self {
             Self::Action(a) => Some(a),
@@ -174,62 +174,42 @@ impl<Ctx, A: Clone + Send + Sync + 'static> Matcher<Ctx, A> {
 
     /// Evaluate this matcher against the given context.
     ///
-    /// Returns the action from the first matching field matcher,
-    /// or the `on_no_match` action if nothing matches.
-    ///
-    /// # First-match-wins semantics (INV)
-    ///
-    /// Field matchers are evaluated in order. Evaluation stops at the
-    /// first matching predicate.
-    ///
-    /// # xDS Nested Matcher Semantics
-    ///
-    /// If a field matcher's `OnMatch` contains a nested matcher:
-    /// - Evaluation continues into the nested matcher
-    /// - If the nested matcher returns Some(action), that's returned
-    /// - If the nested matcher returns None, this field matcher is considered
-    ///   NOT matched, and we continue to the next field matcher
-    ///
-    /// This matches xDS semantics where nested matcher failure propagates up.
-    pub fn evaluate(&self, ctx: &Ctx) -> Option<A> {
-        self.outcome(ctx).into_action()
-    }
-
-    /// Evaluate, keeping "a required value was absent" apart from "nothing
-    /// matched" (D-069).
+    /// Rules are tried in order and the first that produces an action wins
+    /// (INV-2). A nested matcher that matches nothing hands evaluation on to
+    /// the next rule, and `on_no_match` answers when no rule did.
     ///
     /// A list stops at the first rule whose predicate is undecided, and a tree
-    /// at an absent required key, as Envoy's matchers stop on insufficient
-    /// data; neither a later rule nor `on_no_match` fires. A nested matcher
-    /// that is undecided makes its parent undecided.
-    pub fn outcome(&self, ctx: &Ctx) -> Outcome<A> {
+    /// at an absent required key: neither a later rule nor `on_no_match`
+    /// fires, and a nested matcher that is undecided makes its parent
+    /// undecided (D-069).
+    pub fn evaluate(&self, ctx: &Ctx) -> ActionMatchResult<A> {
         let decided = match &self.kind {
-            MatcherKind::List(list) => Self::list_outcome(list, ctx),
-            MatcherKind::Tree(tree) => tree.outcome(ctx),
+            MatcherKind::List(list) => Self::evaluate_list(list, ctx),
+            MatcherKind::Tree(tree) => tree.evaluate(ctx),
         };
         match decided {
-            Outcome::NoMatch => self
+            ActionMatchResult::NoMatch => self
                 .on_no_match
                 .as_ref()
-                .map_or(Outcome::NoMatch, |om| om.outcome(ctx)),
+                .map_or(ActionMatchResult::NoMatch, |om| om.evaluate(ctx)),
             decided => decided,
         }
     }
 
-    fn list_outcome(list: &[FieldMatcher<Ctx, A>], ctx: &Ctx) -> Outcome<A> {
+    fn evaluate_list(list: &[FieldMatcher<Ctx, A>], ctx: &Ctx) -> ActionMatchResult<A> {
         for field_matcher in list {
             match field_matcher.predicate.match_result(ctx) {
                 MatchResult::NoMatch => {}
-                MatchResult::Undecided => return Outcome::Undecided,
+                MatchResult::Undecided => return ActionMatchResult::Undecided,
                 // xDS: a nested matcher that matches nothing hands evaluation
                 // on to the next rule.
-                MatchResult::Matched => match field_matcher.on_match.outcome(ctx) {
-                    Outcome::NoMatch => {}
+                MatchResult::Matched => match field_matcher.on_match.evaluate(ctx) {
+                    ActionMatchResult::NoMatch => {}
                     decided => return decided,
                 },
             }
         }
-        Outcome::NoMatch
+        ActionMatchResult::NoMatch
     }
 
     /// Evaluate with full trace for debugging.
@@ -259,24 +239,26 @@ impl<Ctx, A: Clone + Send + Sync + 'static> Matcher<Ctx, A> {
             // `used_fallback` records that the fallback was *consulted*, so it
             // can be true while the result is still None: a fallback holding a
             // nested matcher may itself match nothing.
-            Outcome::NoMatch => (
+            ActionMatchResult::NoMatch => (
                 self.on_no_match
                     .as_ref()
-                    .map_or(Outcome::NoMatch, |om| om.outcome(ctx)),
+                    .map_or(ActionMatchResult::NoMatch, |om| om.evaluate(ctx)),
                 self.on_no_match.is_some(),
             ),
             decided => (decided, false),
         };
 
         EvalTrace {
-            undecided: matches!(decided, Outcome::Undecided),
-            result: decided.into_action(),
+            result: decided,
             steps,
             used_fallback,
         }
     }
 
-    fn trace_list(list: &[FieldMatcher<Ctx, A>], ctx: &Ctx) -> (Outcome<A>, Vec<EvalStep<A>>) {
+    fn trace_list(
+        list: &[FieldMatcher<Ctx, A>],
+        ctx: &Ctx,
+    ) -> (ActionMatchResult<A>, Vec<EvalStep<A>>) {
         let mut steps = Vec::new();
 
         for (index, field_matcher) in list.iter().enumerate() {
@@ -291,20 +273,20 @@ impl<Ctx, A: Clone + Send + Sync + 'static> Matcher<Ctx, A> {
                     on_match: None,
                 });
                 if predicate_result == MatchResult::Undecided {
-                    return (Outcome::Undecided, steps);
+                    return (ActionMatchResult::Undecided, steps);
                 }
                 continue;
             }
 
             let (decided, on_match) = match &field_matcher.on_match {
                 OnMatch::Action(action) => (
-                    Outcome::Action(action.clone()),
+                    ActionMatchResult::Action(action.clone()),
                     OnMatchTrace::Action(action.clone()),
                 ),
                 OnMatch::Matcher(nested) => {
                     let nested_trace = nested.evaluate_with_trace(ctx);
                     (
-                        nested_trace.outcome(),
+                        nested_trace.result.clone(),
                         OnMatchTrace::Nested(Box::new(nested_trace)),
                     )
                 }
@@ -319,12 +301,12 @@ impl<Ctx, A: Clone + Send + Sync + 'static> Matcher<Ctx, A> {
             // First-match-wins: INV-2 requires stopping here, and INV-3
             // requires the trace agree with `outcome`, so this early return is
             // load-bearing rather than an optimisation.
-            if !matches!(decided, Outcome::NoMatch) {
+            if !matches!(decided, ActionMatchResult::NoMatch) {
                 return (decided, steps);
             }
         }
 
-        (Outcome::NoMatch, steps)
+        (ActionMatchResult::NoMatch, steps)
     }
 
     /// The four outcomes of a tree lookup, recorded.
@@ -339,7 +321,10 @@ impl<Ctx, A: Clone + Send + Sync + 'static> Matcher<Ctx, A> {
     /// The last row is where this and `evaluate` would drift if written
     /// independently, so both read the same lookup through
     /// `MatcherTree::lookup`.
-    fn trace_tree(tree: &MatcherTree<Ctx, A>, ctx: &Ctx) -> (Outcome<A>, TreeLookupTrace<A>) {
+    fn trace_tree(
+        tree: &MatcherTree<Ctx, A>,
+        ctx: &Ctx,
+    ) -> (ActionMatchResult<A>, TreeLookupTrace<A>) {
         let (kind, input) = tree.trace_identity();
         let key = tree.trace_key(ctx);
 
@@ -355,15 +340,18 @@ impl<Ctx, A: Clone + Send + Sync + 'static> Matcher<Ctx, A> {
             );
         };
 
-        let mut decided = Outcome::NoMatch;
+        let mut decided = ActionMatchResult::NoMatch;
         let mut attempts = Vec::new();
         for (matched_key, on_match) in tree.trace_candidates(&key) {
             let (d, on_match_trace) = match on_match {
-                OnMatch::Action(a) => (Outcome::Action(a.clone()), OnMatchTrace::Action(a.clone())),
+                OnMatch::Action(a) => (
+                    ActionMatchResult::Action(a.clone()),
+                    OnMatchTrace::Action(a.clone()),
+                ),
                 OnMatch::Matcher(nested) => {
                     let nested_trace = nested.evaluate_with_trace(ctx);
                     (
-                        nested_trace.outcome(),
+                        nested_trace.result.clone(),
                         OnMatchTrace::Nested(Box::new(nested_trace)),
                     )
                 }
@@ -372,7 +360,7 @@ impl<Ctx, A: Clone + Send + Sync + 'static> Matcher<Ctx, A> {
                 matched_key: matched_key.to_owned(),
                 on_match: on_match_trace,
             });
-            if !matches!(d, Outcome::NoMatch) {
+            if !matches!(d, ActionMatchResult::NoMatch) {
                 decided = d;
                 break;
             }
@@ -586,7 +574,10 @@ mod tests {
         };
 
         // First-match-wins: should return "first"
-        assert_eq!(matcher.evaluate(&ctx), Some("first".to_string()));
+        assert_eq!(
+            matcher.evaluate(&ctx).into_action(),
+            Some("first".to_string())
+        );
     }
 
     #[test]
@@ -601,7 +592,10 @@ mod tests {
         };
 
         // No match: should return fallback
-        assert_eq!(matcher.evaluate(&ctx), Some("fallback".to_string()));
+        assert_eq!(
+            matcher.evaluate(&ctx).into_action(),
+            Some("fallback".to_string())
+        );
     }
 
     #[test]
@@ -614,7 +608,7 @@ mod tests {
         };
 
         // No match, no fallback: should return None
-        assert_eq!(matcher.evaluate(&ctx), None);
+        assert_eq!(matcher.evaluate(&ctx).into_action(), None);
     }
 
     #[test]
@@ -628,23 +622,29 @@ mod tests {
         );
 
         assert_eq!(
-            matcher.evaluate(&TestCtx {
-                value: "hello".into()
-            }),
+            matcher
+                .evaluate(&TestCtx {
+                    value: "hello".into()
+                })
+                .into_action(),
             Some("hello_action".to_string())
         );
 
         assert_eq!(
-            matcher.evaluate(&TestCtx {
-                value: "world".into()
-            }),
+            matcher
+                .evaluate(&TestCtx {
+                    value: "world".into()
+                })
+                .into_action(),
             Some("world_action".to_string())
         );
 
         assert_eq!(
-            matcher.evaluate(&TestCtx {
-                value: "other".into()
-            }),
+            matcher
+                .evaluate(&TestCtx {
+                    value: "other".into()
+                })
+                .into_action(),
             Some("default".to_string())
         );
     }
@@ -677,7 +677,10 @@ mod tests {
         };
 
         // xDS semantics: nested failure propagates, so we continue to next field_matcher
-        assert_eq!(parent.evaluate(&ctx), Some("second_action".to_string()));
+        assert_eq!(
+            parent.evaluate(&ctx).into_action(),
+            Some("second_action".to_string())
+        );
     }
 
     #[test]
@@ -758,15 +761,19 @@ mod tests {
         let matcher = Matcher::from_predicate(pred, "hit".to_string(), Some("miss".to_string()));
 
         assert_eq!(
-            matcher.evaluate(&TestCtx {
-                value: "hello".into()
-            }),
+            matcher
+                .evaluate(&TestCtx {
+                    value: "hello".into()
+                })
+                .into_action(),
             Some("hit".to_string())
         );
         assert_eq!(
-            matcher.evaluate(&TestCtx {
-                value: "other".into()
-            }),
+            matcher
+                .evaluate(&TestCtx {
+                    value: "other".into()
+                })
+                .into_action(),
             Some("miss".to_string())
         );
     }
@@ -780,15 +787,19 @@ mod tests {
         let matcher: Matcher<TestCtx, String> = Matcher::from_predicate(pred, "hit".into(), None);
 
         assert_eq!(
-            matcher.evaluate(&TestCtx {
-                value: "hello".into()
-            }),
+            matcher
+                .evaluate(&TestCtx {
+                    value: "hello".into()
+                })
+                .into_action(),
             Some("hit".to_string())
         );
         assert_eq!(
-            matcher.evaluate(&TestCtx {
-                value: "other".into()
-            }),
+            matcher
+                .evaluate(&TestCtx {
+                    value: "other".into()
+                })
+                .into_action(),
             None
         );
     }
@@ -810,7 +821,7 @@ mod tests {
         };
         let trace = matcher.evaluate_with_trace(&ctx);
 
-        assert_eq!(trace.result, Some("first".to_string()));
+        assert_eq!(trace.result, ActionMatchResult::Action("first".to_string()));
         assert!(!trace.used_fallback);
         // Only one step: stopped at first match
         assert_eq!(steps_of(&trace).len(), 1);
@@ -833,7 +844,10 @@ mod tests {
         };
         let trace = matcher.evaluate_with_trace(&ctx);
 
-        assert_eq!(trace.result, Some("second".to_string()));
+        assert_eq!(
+            trace.result,
+            ActionMatchResult::Action("second".to_string())
+        );
         assert_eq!(steps_of(&trace).len(), 2);
         assert!(!steps_of(&trace)[0].matched); // first didn't match
         assert!(steps_of(&trace)[1].matched); // second matched
@@ -851,7 +865,10 @@ mod tests {
         };
         let trace = matcher.evaluate_with_trace(&ctx);
 
-        assert_eq!(trace.result, Some("fallback".to_string()));
+        assert_eq!(
+            trace.result,
+            ActionMatchResult::Action("fallback".to_string())
+        );
         assert!(trace.used_fallback);
         assert_eq!(steps_of(&trace).len(), 1);
         assert!(!steps_of(&trace)[0].matched);
@@ -867,7 +884,7 @@ mod tests {
         };
         let trace = matcher.evaluate_with_trace(&ctx);
 
-        assert_eq!(trace.result, None);
+        assert_eq!(trace.result, ActionMatchResult::NoMatch);
         assert!(!trace.used_fallback);
         assert_eq!(steps_of(&trace).len(), 1);
     }
@@ -892,14 +909,20 @@ mod tests {
         };
         let trace = parent.evaluate_with_trace(&ctx);
 
-        assert_eq!(trace.result, Some("nested_action".to_string()));
+        assert_eq!(
+            trace.result,
+            ActionMatchResult::Action("nested_action".to_string())
+        );
         assert_eq!(steps_of(&trace).len(), 1);
         assert!(steps_of(&trace)[0].matched);
 
         // Verify nested trace exists
         match &steps_of(&trace)[0].on_match {
             Some(OnMatchTrace::Nested(nested_trace)) => {
-                assert_eq!(nested_trace.result, Some("nested_action".to_string()));
+                assert_eq!(
+                    nested_trace.result,
+                    ActionMatchResult::Action("nested_action".to_string())
+                );
                 assert_eq!(steps_of(nested_trace).len(), 1);
             }
             _ => panic!("expected nested trace"),
@@ -933,14 +956,17 @@ mod tests {
         let trace = parent.evaluate_with_trace(&ctx);
 
         // Nested failed, fell through to second field matcher
-        assert_eq!(trace.result, Some("second_action".to_string()));
+        assert_eq!(
+            trace.result,
+            ActionMatchResult::Action("second_action".to_string())
+        );
         assert_eq!(steps_of(&trace).len(), 2);
 
         // First step: predicate matched but nested returned None
         assert!(steps_of(&trace)[0].matched);
         match &steps_of(&trace)[0].on_match {
             Some(OnMatchTrace::Nested(nested_trace)) => {
-                assert_eq!(nested_trace.result, None);
+                assert_eq!(nested_trace.result, ActionMatchResult::NoMatch);
             }
             _ => panic!("expected nested trace"),
         }
@@ -1070,7 +1096,10 @@ mod tests {
 
         // INV-3: the trace's result is what `evaluate` returns.
         assert_eq!(trace.result, matcher.evaluate(&ctx));
-        assert_eq!(trace.result, Some("api_v2".to_string()));
+        assert_eq!(
+            trace.result,
+            ActionMatchResult::Action("api_v2".to_string())
+        );
 
         let lookup = match &trace.steps {
             EvalSteps::Tree(t) => t,
@@ -1224,7 +1253,10 @@ mod tests {
             value: "/api/users".into(),
         };
 
-        assert_eq!(matcher.evaluate(&ctx), Some("root".to_string()));
+        assert_eq!(
+            matcher.evaluate(&ctx).into_action(),
+            Some("root".to_string())
+        );
 
         let trace = matcher.evaluate_with_trace(&ctx);
         assert_eq!(trace.result, matcher.evaluate(&ctx));
@@ -1246,7 +1278,7 @@ mod tests {
     fn a_tree_hit_whose_nested_matcher_fails_reaches_on_no_match() {
         // Row 4 of the lookup table: a key hit is not the same as a result, so
         // it must still fall through — the same rule a list follows when a
-        // nested matcher returns None.
+        // nested matcher matches nothing.
         let dead_end = Matcher::list(vec![], None);
         let tree = crate::MatcherTree::exact(
             Box::new(ValueInput),
@@ -1258,10 +1290,73 @@ mod tests {
         let ctx = TestCtx {
             value: "hit".into(),
         };
-        assert_eq!(matcher.evaluate(&ctx), Some("fallback".to_string()));
+        assert_eq!(
+            matcher.evaluate(&ctx).into_action(),
+            Some("fallback".to_string())
+        );
 
         let trace = matcher.evaluate_with_trace(&ctx);
         assert_eq!(trace.result, matcher.evaluate(&ctx), "INV-3");
         assert!(trace.used_fallback);
+    }
+
+    /// An `InputMatcher` that cannot tell, as a CEL expression that errors.
+    #[derive(Debug)]
+    struct CannotTell;
+
+    impl crate::InputMatcher for CannotTell {
+        fn matches(&self, _value: &MatchingData) -> MatchResult {
+            MatchResult::Undecided
+        }
+    }
+
+    fn cannot_tell() -> Predicate<TestCtx> {
+        Predicate::Single(SinglePredicate::new(
+            Box::new(ValueInput),
+            Box::new(CannotTell),
+        ))
+    }
+
+    #[test]
+    fn a_matcher_that_cannot_tell_stops_the_list_without_its_fallback() {
+        let matcher = Matcher::list(
+            vec![
+                FieldMatcher::new(cannot_tell(), OnMatch::action("first".to_string())),
+                create_field_matcher("hello", "second"),
+            ],
+            Some(OnMatch::action("fallback".to_string())),
+        );
+        let ctx = TestCtx {
+            value: "hello".into(),
+        };
+
+        assert_eq!(matcher.evaluate(&ctx), ActionMatchResult::Undecided);
+        assert_eq!(
+            matcher.evaluate_with_trace(&ctx).result,
+            ActionMatchResult::Undecided,
+            "INV-3"
+        );
+    }
+
+    #[test]
+    fn a_matcher_that_cannot_tell_composes_as_an_absent_required_value_does() {
+        let ctx = TestCtx {
+            value: "hello".into(),
+        };
+        let hello = || {
+            Predicate::Single(SinglePredicate::new(
+                Box::new(ValueInput),
+                Box::new(ExactMatcher::new("hello")),
+            ))
+        };
+
+        let negated = Predicate::Not(Box::new(cannot_tell()));
+        assert_eq!(negated.match_result(&ctx), MatchResult::Undecided);
+
+        let either = Predicate::Or(vec![cannot_tell(), hello()]);
+        assert_eq!(either.match_result(&ctx), MatchResult::Matched);
+
+        let both = Predicate::And(vec![hello(), cannot_tell()]);
+        assert_eq!(both.match_result(&ctx), MatchResult::Undecided);
     }
 }

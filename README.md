@@ -97,7 +97,7 @@ let config = convert_matcher(&proto, &resolver).unwrap();
 let matcher = registry.load_typed_matcher(config, &actions).unwrap();
 
 let req = HttpMessageBuilder::new().method("GET").path("/api/users").build();
-assert_eq!(matcher.evaluate(&req), Some("api_read".to_string()));
+assert_eq!(matcher.evaluate(&req).into_action(), Some("api_read".to_string()));
 ```
 
 **Python:**
