@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"enum":["HookEvent"],"fn":["compile_catch_all","compile_hook_matches","register"],"mod":["prelude"],"struct":["ArgumentMatch","CwdInput","EventTypeInput","GitBranchInput","HookContext","HookMatch","HookMatchTrace","SessionIdInput","ToolArgInput","ToolArgInputConfig","ToolNameInput","TraceStep"],"trait":["HookMatchExt"]};
