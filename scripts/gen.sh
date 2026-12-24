@@ -33,7 +33,12 @@ STAGE=$(mktemp -d)
 echo "gen: staging in $STAGE"
 
 buf generate -o "$STAGE"
-buf generate buf.build/cncf/xds --template buf.gen.rust.yaml -o "$STAGE" \
+# A bare module name resolves to upstream's newest commit, so the tree would
+# change whenever xDS publishes. buf.lock already pins the commit the first
+# pass builds against; the second pass reads the same one.
+XDS_COMMIT=$(awk '/name: buf.build\/cncf\/xds$/ { getline; print $2 }' buf.lock)
+test -n "$XDS_COMMIT" || { echo "gen: no buf.build/cncf/xds commit in buf.lock" >&2; exit 1; }
+buf generate "buf.build/cncf/xds:$XDS_COMMIT" --template buf.gen.rust.yaml -o "$STAGE" \
     --path xds/core/v3 --path xds/type/v3 --path xds/type/matcher/v3
 
 for d in "${TREES[@]}"; do
