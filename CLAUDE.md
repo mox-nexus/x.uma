@@ -89,7 +89,8 @@ All x.uma extensions use the `xuma` proto package namespace:
 ```
 xuma.core.v1      # Base types, registry
 xuma.http.v1      # HTTP matching
-xuma.claude.v1    # Claude Code hooks
+xuma.agent.v1     # Agent events (Claude Code, Antigravity)
+xuma.claude.v1    # Claude Code hooks, replaced by xuma.agent.v1 (D-075)
 xuma.grpc.v1      # gRPC matching
 ```
 
@@ -177,9 +178,11 @@ describes classes, crates or the Claude domain describes the tree as it is, whic
 those decisions replace.
 
 **Publish status — nothing is published yet.** Names are *chosen, not reserved*.
-There are **four** crates: `rumi-core` (library `rumi_core`), `rumi-config`,
-`rumi-http`, `rumi-cli`. `rumi-kv` folded into `rumi-config` and `rumi-proto`
-became `rumi-config` under D-073; `rumi-agent`, `rumi-cel` and the `xuma`
+There are **five** crates: `rumi-core` (library `rumi_core`), `rumi-config`,
+`rumi-http`, `rumi-agent`, `rumi-cli`. `rumi-kv` folded into `rumi-config` and
+`rumi-proto` became `rumi-config` under D-073. `rumi-agent` (D-075) holds the
+`agent` domain and its two host adapters; the CLI and the bindings still run
+core's `claude` feature until they move to it. `rumi-cel` and the `xuma`
 command crate (D-076) are still to land. `scripts/check-publishable.mjs` derives the list from
 `cargo metadata` and fails if the workflow disagrees.
 
@@ -343,6 +346,7 @@ rumi/
 │       └── gen/                # buf-generated prost + prost-serde code
 ├── ext/
 │   ├── http/           # rumi-http (HTTP matching) ▲
+│   ├── agent/          # rumi-agent (agent events; claude_code and antigravity adapters) ▲
 │   └── test/           # rumi-test (conformance harness)
 ├── cli/                # rumi-cli — binary `rumi` ▲
 ├── docs-tests/         # compiles the Rust blocks in docs/content
@@ -351,8 +355,8 @@ rumi/
     └── wasm/           # wasm-bindgen → xuma-crust on npm (wasm-pack)
 ```
 
-**▲ marks the four crates published to crates.io**, in dependency order:
-`rumi-core` → `rumi-config` → `rumi-http` → `rumi-cli`. That is the
+**▲ marks the five crates published to crates.io**, in dependency order:
+`rumi-core` → `rumi-config` → `rumi-http` → `rumi-agent` → `rumi-cli`. That is the
 order `release.yml` uses and `scripts/check-publishable.mjs` enforces.
 
 The rest are `publish = false` *as Cargo crates*, which is not the same as

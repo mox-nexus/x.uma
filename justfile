@@ -94,7 +94,7 @@ features:
 # and rustdoc refuses to write two crates to one path.
 [doc('Build and open the Rust API docs for the published crates')]
 doc:
-    cargo doc --manifest-path rumi/Cargo.toml --no-deps -p rumi-core -p rumi-config -p rumi-http -p rumi-cli --open
+    cargo doc --manifest-path rumi/Cargo.toml --no-deps -p rumi-core -p rumi-config -p rumi-http -p rumi-agent -p rumi-cli --open
 
 # Rebuild on change
 watch:
@@ -223,7 +223,7 @@ readme-agreement:
 # which include unpublished crates and omit rumi-config.
 [doc('Generate the Rust API docs for the published crates')]
 docs-rust:
-    cargo doc --manifest-path rumi/Cargo.toml --no-deps -p rumi-core -p rumi-config -p rumi-http -p rumi-cli
+    cargo doc --manifest-path rumi/Cargo.toml --no-deps -p rumi-core -p rumi-config -p rumi-http -p rumi-agent -p rumi-cli
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # Benchmarks

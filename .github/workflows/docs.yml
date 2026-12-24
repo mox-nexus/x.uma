@@ -60,7 +60,7 @@ jobs:
       # docs-rust` is not left to vigilance: check-publishable.mjs asserts both
       # lists equal the set of publishable crates.
       - name: Build Rust API docs
-        run: cargo doc --manifest-path rumi/Cargo.toml --no-deps -p rumi-core -p rumi-config -p rumi-http -p rumi-cli
+        run: cargo doc --manifest-path rumi/Cargo.toml --no-deps -p rumi-core -p rumi-config -p rumi-http -p rumi-agent -p rumi-cli
 
       - name: Assemble site
         run: |

@@ -1,0 +1,62 @@
+syntax = "proto3";
+
+package xuma.agent.v1;
+
+option java_package = "io.xuma.agent.v1";
+option java_outer_classname = "AgentProto";
+option java_multiple_files = true;
+
+// The agent domain (D-075): one event of an agent host, such as Claude Code or
+// Antigravity, as the context
+//
+//   {"host": "claude_code", "event": "tool_call",
+//    "payload": {"claude_code": { ...the agent host's payload as sent... }}}
+//
+// `host` names the agent host. `event` is a portable event name, or absent
+// when the agent host's event has no portable meaning; `tool_call`, the gate
+// before a tool runs, is the only portable event. `payload` holds one key,
+// equal to `host`, so a read of an agent host's field names that agent host.
+
+// Reads one value of the context.
+message FieldInput {
+  // Keys, and array indices written as decimal text, from the context's root.
+  //
+  // The first segment is "host", "event" or "payload". "host" and "event"
+  // take no further segment. Under "payload" the second segment is an agent
+  // host and at least one more follows; those are the agent host's own names
+  // and are not checked. Any other path is refused at load, and so are an
+  // empty path, more than 32 segments and the reserved segment "*".
+  repeated string path = 1;
+  // The type the value is read as: "string" (the default when empty), "int"
+  // or "bool". "host" and "event" are strings. A missing key, null, an object,
+  // an array or a value of another type is absent; nothing is turned into
+  // text.
+  string type = 2;
+  // Absent is undecided, not false: no action and no fallback (D-069). An
+  // agent host's field is absent for every other agent host, so a required
+  // read belongs under a branch that has already matched `host`.
+  bool required = 3;
+}
+
+// What a rule says about the event. The only action this domain loads.
+//
+// No match is not VERDICT_ALLOW: it means the rule set has no opinion. A
+// caller reading `verdict` treats a value it does not know as not allow.
+message Decision {
+  // VERDICT_UNSPECIFIED is refused at load.
+  Verdict verdict = 1;
+  // Shown to the person or the agent. Refused at load when empty on
+  // VERDICT_DENY and VERDICT_ASK; optional on VERDICT_ALLOW.
+  string reason = 2;
+}
+
+enum Verdict {
+  VERDICT_UNSPECIFIED = 0;
+  // Proceed, explicitly.
+  VERDICT_ALLOW = 1;
+  // Refuse what the event is about: the tool call on `tool_call`.
+  VERDICT_DENY = 2;
+  // A person must approve. Where the event has no way to ask one, a host
+  // adapter refuses.
+  VERDICT_ASK = 3;
+}

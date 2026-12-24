@@ -14,11 +14,16 @@
  * Types outside that set are not identity:
  *
  *   int64 / uint64 / fixed64   protojson encodes them as JSON *strings*
- *   enum                       encoded as the value's *name*
+ *   enum from another file     encoded as the value's *name*
  *   float / double             NaN and infinities become strings
  *   optional                   explicit presence, which the round trip erases
  *   Duration / Timestamp       string forms with their own grammar
  *   Struct / Value / Any       need a descriptor pool to expand
+ *
+ * An enum declared in the same file is allowed (D-033, as revised): a name
+ * round-trips as itself and a number comes back as its name, which is the one
+ * value both spell. `rumi-agent`'s `a_verdict_survives_the_config_path` is the
+ * round-trip fixture that replaced the ban.
  *
  * None of those is unusable — they just make the round trip a transform rather
  * than an identity, and the day one appears the reasoning above has to be
@@ -65,6 +70,13 @@ for (const file of protoFiles(PROTO_DIR)) {
 		}),
 	);
 
+	const localEnums = new Set(
+		lines.flatMap((l) => {
+			const m = /^\s*enum\s+([A-Za-z0-9_]+)\s*\{/.exec(l);
+			return m ? [m[1]] : [];
+		}),
+	);
+
 	lines.forEach((line, i) => {
 		// `option` needs the trailing space: without it this also skips every
 		// line starting `optional`, which is one of the things being banned.
@@ -90,8 +102,9 @@ for (const file of protoFiles(PROTO_DIR)) {
 		}
 
 		if (ALLOWED_SCALARS.has(type) || localMessages.has(type)) return;
+		if (localEnums.has(type) && modifier !== "repeated") return;
 
-		problems.push(`${at}  \`${type} ${name}\` — not a string, bool, bytes, map<string,string>, or a message in this file`);
+		problems.push(`${at}  \`${type} ${name}\` — not a string, bool, bytes, map<string,string>, or a message or enum in this file`);
 	});
 }
 

@@ -169,6 +169,11 @@ pub mod xuma {
             include!("gen/xuma.claude.v1.rs");
         }
     }
+    pub mod agent {
+        pub mod v1 {
+            include!("gen/xuma.agent.v1.rs");
+        }
+    }
 }
 
 #[cfg(test)]
