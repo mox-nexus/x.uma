@@ -187,6 +187,11 @@ jobs:
   audit:
     name: cargo audit
     runs-on: ubuntu-latest
+    # audit-check reports through a check run. Without this it fails on every
+    # push to main, after finding nothing, because it cannot write its report.
+    permissions:
+      contents: read
+      checks: write
     steps:
       - uses: actions/checkout@v4
 
