@@ -857,6 +857,7 @@ mod tests {
 
     fn typed(type_url: &str, config: serde_json::Value) -> TypedExtensionConfig {
         TypedExtensionConfig {
+            name: "test".into(),
             type_url: type_url.into(),
             config,
         }

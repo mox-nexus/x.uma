@@ -148,3 +148,16 @@ impl fmt::Display for ContextError {
 }
 
 impl std::error::Error for ContextError {}
+
+impl From<ContextError> for rumi_config::domain::ContextError {
+    fn from(error: ContextError) -> Self {
+        let message = error.to_string();
+        match error {
+            ContextError::Event { event } => Self::new(message, [("event", event.into())]),
+            ContextError::UnknownKey { key } => Self::new(message, [("key", key.into())]),
+            ContextError::NotAnObject | ContextError::Host | ContextError::Payload => {
+                Self::new(message, [])
+            }
+        }
+    }
+}

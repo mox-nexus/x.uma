@@ -23,6 +23,7 @@ let registry = register(RegistryBuilder::new()).build();
 let config = MatcherIr::list(vec![FieldMatcherIr {
         predicate: PredicateIr::Single(SinglePredicateIr {
             input: TypedExtensionConfig {
+                name: "path".into(),
                 type_url: "xuma.http.v1.PathInput".into(),
                 config: serde_json::json!({}),
             },

@@ -363,6 +363,25 @@ through the CLI and both bindings by the same cases. The cost of a nested
 JSON context is measured on the D-066 gate before the typed paths are
 deleted.
 
+*Recorded 2026-12-25, with `rumi_config::domain`.* The Rust half lands
+first: `Domain`, one value each for `kv`, `http` and `agent`, and the shared
+cases in `spec/tests/08_client/surface.json`, which both bindings will read.
+Points the entry left to the build:
+
+- An action whose `TypedExtensionConfig` has no name is refused, like a
+  duplicate (D-075 item 9): the result reports the name, and the xDS proto
+  requires one.
+- An `http` context that gives one header in two spellings of its case is a
+  `ContextError`. The names are equal, a JSON object has no order to pick a
+  winner by, and picking one would hide the other from a rule.
+- A context value that is not a string, in `kv` or in `headers`, is a
+  `ContextError`, not text and not absent.
+- A tree step says which entry was tried, so its `result` is `matched` when
+  the key selected an entry, even if the rules nested under it then decide
+  nothing. The outcome is the trace's own `result`.
+- `UNSUPPORTED` needed its own engine error, so `MatcherError` gains
+  `Unsupported` and `DuplicateActionName`.
+
 **Revisit if.** The JSON context fails the D-066 gate for a host that
 evaluates in a loop; then a packed context is added beside it, not instead.
 

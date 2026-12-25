@@ -175,10 +175,14 @@ pub struct SinglePredicateIr {
 /// Reference to a registered type with its configuration.
 ///
 /// Maps to xDS `TypedExtensionConfig`:
+/// - `name` labels it for people and results; nothing resolves by it
 /// - `type_url` identifies the registered type (input, matcher, or action)
 /// - `config` carries the type-specific configuration payload
 #[derive(Debug, Clone)]
 pub struct TypedExtensionConfig {
+    /// The label the document gave it. A matched action is reported by it.
+    pub name: String,
+
     /// The type URL identifying the registered type.
     /// Must match a `type_url` registered in the [`Registry`](crate::Registry).
     pub type_url: String,

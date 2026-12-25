@@ -203,6 +203,25 @@ pub fn register(
     rumi_core::register_core_matchers(builder).input::<MapInput>("xuma.core.v1.MapInput")
 }
 
+/// The `kv` domain. Its context is a JSON object of string values.
+#[must_use]
+pub fn domain() -> crate::domain::Domain {
+    crate::domain::Domain::new(
+        "kv",
+        register(rumi_core::RegistryBuilder::new()).build(),
+        crate::domain::named_actions(),
+        crate::domain::core_types()
+            .register::<crate::xuma::core::v1::MapInput>("xuma.core.v1.MapInput")
+            .build(),
+        |context| {
+            let values = crate::domain::string_entries("a kv context", context)?;
+            Ok(KvContext {
+                values: values.into_iter().collect(),
+            })
+        },
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -295,6 +314,7 @@ mod config_tests {
     fn built_in(key: &str, spec: StringMatchSpec) -> PredicateIr {
         PredicateIr::Single(SinglePredicateIr {
             input: TypedExtensionConfig {
+                name: "input".into(),
                 type_url: "xuma.core.v1.MapInput".into(),
                 config: serde_json::json!({ "key": key }),
             },

@@ -143,7 +143,7 @@ fn convert_matcher_tree(
             // Refused by name rather than falling into the absent-oneof branch
             // below: reporting "no map set" for a config that plainly sets one
             // sends the author looking in the wrong place.
-            return Err(MatcherError::InvalidConfig {
+            return Err(MatcherError::Unsupported {
                 source: "matcherTree: 'customMatch' is not supported; \
                          use 'exactMatchMap' or 'prefixMatchMap'"
                     .into(),
@@ -294,7 +294,7 @@ fn convert_string_matcher(
         MatchPattern::Suffix(s) => Ok(StringMatchSpec::Suffix(s.clone())),
         MatchPattern::Contains(s) => Ok(StringMatchSpec::Contains(s.clone())),
         MatchPattern::SafeRegex(re) => Ok(StringMatchSpec::Regex(re.regex.clone())),
-        MatchPattern::Custom(_) => Err(MatcherError::InvalidConfig {
+        MatchPattern::Custom(_) => Err(MatcherError::Unsupported {
             source: "Custom StringMatcher extensions not yet supported".into(),
         }),
     }
@@ -309,7 +309,7 @@ fn convert_on_match(
     // `keep_matching` is deferred, not implemented (PLAN.md F2). Accepting and
     // ignoring it would let a config read one way and behave another.
     if om.keep_matching {
-        return Err(MatcherError::InvalidConfig {
+        return Err(MatcherError::Unsupported {
             source: "keep_matching is not implemented. In xDS it records the action and \
                      continues evaluating; this engine returns the first match. Accepting \
                      the field would give a different answer than the config asks for, so \
@@ -989,10 +989,10 @@ mod keep_matching_tests {
         let proto = parse_matcher_str(&r, &doc(r#""keepMatching": true,"#)).unwrap();
         let err = convert_matcher(&proto, &r).unwrap_err();
         match err {
-            MatcherError::InvalidConfig { ref source } => {
+            MatcherError::Unsupported { ref source } => {
                 assert!(source.contains("keep_matching"), "{source}");
             }
-            other => panic!("expected InvalidConfig, got {other:?}"),
+            other => panic!("expected Unsupported, got {other:?}"),
         }
     }
 

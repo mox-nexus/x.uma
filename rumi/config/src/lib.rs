@@ -28,6 +28,7 @@
 
 pub mod any_resolver;
 pub mod convert;
+pub mod domain;
 pub mod index;
 pub mod kv;
 pub mod protojson;
