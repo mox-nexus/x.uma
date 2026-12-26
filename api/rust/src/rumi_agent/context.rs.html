@@ -148,4 +148,17 @@
 <a href=#148 id=148 data-nosnippet>148</a>}
 <a href=#149 id=149 data-nosnippet>149</a>
 <a href=#150 id=150 data-nosnippet>150</a><span class="kw">impl </span>std::error::Error <span class="kw">for </span>ContextError {}
+<a href=#151 id=151 data-nosnippet>151</a>
+<a href=#152 id=152 data-nosnippet>152</a><span class="kw">impl </span>From&lt;ContextError&gt; <span class="kw">for </span>rumi_config::domain::ContextError {
+<a href=#153 id=153 data-nosnippet>153</a>    <span class="kw">fn </span>from(error: ContextError) -&gt; <span class="self">Self </span>{
+<a href=#154 id=154 data-nosnippet>154</a>        <span class="kw">let </span>message = error.to_string();
+<a href=#155 id=155 data-nosnippet>155</a>        <span class="kw">match </span>error {
+<a href=#156 id=156 data-nosnippet>156</a>            ContextError::Event { event } =&gt; <span class="self">Self</span>::new(message, [(<span class="string">"event"</span>, event.into())]),
+<a href=#157 id=157 data-nosnippet>157</a>            ContextError::UnknownKey { key } =&gt; <span class="self">Self</span>::new(message, [(<span class="string">"key"</span>, key.into())]),
+<a href=#158 id=158 data-nosnippet>158</a>            ContextError::NotAnObject | ContextError::Host | ContextError::Payload =&gt; {
+<a href=#159 id=159 data-nosnippet>159</a>                <span class="self">Self</span>::new(message, [])
+<a href=#160 id=160 data-nosnippet>160</a>            }
+<a href=#161 id=161 data-nosnippet>161</a>        }
+<a href=#162 id=162 data-nosnippet>162</a>    }
+<a href=#163 id=163 data-nosnippet>163</a>}
 </code></pre></div></section></main></body></html>

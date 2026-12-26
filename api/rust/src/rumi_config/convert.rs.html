@@ -143,7 +143,7 @@
 <a href=#143 id=143 data-nosnippet>143</a>            <span class="comment">// Refused by name rather than falling into the absent-oneof branch
 <a href=#144 id=144 data-nosnippet>144</a>            // below: reporting "no map set" for a config that plainly sets one
 <a href=#145 id=145 data-nosnippet>145</a>            // sends the author looking in the wrong place.
-<a href=#146 id=146 data-nosnippet>146</a>            </span><span class="kw">return </span><span class="prelude-val">Err</span>(MatcherError::InvalidConfig {
+<a href=#146 id=146 data-nosnippet>146</a>            </span><span class="kw">return </span><span class="prelude-val">Err</span>(MatcherError::Unsupported {
 <a href=#147 id=147 data-nosnippet>147</a>                source: <span class="string">"matcherTree: 'customMatch' is not supported; \
 <a href=#148 id=148 data-nosnippet>148</a>                         use 'exactMatchMap' or 'prefixMatchMap'"
 <a href=#149 id=149 data-nosnippet>149</a>                    </span>.into(),
@@ -294,7 +294,7 @@
 <a href=#294 id=294 data-nosnippet>294</a>        MatchPattern::Suffix(s) =&gt; <span class="prelude-val">Ok</span>(StringMatchSpec::Suffix(s.clone())),
 <a href=#295 id=295 data-nosnippet>295</a>        MatchPattern::Contains(s) =&gt; <span class="prelude-val">Ok</span>(StringMatchSpec::Contains(s.clone())),
 <a href=#296 id=296 data-nosnippet>296</a>        MatchPattern::SafeRegex(re) =&gt; <span class="prelude-val">Ok</span>(StringMatchSpec::Regex(re.regex.clone())),
-<a href=#297 id=297 data-nosnippet>297</a>        MatchPattern::Custom(<span class="kw">_</span>) =&gt; <span class="prelude-val">Err</span>(MatcherError::InvalidConfig {
+<a href=#297 id=297 data-nosnippet>297</a>        MatchPattern::Custom(<span class="kw">_</span>) =&gt; <span class="prelude-val">Err</span>(MatcherError::Unsupported {
 <a href=#298 id=298 data-nosnippet>298</a>            source: <span class="string">"Custom StringMatcher extensions not yet supported"</span>.into(),
 <a href=#299 id=299 data-nosnippet>299</a>        }),
 <a href=#300 id=300 data-nosnippet>300</a>    }
@@ -309,7 +309,7 @@
 <a href=#309 id=309 data-nosnippet>309</a>    <span class="comment">// `keep_matching` is deferred, not implemented (PLAN.md F2). Accepting and
 <a href=#310 id=310 data-nosnippet>310</a>    // ignoring it would let a config read one way and behave another.
 <a href=#311 id=311 data-nosnippet>311</a>    </span><span class="kw">if </span>om.keep_matching {
-<a href=#312 id=312 data-nosnippet>312</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(MatcherError::InvalidConfig {
+<a href=#312 id=312 data-nosnippet>312</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(MatcherError::Unsupported {
 <a href=#313 id=313 data-nosnippet>313</a>            source: <span class="string">"keep_matching is not implemented. In xDS it records the action and \
 <a href=#314 id=314 data-nosnippet>314</a>                     continues evaluating; this engine returns the first match. Accepting \
 <a href=#315 id=315 data-nosnippet>315</a>                     the field would give a different answer than the config asks for, so \
@@ -989,10 +989,10 @@
 <a href=#989 id=989 data-nosnippet>989</a>        <span class="kw">let </span>proto = parse_matcher_str(<span class="kw-2">&amp;</span>r, <span class="kw-2">&amp;</span>doc(<span class="string">r#""keepMatching": true,"#</span>)).unwrap();
 <a href=#990 id=990 data-nosnippet>990</a>        <span class="kw">let </span>err = convert_matcher(<span class="kw-2">&amp;</span>proto, <span class="kw-2">&amp;</span>r).unwrap_err();
 <a href=#991 id=991 data-nosnippet>991</a>        <span class="kw">match </span>err {
-<a href=#992 id=992 data-nosnippet>992</a>            MatcherError::InvalidConfig { <span class="kw-2">ref </span>source } =&gt; {
+<a href=#992 id=992 data-nosnippet>992</a>            MatcherError::Unsupported { <span class="kw-2">ref </span>source } =&gt; {
 <a href=#993 id=993 data-nosnippet>993</a>                <span class="macro">assert!</span>(source.contains(<span class="string">"keep_matching"</span>), <span class="string">"{source}"</span>);
 <a href=#994 id=994 data-nosnippet>994</a>            }
-<a href=#995 id=995 data-nosnippet>995</a>            other =&gt; <span class="macro">panic!</span>(<span class="string">"expected InvalidConfig, got {other:?}"</span>),
+<a href=#995 id=995 data-nosnippet>995</a>            other =&gt; <span class="macro">panic!</span>(<span class="string">"expected Unsupported, got {other:?}"</span>),
 <a href=#996 id=996 data-nosnippet>996</a>        }
 <a href=#997 id=997 data-nosnippet>997</a>    }
 <a href=#998 id=998 data-nosnippet>998</a>

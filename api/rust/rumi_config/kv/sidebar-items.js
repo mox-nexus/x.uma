@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"enum":["ValueType"],"fn":["register"],"mod":["prelude"],"struct":["KvContext","MapInput"]};
+window.SIDEBAR_ITEMS = {"enum":["ValueType"],"fn":["domain","register"],"mod":["prelude"],"struct":["KvContext","MapInput"]};

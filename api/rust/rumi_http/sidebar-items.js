@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"fn":["register"],"mod":["prelude"],"struct":["AuthorityInput","HeaderInput","HttpMessage","HttpMessageBuilder","MethodInput","PathInput","QueryParamInput","SchemeInput"]};
+window.SIDEBAR_ITEMS = {"fn":["domain","register"],"mod":["prelude"],"struct":["AuthorityInput","HeaderInput","HttpMessage","HttpMessageBuilder","MethodInput","PathInput","QueryParamInput","SchemeInput"]};
