@@ -342,6 +342,7 @@ rumi/
 │       ├── lib.rs              # Module tree for generated types
 │       ├── any_resolver.rs     # google.protobuf.Any → TypedExtensionConfig bridge
 │       ├── convert.rs          # Proto Matcher → MatcherIr conversion
+│       ├── domain.rs           # A domain as one value: load, match, trace (D-070)
 │       ├── kv.rs               # The key-value domain (xuma.core.v1.MapInput)
 │       └── gen/                # buf-generated prost + prost-serde code
 ├── ext/

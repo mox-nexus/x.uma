@@ -47,6 +47,7 @@ pub use decision::{Decision, Verdict};
 pub use input::{FieldInput, FieldType, MAX_PATH_SEGMENTS};
 
 use rumi_config::any_resolver::AnyResolverBuilder;
+use rumi_config::domain::Domain;
 use rumi_config::xuma;
 use rumi_core::{ActionRegistry, ActionRegistryBuilder, Matcher, MatcherError, RegistryBuilder};
 
@@ -74,6 +75,19 @@ pub fn register_types(builder: AnyResolverBuilder) -> AnyResolverBuilder {
         .register::<xuma::agent::v1::FieldInput>(FIELD_INPUT)
         .register::<xuma::agent::v1::Decision>(DECISION)
         .register::<xuma::core::v1::BoolMatcher>("xuma.core.v1.BoolMatcher")
+}
+
+/// The `agent` domain. Its context is `{host, event, payload}`, the shape
+/// [`AgentContext::from_value`] reads.
+#[must_use]
+pub fn domain() -> Domain {
+    Domain::new(
+        "agent",
+        register(RegistryBuilder::new()).build(),
+        actions(),
+        register_types(AnyResolverBuilder::new()).build(),
+        |context| Ok(AgentContext::from_value(context)?),
+    )
 }
 
 /// Load a rule set from an `xds.type.matcher.v3.Matcher` in protojson.

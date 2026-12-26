@@ -83,7 +83,8 @@ jobs. This entry is their ruling. It is decided and not built.
 
 ### D-075 · One `agent` domain with host adapters; no `claude` domain; `rumi hook <agent-host>`
 
-*Revised by D-076: the command is `xuma`, so the verb is `xuma hook <agent-host>`.*
+*Revised by D-076: the command is `xuma`, so the verb is `xuma hook <agent-host>`.
+Item 9 is revised by D-070 as recorded 2026-12-25: actions may share a name.*
 
 **Vocabulary (D-067).** An **agent host** is the agent program whose event is
 being decided: Claude Code, Antigravity. It is not the *host* of D-070, which
@@ -362,6 +363,28 @@ Error wording that a caller must parse is wording that can never improve.
 through the CLI and both bindings by the same cases. The cost of a nested
 JSON context is measured on the D-066 gate before the typed paths are
 deleted.
+
+*Recorded 2026-12-25, with `rumi_config::domain`.* The Rust half lands
+first: `Domain`, one value each for `kv`, `http` and `agent`, and the shared
+cases in `spec/tests/08_client/surface.json`, which both bindings will read.
+Points the entry left to the build:
+
+- An action whose `TypedExtensionConfig` has no name is refused, because the
+  xDS proto requires one. Two actions may share a name, which revises D-075
+  item 9: xDS calls the name an opaque identifier, so refusing a repeat
+  refuses valid xDS configs, and `action.index` already tells the two apart.
+- A header with several values is a list of strings, read as the values
+  joined with `,`, as Envoy's header input does. `HttpMessage` joins repeated
+  pairs the same way; it kept the last, which hid the others from every rule.
+  One header under two spellings of its case is a `ContextError`, because a
+  JSON object has no order to join them in.
+- A `kv` value is a string, a number or a boolean. One that is not of the
+  input's declared `type` is absent, as in `agent`: a number is not text.
+- A tree step says which entry was tried, so its `result` is `matched` when
+  the key selected an entry, even if the rules nested under it then decide
+  nothing. The outcome is the trace's own `result`.
+- `UNSUPPORTED` needed its own engine error, so `MatcherError` gains
+  `Unsupported`.
 
 **Revisit if.** The JSON context fails the D-066 gate for a host that
 evaluates in a loop; then a packed context is added beside it, not instead.

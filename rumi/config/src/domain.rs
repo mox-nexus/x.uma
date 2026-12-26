@@ -1,0 +1,591 @@
+//! A matching domain as one value, for hosts whose config and context are JSON.
+//!
+//! A [`Domain`] is a name for one context shape, the inputs that read it and
+//! the actions it accepts. The bindings and the CLI hold a list of them and no
+//! other domain code (D-073), so a new domain is a crate that exports one.
+//! A Rust host that wants its own context type keeps using the
+//! [`Registry`](rumi_core::Registry) directly.
+//!
+//! ```
+//! use serde_json::json;
+//!
+//! let kv = rumi_config::kv::domain();
+//! let rules = kv.load(r#"{"matcherList": {"matchers": [{
+//!   "predicate": {"singlePredicate": {
+//!     "input": {"name": "role", "typedConfig": {
+//!       "@type": "type.googleapis.com/xuma.core.v1.MapInput", "key": "role"}},
+//!     "valueMatch": {"exact": "admin"}}},
+//!   "onMatch": {"action": {"name": "let-in", "typedConfig": {
+//!     "@type": "type.googleapis.com/xuma.core.v1.NamedAction", "name": "allow"}}}}]}}"#).unwrap();
+//!
+//! let found = rules.evaluate(json!({"role": "admin"})).unwrap();
+//! assert_eq!(found.kind(), "action");
+//! assert_eq!(found.action().unwrap().name, "let-in");
+//! assert_eq!(found.action().unwrap().config["name"], "allow");
+//!
+//! assert_eq!(rules.evaluate(json!({"role": "guest"})).unwrap().kind(), "no_match");
+//! ```
+
+use std::collections::BTreeMap;
+use std::fmt;
+
+use rumi_core::{
+    ActionMatchResult, ActionRegistry, ActionRegistryBuilder, EvalSteps, MatchResult, Matcher,
+    MatcherError, Registry,
+};
+use serde_json::{json, Value};
+
+use crate::any_resolver::{AnyResolver, AnyResolverBuilder};
+use crate::convert::convert_matcher;
+use crate::index::{index_actions, ActionIndex};
+use crate::protojson::parse_matcher_str;
+
+type Loader = Box<dyn Fn(&str) -> Result<DomainMatcher, LoadError> + Send + Sync>;
+
+/// One domain: its name, the types a config may name in it, and its loader.
+pub struct Domain {
+    name: &'static str,
+    inputs: Vec<String>,
+    matchers: Vec<String>,
+    actions: Vec<String>,
+    load: Loader,
+}
+
+impl Domain {
+    /// `read` turns the JSON a host passes into the domain's context. An
+    /// action is checked against `actions` at load and returned as data.
+    pub fn new<Ctx: Send + Sync + 'static, A: Clone + Send + Sync + 'static>(
+        name: &'static str,
+        registry: Registry<Ctx>,
+        actions: ActionRegistry<A>,
+        resolver: AnyResolver,
+        read: fn(Value) -> Result<Ctx, ContextError>,
+    ) -> Self {
+        Self {
+            name,
+            inputs: sorted(registry.input_type_urls()),
+            matchers: sorted(registry.matcher_type_urls()),
+            actions: sorted(actions.type_urls()),
+            load: Box::new(move |document| {
+                load(&registry, &actions, &resolver, read, document).map_err(LoadError::from)
+            }),
+        }
+    }
+
+    /// The name a host passes to pick this domain.
+    #[must_use]
+    pub fn name(&self) -> &'static str {
+        self.name
+    }
+
+    /// The input types a config may name, sorted.
+    #[must_use]
+    pub fn inputs(&self) -> &[String] {
+        &self.inputs
+    }
+
+    /// The custom matcher types a config may name, sorted.
+    #[must_use]
+    pub fn matchers(&self) -> &[String] {
+        &self.matchers
+    }
+
+    /// The action types a config may name, sorted.
+    #[must_use]
+    pub fn actions(&self) -> &[String] {
+        &self.actions
+    }
+
+    /// Load an `xds.type.matcher.v3.Matcher` written in protojson.
+    ///
+    /// # Errors
+    ///
+    /// [`LoadError`], whose `reason` says what is wrong with the document.
+    pub fn load(&self, document: &str) -> Result<DomainMatcher, LoadError> {
+        (self.load)(document)
+    }
+}
+
+impl fmt::Debug for Domain {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Domain")
+            .field("name", &self.name)
+            .finish_non_exhaustive()
+    }
+}
+
+/// The domain called `name`.
+///
+/// # Errors
+///
+/// [`LoadError`] with [`LoadReason::UnknownDomain`], naming those there are.
+pub fn find<'a>(domains: &'a [Domain], name: &str) -> Result<&'a Domain, LoadError> {
+    domains.iter().find(|d| d.name == name).ok_or_else(|| {
+        let available: Vec<_> = domains.iter().map(Domain::name).collect();
+        LoadError {
+            reason: LoadReason::UnknownDomain,
+            message: format!(
+                "unknown domain \"{name}\"; this build has {}",
+                available.join(", ")
+            ),
+            metadata: metadata([("domain", json!(name)), ("available", json!(available))]),
+        }
+    })
+}
+
+fn sorted(urls: Vec<&str>) -> Vec<String> {
+    let mut urls: Vec<String> = urls.into_iter().map(str::to_owned).collect();
+    urls.sort();
+    urls
+}
+
+fn load<Ctx: Send + Sync + 'static, A: Clone + Send + Sync + 'static>(
+    registry: &Registry<Ctx>,
+    accepted: &ActionRegistry<A>,
+    resolver: &AnyResolver,
+    read: fn(Value) -> Result<Ctx, ContextError>,
+    document: &str,
+) -> Result<DomainMatcher, MatcherError> {
+    let proto = parse_matcher_str(resolver, document)?;
+    let indexed = index_actions(convert_matcher(&proto, resolver)?);
+
+    let mut actions = Vec::with_capacity(indexed.table.len());
+    for (index, action) in (0..).zip(indexed.table) {
+        accepted.resolve(&action)?;
+        if action.name.is_empty() {
+            return Err(MatcherError::EmptyIdentifier {
+                what: "the name of an action's typed extension config",
+            });
+        }
+        actions.push(MatchedAction {
+            index,
+            name: action.name,
+            type_url: action.type_url,
+            config: action.config,
+        });
+    }
+
+    let matcher = registry.load_matcher(indexed.ir)?;
+    matcher.validate()?;
+    Ok(DomainMatcher {
+        actions,
+        fallback_start: indexed.fallback_start,
+        rules: Box::new(Rules { matcher, read }),
+    })
+}
+
+/// The engine's matcher with its context type erased, so one host type can
+/// hold a matcher of any domain.
+trait Evaluate: Send + Sync {
+    fn evaluate(&self, context: Value) -> Result<ActionMatchResult<ActionIndex>, ContextError>;
+    fn trace(&self, context: Value) -> Result<Traced, ContextError>;
+}
+
+type Traced = (ActionMatchResult<ActionIndex>, Vec<TraceStep>);
+
+struct Rules<Ctx> {
+    matcher: Matcher<Ctx, ActionIndex>,
+    read: fn(Value) -> Result<Ctx, ContextError>,
+}
+
+impl<Ctx: Send + Sync + 'static> Evaluate for Rules<Ctx> {
+    fn evaluate(&self, context: Value) -> Result<ActionMatchResult<ActionIndex>, ContextError> {
+        Ok(self.matcher.evaluate(&(self.read)(context)?))
+    }
+
+    fn trace(&self, context: Value) -> Result<Traced, ContextError> {
+        let trace = self.matcher.evaluate_with_trace(&(self.read)(context)?);
+        let steps = trace_steps(&trace.steps);
+        Ok((trace.result, steps))
+    }
+}
+
+/// A loaded rule set of one domain. Immutable, and safe to share.
+pub struct DomainMatcher {
+    actions: Vec<MatchedAction>,
+    fallback_start: Option<ActionIndex>,
+    rules: Box<dyn Evaluate>,
+}
+
+impl DomainMatcher {
+    /// Match one context.
+    ///
+    /// # Errors
+    ///
+    /// [`ContextError`] if the value is not the domain's context.
+    pub fn evaluate(&self, context: Value) -> Result<DomainMatch<'_>, ContextError> {
+        Ok(self.found(&self.rules.evaluate(context)?))
+    }
+
+    /// Match one context and say what each rule did.
+    ///
+    /// # Errors
+    ///
+    /// As [`evaluate`](Self::evaluate).
+    pub fn trace(&self, context: Value) -> Result<Trace<'_>, ContextError> {
+        let (result, steps) = self.rules.trace(context)?;
+        Ok(Trace {
+            result: self.found(&result),
+            steps,
+        })
+    }
+
+    fn found(&self, result: &ActionMatchResult<ActionIndex>) -> DomainMatch<'_> {
+        match result {
+            ActionMatchResult::Action(index) => DomainMatch::Action {
+                action: &self.actions[index.0 as usize],
+                fallback: self.fallback_start.is_some_and(|start| *index >= start),
+            },
+            ActionMatchResult::NoMatch => DomainMatch::NoMatch,
+            ActionMatchResult::Undecided => DomainMatch::Undecided,
+        }
+    }
+}
+
+impl fmt::Debug for DomainMatcher {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("DomainMatcher")
+            .field("actions", &self.actions)
+            .finish_non_exhaustive()
+    }
+}
+
+/// The action a match ended in, as the document wrote it.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct MatchedAction {
+    /// Its position among the document's actions.
+    pub index: u32,
+    /// The `TypedExtensionConfig` name: a label, which two actions may share.
+    pub name: String,
+    /// The action's type, without the `type.googleapis.com/` prefix.
+    pub type_url: String,
+    /// The action's fields in protojson; a field at its default is left out.
+    pub config: Value,
+}
+
+/// How a match ended: the client surface's `ActionMatchResult` (D-070).
+#[derive(Debug, Clone, Copy, PartialEq)]
+#[non_exhaustive]
+pub enum DomainMatch<'a> {
+    /// A rule, or the root `on_no_match`, gave an action.
+    Action {
+        /// The action.
+        action: &'a MatchedAction,
+        /// Whether it came from the root `on_no_match`.
+        fallback: bool,
+    },
+    /// No rule matched and there was no fallback.
+    NoMatch,
+    /// A required value was absent, so nothing was decided (D-069).
+    Undecided,
+}
+
+impl<'a> DomainMatch<'a> {
+    /// `"action"`, `"no_match"` or `"undecided"`.
+    #[must_use]
+    pub fn kind(&self) -> &'static str {
+        match self {
+            Self::Action { .. } => "action",
+            Self::NoMatch => "no_match",
+            Self::Undecided => "undecided",
+        }
+    }
+
+    /// The action, if the match ended in one.
+    #[must_use]
+    pub fn action(&self) -> Option<&'a MatchedAction> {
+        match self {
+            Self::Action { action, .. } => Some(action),
+            Self::NoMatch | Self::Undecided => None,
+        }
+    }
+
+    /// Whether the action came from the root `on_no_match`.
+    #[must_use]
+    pub fn fallback(&self) -> bool {
+        matches!(self, Self::Action { fallback: true, .. })
+    }
+
+    /// The result as the JSON every host prints: `{kind, action, fallback}`.
+    #[must_use]
+    pub fn to_json(&self) -> Value {
+        json!({
+            "kind": self.kind(),
+            "action": self.action().map(|a| json!({
+                "index": a.index,
+                "name": a.name,
+                "type_url": a.type_url,
+                "config": a.config,
+            })),
+            "fallback": self.fallback(),
+        })
+    }
+}
+
+/// A match and what each rule did on the way to it.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct Trace<'a> {
+    /// Equal to what [`DomainMatcher::evaluate`] returns.
+    pub result: DomainMatch<'a>,
+    /// One step per rule tried, in order. For a tree, one per entry tried.
+    pub steps: Vec<TraceStep>,
+}
+
+/// What one rule did.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct TraceStep {
+    /// The rule's position in the root list, or the attempt's in a tree.
+    pub rule: usize,
+    /// `"matched"`, `"no_match"` or `"undecided"`.
+    pub result: &'static str,
+    /// Text for a person. Its wording is not contract.
+    pub detail: String,
+}
+
+/// A tree does a lookup and evaluates no predicate, so its steps are the
+/// entries it tried (D-055); a lookup that selected none is one step.
+fn trace_steps(steps: &EvalSteps<ActionIndex>) -> Vec<TraceStep> {
+    let step = |rule, result, detail| TraceStep {
+        rule,
+        result,
+        detail,
+    };
+    match steps {
+        EvalSteps::List(list) => list
+            .iter()
+            .map(|s| {
+                let result = match s.predicate_trace.result() {
+                    MatchResult::Matched => "matched",
+                    MatchResult::NoMatch => "no_match",
+                    MatchResult::Undecided => "undecided",
+                };
+                step(s.index, result, format!("{:?}", s.predicate_trace))
+            })
+            .collect(),
+        EvalSteps::Tree(lookup) if !lookup.attempts.is_empty() => lookup
+            .attempts
+            .iter()
+            .enumerate()
+            .map(|(rule, attempt)| step(rule, "matched", format!("{attempt:?}")))
+            .collect(),
+        other => vec![step(0, "no_match", format!("{other:?}"))],
+    }
+}
+
+/// What a program branches on when a config does not load. The set can grow.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum LoadReason {
+    /// No domain has that name.
+    UnknownDomain,
+    /// The document is not a valid matcher.
+    DocumentInvalid,
+    /// It names a type the domain does not have.
+    UnknownTypeUrl,
+    /// An input's value cannot be read by its matcher.
+    IncompatibleTypes,
+    /// A regex does not compile.
+    InvalidPattern,
+    /// It is over a load-time budget.
+    LimitExceeded,
+    /// It uses a part of the xDS API that rumi does not implement.
+    Unsupported,
+}
+
+impl LoadReason {
+    /// The reason as the bindings and the CLI spell it.
+    #[must_use]
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::UnknownDomain => "UNKNOWN_DOMAIN",
+            Self::DocumentInvalid => "DOCUMENT_INVALID",
+            Self::UnknownTypeUrl => "UNKNOWN_TYPE_URL",
+            Self::IncompatibleTypes => "INCOMPATIBLE_TYPES",
+            Self::InvalidPattern => "INVALID_PATTERN",
+            Self::LimitExceeded => "LIMIT_EXCEEDED",
+            Self::Unsupported => "UNSUPPORTED",
+        }
+    }
+}
+
+/// The config is wrong. `metadata` holds every value the message mentions.
+#[derive(Debug, Clone, PartialEq)]
+pub struct LoadError {
+    reason: LoadReason,
+    message: String,
+    metadata: BTreeMap<&'static str, Value>,
+}
+
+impl LoadError {
+    /// What went wrong, to branch on.
+    #[must_use]
+    pub fn reason(&self) -> LoadReason {
+        self.reason
+    }
+
+    /// The values the message mentions.
+    #[must_use]
+    pub fn metadata(&self) -> &BTreeMap<&'static str, Value> {
+        &self.metadata
+    }
+}
+
+impl fmt::Display for LoadError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&self.message)
+    }
+}
+
+impl std::error::Error for LoadError {}
+
+impl From<MatcherError> for LoadError {
+    fn from(error: MatcherError) -> Self {
+        use LoadReason as R;
+        use MatcherError as E;
+
+        let message = error.to_string();
+        let limit = |what: &str, count: usize, max: usize| {
+            (
+                R::LimitExceeded,
+                metadata([
+                    ("limit", json!(what)),
+                    ("count", json!(count)),
+                    ("max", json!(max)),
+                ]),
+            )
+        };
+        let (reason, metadata) = match error {
+            E::DepthExceeded { depth, max } => limit("depth", depth, max),
+            E::TooManyPredicatesPerEvaluation { count, max } => {
+                limit("predicates_per_evaluation", count, max)
+            }
+            E::TooManyDocumentPredicates { count, max } => limit("document_predicates", count, max),
+            E::TooManyRegexes { count, max } => limit("regexes", count, max),
+            E::TooManyTreeEntries { count, max } => limit("tree_entries", count, max),
+            E::DocumentTooLarge { bytes, max } => limit("document_bytes", bytes, max),
+            E::PatternTooLong { len, max } => limit("pattern_length", len, max),
+            E::InvalidPattern { pattern, source } => (
+                R::InvalidPattern,
+                metadata([("pattern", json!(pattern)), ("detail", json!(source))]),
+            ),
+            E::UnknownTypeUrl {
+                type_url,
+                mut available,
+                ..
+            } => {
+                available.sort();
+                (
+                    R::UnknownTypeUrl,
+                    metadata([
+                        ("type_url", json!(type_url)),
+                        ("available", json!(available)),
+                    ]),
+                )
+            }
+            E::IncompatibleTypes {
+                input_type,
+                matcher_types,
+            } => (
+                R::IncompatibleTypes,
+                metadata([
+                    ("input_type", json!(input_type)),
+                    ("matcher_types", json!(matcher_types)),
+                ]),
+            ),
+            E::Unsupported { source } => (R::Unsupported, metadata([("detail", json!(source))])),
+            E::DuplicateTreeKey { key } => (R::DocumentInvalid, metadata([("key", json!(key))])),
+            E::EmptyIdentifier { what } => (R::DocumentInvalid, metadata([("empty", json!(what))])),
+            E::InvalidConfig { source } => {
+                (R::DocumentInvalid, metadata([("detail", json!(source))]))
+            }
+            // `MatcherError` can gain variants; an unmapped one is still a
+            // document that did not load.
+            _ => (R::DocumentInvalid, BTreeMap::new()),
+        };
+        Self {
+            reason,
+            message,
+            metadata,
+        }
+    }
+}
+
+/// The value passed to a match is not the domain's context.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ContextError {
+    message: String,
+    metadata: BTreeMap<&'static str, Value>,
+}
+
+impl ContextError {
+    /// `metadata` holds every value the message mentions.
+    pub fn new<const N: usize>(
+        message: impl Into<String>,
+        values: [(&'static str, Value); N],
+    ) -> Self {
+        Self {
+            message: message.into(),
+            metadata: metadata(values),
+        }
+    }
+
+    /// The one reason a context is refused, as the bindings and CLI spell it.
+    #[must_use]
+    pub fn reason(&self) -> &'static str {
+        "CONTEXT_INVALID"
+    }
+
+    /// The values the message mentions.
+    #[must_use]
+    pub fn metadata(&self) -> &BTreeMap<&'static str, Value> {
+        &self.metadata
+    }
+}
+
+impl fmt::Display for ContextError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&self.message)
+    }
+}
+
+impl std::error::Error for ContextError {}
+
+fn metadata<const N: usize>(values: [(&'static str, Value); N]) -> BTreeMap<&'static str, Value> {
+    values.into_iter().collect()
+}
+
+struct NamedActionFactory;
+
+impl rumi_core::ActionFactory<()> for NamedActionFactory {
+    type Config = crate::xuma::core::v1::NamedAction;
+
+    /// An empty name is refused: the rule would fire and say nothing.
+    fn from_config(config: Self::Config) -> Result<(), MatcherError> {
+        if config.name.is_empty() {
+            return Err(MatcherError::EmptyIdentifier {
+                what: "action name",
+            });
+        }
+        Ok(())
+    }
+}
+
+/// The actions of a domain with no action type of its own:
+/// `xuma.core.v1.NamedAction`.
+#[must_use]
+pub fn named_actions() -> ActionRegistry<()> {
+    ActionRegistryBuilder::new()
+        .action::<NamedActionFactory>("xuma.core.v1.NamedAction")
+        .build()
+}
+
+/// The config types every domain shares.
+#[must_use]
+pub fn core_types() -> AnyResolverBuilder {
+    AnyResolverBuilder::new()
+        .register::<crate::xuma::core::v1::BoolMatcher>("xuma.core.v1.BoolMatcher")
+        .register::<crate::xuma::core::v1::NamedAction>("xuma.core.v1.NamedAction")
+}

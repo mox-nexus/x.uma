@@ -28,6 +28,10 @@ serde_yaml = { workspace = true, optional = true }
 rumi-config = { path = "../../config", version = "0.0.2", optional = true }
 
 [dev-dependencies]
+# The client surface fixtures run every domain a host ships.
+rumi-config = { path = "../../config" }
+rumi-http = { path = "../http", features = ["registry"] }
+rumi-agent = { path = "../agent" }
 serde.workspace = true
 serde_json.workspace = true
 serde_yaml.workspace = true

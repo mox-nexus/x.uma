@@ -141,6 +141,7 @@ impl AnyResolver {
 
         let json_value = (self.codec(type_url)?.decode)(&any.value)?;
         Ok(rumi_core::TypedExtensionConfig {
+            name: config.name.clone(),
             type_url: type_url.to_owned(),
             config: json_value,
         })

@@ -4,6 +4,13 @@ YAML fixtures every x.uma implementation must pass. The suite is the source of
 truth for correctness: Rust, Python and TypeScript run the same files and must
 produce the same answers.
 
+## `08_client/surface.json` — the client surface
+
+One config per domain with the contexts, results, trace steps and error
+reasons a host sees (D-070). It is JSON, unlike the rest, so that each
+language reads it with its own parser. The engine runs it today, through
+`rumi_config::domain`; the bindings do when they move to that surface.
+
 ## `proto_matcher:` — the format
 
 Canonical protojson: protobuf's own JSON mapping of

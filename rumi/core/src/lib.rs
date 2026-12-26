@@ -289,6 +289,11 @@ pub enum MatcherError {
         /// What was being named, e.g. `"header name"`.
         what: &'static str,
     },
+    /// The document uses a part of the xDS API that rumi does not implement.
+    Unsupported {
+        /// What it is, and what to write in its place.
+        source: String,
+    },
     /// Two entries of a `MatcherTree` were configured under the same key.
     ///
     /// A map silently keeps the last writer, so one of the two rules would
@@ -376,6 +381,7 @@ impl std::fmt::Display for MatcherError {
                     "config document is {bytes} bytes, but maximum accepted is {max}"
                 )
             }
+            Self::Unsupported { source } => write!(f, "unsupported: {source}"),
             Self::DuplicateTreeKey { key } => {
                 write!(
                     f,

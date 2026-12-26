@@ -131,6 +131,7 @@ mod tests {
 
     fn named(name: &str) -> TypedExtensionConfig {
         TypedExtensionConfig {
+            name: name.into(),
             type_url: "xuma.core.v1.NamedAction".into(),
             config: serde_json::json!({ "name": name }),
         }
@@ -149,6 +150,7 @@ mod tests {
         FieldMatcherIr {
             predicate: PredicateIr::Single(SinglePredicateIr {
                 input: TypedExtensionConfig {
+                    name: "input".into(),
                     type_url: "xuma.core.v1.MapInput".into(),
                     config: serde_json::json!({ "key": name }),
                 },
@@ -244,6 +246,7 @@ mod tests {
         let tree = |entries: Vec<(&str, &str)>| MatcherIr {
             kind: MatcherKindIr::Tree(MatcherTreeIr {
                 input: TypedExtensionConfig {
+                    name: "input".into(),
                     type_url: "xuma.core.v1.MapInput".into(),
                     config: serde_json::json!({ "key": "role" }),
                 },

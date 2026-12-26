@@ -110,12 +110,15 @@ impl HttpMessageBuilder {
 impl HttpMessage {
     /// Index a list of header pairs into a message.
     ///
+    /// A header given more than once reads as its values joined with `,`, in
+    /// order, as in Envoy: keeping one would hide the others from every rule.
+    ///
     /// Pseudo-headers are lifted into their own fields. The `ext_proc` conversion
     /// delegates here rather than repeating the lift, so the two construction
     /// paths cannot drift — `builder_and_ext_proc_agree` in the tests holds it.
     #[must_use]
     pub fn from_header_pairs(pairs: impl IntoIterator<Item = (String, String)>) -> Self {
-        let mut headers = HashMap::new();
+        let mut headers: HashMap<String, String> = HashMap::new();
         let mut path = None;
         let mut raw_path = None;
         let mut method = None;
@@ -132,7 +135,13 @@ impl HttpMessage {
                 ":method" => method = Some(value.clone()),
                 ":authority" => authority = Some(value.clone()),
                 ":scheme" => scheme = Some(value.clone()),
-                _ => {}
+                _ => {
+                    if let Some(earlier) = headers.get_mut(&key) {
+                        earlier.push(',');
+                        earlier.push_str(&value);
+                        continue;
+                    }
+                }
             }
             headers.insert(key, value);
         }
@@ -241,6 +250,15 @@ fn from_request_headers(request: Option<&Request>) -> HttpMessage {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_repeated_header_keeps_every_value() {
+        let msg = HttpMessageBuilder::new()
+            .header("X-Role", "admin")
+            .header("x-role", "guest")
+            .build();
+        assert_eq!(msg.header("x-role"), Some("admin,guest"));
+    }
     #[cfg(feature = "ext-proc")]
     use envoy_grpc_ext_proc::envoy::{
         config::core::v3::{HeaderMap, HeaderValue},

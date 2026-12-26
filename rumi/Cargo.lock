@@ -1241,6 +1241,7 @@ dependencies = [
 name = "rumi-test"
 version = "0.0.2"
 dependencies = [
+ "rumi-agent",
  "rumi-config",
  "rumi-core",
  "rumi-http",
