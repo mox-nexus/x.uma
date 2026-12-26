@@ -559,20 +559,21 @@ mod into_input_matcher {
     // ── Int64Matcher ─────────────────────────────────────────────────────────
 
     /// Configuration for constructing an [`Int64Matcher`] via the registry.
+    /// Exactly one field is set.
     #[derive(Debug, Clone, Deserialize)]
-    #[serde(rename_all = "camelCase")]
-    pub enum Int64MatcherConfig {
+    #[serde(rename_all = "camelCase", deny_unknown_fields)]
+    pub struct Int64MatcherConfig {
         /// `[start, end)`.
-        Range(Int64RangeConfig),
+        pub range: Option<Int64RangeConfig>,
         /// Equality.
-        #[serde(deserialize_with = "int64")]
-        Exact(i64),
+        #[serde(default, deserialize_with = "some_int64")]
+        pub exact: Option<i64>,
         /// Strictly above.
-        #[serde(deserialize_with = "int64")]
-        GreaterThan(i64),
+        #[serde(default, deserialize_with = "some_int64")]
+        pub greater_than: Option<i64>,
         /// Strictly below.
-        #[serde(deserialize_with = "int64")]
-        LessThan(i64),
+        #[serde(default, deserialize_with = "some_int64")]
+        pub less_than: Option<i64>,
     }
 
     /// xDS `Int64Range`. An omitted bound is 0, as proto3 has it.
@@ -601,15 +602,31 @@ mod into_input_matcher {
         }
     }
 
+    fn some_int64<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Option<i64>, D::Error> {
+        int64(deserializer).map(Some)
+    }
+
     impl InputMatcherFactory for Int64Matcher {
         type Config = Int64MatcherConfig;
 
         fn from_config(config: Self::Config) -> Result<Box<dyn InputMatcher>, MatcherError> {
-            Ok(Box::new(match config {
-                Int64MatcherConfig::Range(range) => Int64Matcher::range(range.start, range.end)?,
-                Int64MatcherConfig::Exact(value) => Int64Matcher::exact(value),
-                Int64MatcherConfig::GreaterThan(bound) => Int64Matcher::greater_than(bound)?,
-                Int64MatcherConfig::LessThan(bound) => Int64Matcher::less_than(bound)?,
+            let Int64MatcherConfig {
+                range,
+                exact,
+                greater_than,
+                less_than,
+            } = config;
+            Ok(Box::new(match (range, exact, greater_than, less_than) {
+                (Some(range), None, None, None) => Int64Matcher::range(range.start, range.end)?,
+                (None, Some(value), None, None) => Int64Matcher::exact(value),
+                (None, None, Some(bound), None) => Int64Matcher::greater_than(bound)?,
+                (None, None, None, Some(bound)) => Int64Matcher::less_than(bound)?,
+                _ => {
+                    return Err(MatcherError::InvalidConfig {
+                        source: "Int64Matcher needs one of range, exact, greaterThan or lessThan"
+                            .into(),
+                    })
+                }
             }))
         }
     }

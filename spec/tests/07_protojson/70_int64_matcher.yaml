@@ -277,7 +277,7 @@ proto_matcher:
             '@type': type.googleapis.com/xuma.core.v1.NamedAction
             name: hit
 expect_error: true
-error_contains: Int64Matcher
+error_contains: Int64Matcher needs one of
 
 ---
 name: int64_reads_only_int
