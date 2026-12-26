@@ -26,7 +26,7 @@
 //! assert_eq!(rules.evaluate(json!({"role": "guest"})).unwrap().kind(), "no_match");
 //! ```
 
-use std::collections::{BTreeMap, HashSet};
+use std::collections::BTreeMap;
 use std::fmt;
 
 use rumi_core::{
@@ -149,7 +149,6 @@ fn load<Ctx: Send + Sync + 'static, A: Clone + Send + Sync + 'static>(
     let proto = parse_matcher_str(resolver, document)?;
     let indexed = index_actions(convert_matcher(&proto, resolver)?);
 
-    let mut names = HashSet::new();
     let mut actions = Vec::with_capacity(indexed.table.len());
     for (index, action) in (0..).zip(indexed.table) {
         accepted.resolve(&action)?;
@@ -157,9 +156,6 @@ fn load<Ctx: Send + Sync + 'static, A: Clone + Send + Sync + 'static>(
             return Err(MatcherError::EmptyIdentifier {
                 what: "the name of an action's typed extension config",
             });
-        }
-        if !names.insert(action.name.clone()) {
-            return Err(MatcherError::DuplicateActionName { name: action.name });
         }
         actions.push(MatchedAction {
             index,
@@ -260,7 +256,7 @@ impl fmt::Debug for DomainMatcher {
 pub struct MatchedAction {
     /// Its position among the document's actions.
     pub index: u32,
-    /// The `TypedExtensionConfig` name, unique in the document (D-075).
+    /// The `TypedExtensionConfig` name: a label, which two actions may share.
     pub name: String,
     /// The action's type, without the `type.googleapis.com/` prefix.
     pub type_url: String,
@@ -500,9 +496,6 @@ impl From<MatcherError> for LoadError {
                 ]),
             ),
             E::Unsupported { source } => (R::Unsupported, metadata([("detail", json!(source))])),
-            E::DuplicateActionName { name } => {
-                (R::DocumentInvalid, metadata([("name", json!(name))]))
-            }
             E::DuplicateTreeKey { key } => (R::DocumentInvalid, metadata([("key", json!(key))])),
             E::EmptyIdentifier { what } => (R::DocumentInvalid, metadata([("empty", json!(what))])),
             E::InvalidConfig { source } => {
@@ -562,31 +555,6 @@ impl std::error::Error for ContextError {}
 
 fn metadata<const N: usize>(values: [(&'static str, Value); N]) -> BTreeMap<&'static str, Value> {
     values.into_iter().collect()
-}
-
-/// Read a JSON object of strings, the shape `kv` and HTTP headers share.
-///
-/// # Errors
-///
-/// [`ContextError`] naming the key whose value is not a string. A number is
-/// not turned into text: which text would be a guess.
-pub fn string_entries(what: &str, value: Value) -> Result<Vec<(String, String)>, ContextError> {
-    let Value::Object(entries) = value else {
-        return Err(ContextError::new(
-            format!("{what} must be an object of strings"),
-            [],
-        ));
-    };
-    entries
-        .into_iter()
-        .map(|(key, value)| match value {
-            Value::String(value) => Ok((key, value)),
-            _ => Err(ContextError::new(
-                format!("{what} has a value that is not a string at \"{key}\""),
-                [("key", json!(key))],
-            )),
-        })
-        .collect()
 }
 
 struct NamedActionFactory;

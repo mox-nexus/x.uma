@@ -158,7 +158,9 @@
         },
         {
           "context": {
-            "role": 1
+            "role": [
+              "admin"
+            ]
           },
           "metadata": {
             "key": "role"
@@ -258,6 +260,366 @@
         }
       ],
       "bad_contexts": []
+    },
+    {
+      "name": "kv_boolean",
+      "domain": "kv",
+      "config": {
+        "matcherList": {
+          "matchers": [
+            {
+              "predicate": {
+                "singlePredicate": {
+                  "input": {
+                    "name": "open",
+                    "typedConfig": {
+                      "@type": "type.googleapis.com/xuma.core.v1.MapInput",
+                      "key": "open",
+                      "type": "bool"
+                    }
+                  },
+                  "customMatch": {
+                    "name": "is-true",
+                    "typedConfig": {
+                      "@type": "type.googleapis.com/xuma.core.v1.BoolMatcher",
+                      "expected": true
+                    }
+                  }
+                }
+              },
+              "onMatch": {
+                "action": {
+                  "name": "allow-open",
+                  "typedConfig": {
+                    "@type": "type.googleapis.com/xuma.core.v1.NamedAction",
+                    "name": "allow"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      },
+      "cases": [
+        {
+          "context": {
+            "open": true,
+            "count": 4
+          },
+          "result": {
+            "kind": "action",
+            "action": {
+              "index": 0,
+              "name": "allow-open",
+              "type_url": "xuma.core.v1.NamedAction",
+              "config": {
+                "name": "allow"
+              }
+            },
+            "fallback": false
+          },
+          "steps": [
+            [
+              0,
+              "matched"
+            ]
+          ]
+        },
+        {
+          "context": {
+            "open": false
+          },
+          "result": {
+            "kind": "no_match",
+            "action": null,
+            "fallback": false
+          },
+          "steps": [
+            [
+              0,
+              "no_match"
+            ]
+          ]
+        }
+      ],
+      "bad_contexts": []
+    },
+    {
+      "name": "kv_number_is_not_text",
+      "domain": "kv",
+      "config": {
+        "matcherList": {
+          "matchers": [
+            {
+              "predicate": {
+                "singlePredicate": {
+                  "input": {
+                    "name": "role",
+                    "typedConfig": {
+                      "@type": "type.googleapis.com/xuma.core.v1.MapInput",
+                      "key": "role"
+                    }
+                  },
+                  "valueMatch": {
+                    "exact": "1"
+                  }
+                }
+              },
+              "onMatch": {
+                "action": {
+                  "name": "allow",
+                  "typedConfig": {
+                    "@type": "type.googleapis.com/xuma.core.v1.NamedAction",
+                    "name": "allow"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      },
+      "cases": [
+        {
+          "context": {
+            "role": "1"
+          },
+          "result": {
+            "kind": "action",
+            "action": {
+              "index": 0,
+              "name": "allow",
+              "type_url": "xuma.core.v1.NamedAction",
+              "config": {
+                "name": "allow"
+              }
+            },
+            "fallback": false
+          },
+          "steps": [
+            [
+              0,
+              "matched"
+            ]
+          ]
+        },
+        {
+          "context": {
+            "role": 1
+          },
+          "result": {
+            "kind": "no_match",
+            "action": null,
+            "fallback": false
+          },
+          "steps": [
+            [
+              0,
+              "no_match"
+            ]
+          ]
+        }
+      ],
+      "bad_contexts": []
+    },
+    {
+      "name": "kv_shared_action_name",
+      "domain": "kv",
+      "config": {
+        "matcherList": {
+          "matchers": [
+            {
+              "predicate": {
+                "singlePredicate": {
+                  "input": {
+                    "name": "role",
+                    "typedConfig": {
+                      "@type": "type.googleapis.com/xuma.core.v1.MapInput",
+                      "key": "role"
+                    }
+                  },
+                  "valueMatch": {
+                    "exact": "a"
+                  }
+                }
+              },
+              "onMatch": {
+                "action": {
+                  "name": "same",
+                  "typedConfig": {
+                    "@type": "type.googleapis.com/xuma.core.v1.NamedAction",
+                    "name": "same"
+                  }
+                }
+              }
+            },
+            {
+              "predicate": {
+                "singlePredicate": {
+                  "input": {
+                    "name": "role",
+                    "typedConfig": {
+                      "@type": "type.googleapis.com/xuma.core.v1.MapInput",
+                      "key": "role"
+                    }
+                  },
+                  "valueMatch": {
+                    "exact": "b"
+                  }
+                }
+              },
+              "onMatch": {
+                "action": {
+                  "name": "same",
+                  "typedConfig": {
+                    "@type": "type.googleapis.com/xuma.core.v1.NamedAction",
+                    "name": "same"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      },
+      "cases": [
+        {
+          "context": {
+            "role": "b"
+          },
+          "result": {
+            "kind": "action",
+            "action": {
+              "index": 1,
+              "name": "same",
+              "type_url": "xuma.core.v1.NamedAction",
+              "config": {
+                "name": "same"
+              }
+            },
+            "fallback": false
+          },
+          "steps": [
+            [
+              0,
+              "no_match"
+            ],
+            [
+              1,
+              "matched"
+            ]
+          ]
+        }
+      ],
+      "bad_contexts": []
+    },
+    {
+      "name": "http_repeated_header",
+      "domain": "http",
+      "config": {
+        "matcherList": {
+          "matchers": [
+            {
+              "predicate": {
+                "singlePredicate": {
+                  "input": {
+                    "name": "role",
+                    "typedConfig": {
+                      "@type": "type.googleapis.com/xuma.http.v1.HeaderInput",
+                      "name": "x-role"
+                    }
+                  },
+                  "valueMatch": {
+                    "exact": "admin,guest"
+                  }
+                }
+              },
+              "onMatch": {
+                "action": {
+                  "name": "deny-two",
+                  "typedConfig": {
+                    "@type": "type.googleapis.com/xuma.core.v1.NamedAction",
+                    "name": "deny"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      },
+      "cases": [
+        {
+          "context": {
+            "headers": {
+              "X-Role": [
+                "admin",
+                "guest"
+              ]
+            }
+          },
+          "result": {
+            "kind": "action",
+            "action": {
+              "index": 0,
+              "name": "deny-two",
+              "type_url": "xuma.core.v1.NamedAction",
+              "config": {
+                "name": "deny"
+              }
+            },
+            "fallback": false
+          },
+          "steps": [
+            [
+              0,
+              "matched"
+            ]
+          ]
+        },
+        {
+          "context": {
+            "headers": {
+              "x-role": [
+                "guest"
+              ]
+            }
+          },
+          "result": {
+            "kind": "no_match",
+            "action": null,
+            "fallback": false
+          },
+          "steps": [
+            [
+              0,
+              "no_match"
+            ]
+          ]
+        }
+      ],
+      "bad_contexts": [
+        {
+          "context": {
+            "headers": {
+              "x-role": []
+            }
+          },
+          "metadata": {
+            "key": "x-role"
+          }
+        },
+        {
+          "context": {
+            "headers": {
+              ":path": [
+                "/a",
+                "/b"
+              ]
+            }
+          },
+          "metadata": {
+            "key": ":path"
+          }
+        }
+      ]
     },
     {
       "name": "http",
@@ -442,9 +804,7 @@
         {
           "context": {
             "headers": {
-              "x-role": [
-                "a"
-              ]
+              "x-role": 1
             }
           },
           "metadata": {
@@ -946,70 +1306,6 @@
       },
       "reason": "DOCUMENT_INVALID",
       "metadata": {}
-    },
-    {
-      "name": "same_action_name_twice",
-      "domain": "kv",
-      "config": {
-        "matcherList": {
-          "matchers": [
-            {
-              "predicate": {
-                "singlePredicate": {
-                  "input": {
-                    "name": "role",
-                    "typedConfig": {
-                      "@type": "type.googleapis.com/xuma.core.v1.MapInput",
-                      "key": "role"
-                    }
-                  },
-                  "valueMatch": {
-                    "exact": "a"
-                  }
-                }
-              },
-              "onMatch": {
-                "action": {
-                  "name": "same",
-                  "typedConfig": {
-                    "@type": "type.googleapis.com/xuma.core.v1.NamedAction",
-                    "name": "same"
-                  }
-                }
-              }
-            },
-            {
-              "predicate": {
-                "singlePredicate": {
-                  "input": {
-                    "name": "role",
-                    "typedConfig": {
-                      "@type": "type.googleapis.com/xuma.core.v1.MapInput",
-                      "key": "role"
-                    }
-                  },
-                  "valueMatch": {
-                    "exact": "a"
-                  }
-                }
-              },
-              "onMatch": {
-                "action": {
-                  "name": "same",
-                  "typedConfig": {
-                    "@type": "type.googleapis.com/xuma.core.v1.NamedAction",
-                    "name": "same"
-                  }
-                }
-              }
-            }
-          ]
-        }
-      },
-      "reason": "DOCUMENT_INVALID",
-      "metadata": {
-        "name": "same"
-      }
     },
     {
       "name": "action_without_a_name",

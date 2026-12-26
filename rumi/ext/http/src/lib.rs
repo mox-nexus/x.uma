@@ -114,38 +114,53 @@ pub fn domain() -> rumi_config::domain::Domain {
 fn read_context(
     context: serde_json::Value,
 ) -> Result<HttpMessage, rumi_config::domain::ContextError> {
-    use rumi_config::domain::{string_entries, ContextError};
+    use rumi_config::domain::ContextError;
     use std::collections::HashSet;
 
     let serde_json::Value::Object(mut fields) = context else {
         return Err(ContextError::new("an http context must be an object", []));
     };
-    let headers = fields.remove("headers").ok_or_else(|| {
-        ContextError::new(
-            "an http context needs \"headers\", an object of strings",
-            [],
-        )
-    })?;
+    let headers = fields
+        .remove("headers")
+        .ok_or_else(|| ContextError::new("an http context needs \"headers\", an object", []))?;
     if let Some(key) = fields.keys().next() {
         return Err(ContextError::new(
             format!("unknown key \"{key}\"; an http context holds \"headers\""),
             [("key", key.as_str().into())],
         ));
     }
-    let headers = string_entries("\"headers\"", headers)?;
+    let serde_json::Value::Object(headers) = headers else {
+        return Err(ContextError::new("\"headers\" must be an object", []));
+    };
 
-    // Header names ignore case, so `X-Role` and `x-role` are one header with
-    // two values, and keeping either would let a caller hide the other.
+    let refuse = |name: &str, why: &str| {
+        ContextError::new(format!("header \"{name}\" {why}"), [("key", name.into())])
+    };
     let mut seen = HashSet::new();
-    for (name, _) in &headers {
+    let mut pairs = Vec::with_capacity(headers.len());
+    for (name, value) in headers {
+        // One header under two keys has no order to join its values in.
         if !seen.insert(name.to_ascii_lowercase()) {
-            return Err(ContextError::new(
-                format!("header \"{name}\" is given twice, in different case"),
-                [("key", name.as_str().into())],
+            return Err(refuse(
+                &name,
+                "is given twice, in different case; give one list of values",
             ));
         }
+        let values = match value {
+            serde_json::Value::Array(values) if !values.is_empty() => values,
+            one => vec![one],
+        };
+        if name.starts_with(':') && values.len() > 1 {
+            return Err(refuse(&name, "takes one value"));
+        }
+        for value in values {
+            let serde_json::Value::String(value) = value else {
+                return Err(refuse(&name, "must be a string or a list of strings"));
+            };
+            pairs.push((name.clone(), value));
+        }
     }
-    Ok(HttpMessage::from_header_pairs(headers))
+    Ok(HttpMessage::from_header_pairs(pairs))
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════

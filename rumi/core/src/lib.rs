@@ -294,12 +294,6 @@ pub enum MatcherError {
         /// What it is, and what to write in its place.
         source: String,
     },
-    /// Two actions of one document share a name, so a result that reports the
-    /// name would not say which one matched (D-075).
-    DuplicateActionName {
-        /// The shared name.
-        name: String,
-    },
     /// Two entries of a `MatcherTree` were configured under the same key.
     ///
     /// A map silently keeps the last writer, so one of the two rules would
@@ -388,12 +382,6 @@ impl std::fmt::Display for MatcherError {
                 )
             }
             Self::Unsupported { source } => write!(f, "unsupported: {source}"),
-            Self::DuplicateActionName { name } => {
-                write!(
-                    f,
-                    "two actions are named \"{name}\"; give each its own name"
-                )
-            }
             Self::DuplicateTreeKey { key } => {
                 write!(
                     f,

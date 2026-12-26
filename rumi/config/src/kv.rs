@@ -1,7 +1,7 @@
 //! The key-value matching domain.
 //!
-//! Match on a `String -> String` map. It is the simplest domain rumi has, a
-//! peer of `rumi-http`, and the one the CLI uses by default.
+//! Match on named strings, integers and booleans. It is the simplest domain
+//! rumi has, a peer of `rumi-http`, and the one the CLI uses by default.
 //!
 //! It lives here and not in `rumi-core` because its config type is the
 //! generated `xuma.core.v1.MapInput`, and the generated types are this
@@ -26,13 +26,14 @@
 //! ```
 
 use rumi_core::prelude::*;
+use serde_json::Value;
 use std::borrow::Cow;
 use std::collections::HashMap;
 
-/// A key-value context: a simple string-to-string map.
+/// A key-value context: names to strings, numbers or booleans.
 #[derive(Debug, Clone, Default)]
 pub struct KvContext {
-    values: HashMap<String, String>,
+    values: HashMap<String, Value>,
 }
 
 impl KvContext {
@@ -42,17 +43,17 @@ impl KvContext {
         Self::default()
     }
 
-    /// Add a key-value pair (builder pattern).
+    /// Add a text value (builder pattern).
     #[must_use]
     pub fn with(mut self, key: impl Into<String>, value: impl Into<String>) -> Self {
-        self.values.insert(key.into(), value.into());
+        self.values.insert(key.into(), Value::String(value.into()));
         self
     }
 
-    /// Get a value by key.
+    /// Get a text value by key.
     #[must_use]
     pub fn get(&self, key: &str) -> Option<&str> {
-        self.values.get(key).map(String::as_str)
+        self.values.get(key).and_then(Value::as_str)
     }
 }
 
@@ -65,9 +66,9 @@ pub enum ValueType {
     /// The text as it is.
     #[default]
     String,
-    /// A decimal `i64`.
+    /// An `i64`: a JSON integer, or decimal text.
     Int,
-    /// `true` or `false`.
+    /// A JSON boolean, or the text `true` or `false`.
     Bool,
 }
 
@@ -99,17 +100,16 @@ impl ValueType {
         }
     }
 
-    /// The value `text` reads as, or `None` if it does not parse, which makes
-    /// it absent.
-    fn read(self, text: &str) -> Option<MatchingData> {
-        match self {
-            Self::String => Some(MatchingData::String(text.to_owned())),
-            Self::Int => text.parse().ok().map(MatchingData::Int),
-            Self::Bool => match text {
-                "true" => Some(MatchingData::Bool(true)),
-                "false" => Some(MatchingData::Bool(false)),
-                _ => None,
-            },
+    /// `None`, which makes the value absent, if it does not read as this type.
+    /// A number is never turned into text: which text would be a guess.
+    fn read(self, value: &Value) -> Option<MatchingData> {
+        match (self, value) {
+            (Self::String, Value::String(text)) => Some(MatchingData::String(text.clone())),
+            (Self::Int, Value::String(text)) => text.parse().ok().map(MatchingData::Int),
+            (Self::Int, Value::Number(n)) => n.as_i64().map(MatchingData::Int),
+            (Self::Bool, Value::String(text)) => text.parse().ok().map(MatchingData::Bool),
+            (Self::Bool, Value::Bool(b)) => Some(MatchingData::Bool(*b)),
+            _ => None,
         }
     }
 }
@@ -150,8 +150,7 @@ impl MapInput {
 
 impl DataInput<KvContext> for MapInput {
     fn get(&self, ctx: &KvContext) -> Option<MatchingData> {
-        ctx.get(&self.key)
-            .and_then(|text| self.value_type.read(text))
+        self.value_type.read(ctx.values.get(&self.key)?)
     }
 
     fn data_type(&self) -> &'static str {
@@ -203,7 +202,8 @@ pub fn register(
     rumi_core::register_core_matchers(builder).input::<MapInput>("xuma.core.v1.MapInput")
 }
 
-/// The `kv` domain. Its context is a JSON object of string values.
+/// The `kv` domain. Its context is a JSON object of strings, numbers and
+/// booleans.
 #[must_use]
 pub fn domain() -> crate::domain::Domain {
     crate::domain::Domain::new(
@@ -213,18 +213,49 @@ pub fn domain() -> crate::domain::Domain {
         crate::domain::core_types()
             .register::<crate::xuma::core::v1::MapInput>("xuma.core.v1.MapInput")
             .build(),
-        |context| {
-            let values = crate::domain::string_entries("a kv context", context)?;
-            Ok(KvContext {
-                values: values.into_iter().collect(),
-            })
-        },
+        read_context,
     )
+}
+
+fn read_context(context: Value) -> Result<KvContext, crate::domain::ContextError> {
+    use crate::domain::ContextError;
+
+    let Value::Object(entries) = context else {
+        return Err(ContextError::new("a kv context must be an object", []));
+    };
+    for (key, value) in &entries {
+        if !(value.is_string() || value.is_number() || value.is_boolean()) {
+            return Err(ContextError::new(
+                format!("\"{key}\" must be a string, a number or a boolean"),
+                [("key", key.as_str().into())],
+            ));
+        }
+    }
+    Ok(KvContext {
+        values: entries.into_iter().collect(),
+    })
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_json_value_reads_as_its_own_type_and_not_as_text() {
+        let ctx =
+            read_context(serde_json::json!({"count": 4, "ratio": 0.5, "open": true})).unwrap();
+        let read = |key, value_type| MapInput::new(key).unwrap().with_type(value_type).get(&ctx);
+
+        assert_eq!(read("count", ValueType::Int), Some(MatchingData::Int(4)));
+        assert_eq!(
+            read("open", ValueType::Bool),
+            Some(MatchingData::Bool(true))
+        );
+        assert_eq!(read("ratio", ValueType::Int), None);
+        assert_eq!(read("count", ValueType::String), None);
+        assert_eq!(read("count", ValueType::Bool), None);
+    }
+
     #[test]
     fn an_empty_key_is_rejected() {
         let err = MapInput::new("").unwrap_err();
