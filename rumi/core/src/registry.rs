@@ -229,7 +229,7 @@ impl<Ctx: 'static> Default for RegistryBuilder<Ctx> {
     }
 }
 
-/// Register core built-in matchers (`BoolMatcher`, `StringMatcher`).
+/// Register core built-in matchers (`BoolMatcher`, `Int64Matcher`).
 ///
 /// Call this in domain `register()` functions to avoid duplicating core matcher
 /// registrations. Domain-specific inputs are then added on top.
@@ -244,12 +244,14 @@ impl<Ctx: 'static> Default for RegistryBuilder<Ctx> {
 /// ```
 #[must_use]
 pub fn register_core_matchers<Ctx: 'static>(builder: RegistryBuilder<Ctx>) -> RegistryBuilder<Ctx> {
-    use crate::BoolMatcher;
+    use crate::{BoolMatcher, Int64Matcher};
 
-    // `valueMatch` compares strings only, so a boolean has nowhere else to go;
+    // `valueMatch` compares strings only, so other types have nowhere else to go;
     // `xuma.core.v1.StringMatcher` is not registered because `valueMatch`
     // already says it (D-041).
-    builder.matcher::<BoolMatcher>("xuma.core.v1.BoolMatcher")
+    builder
+        .matcher::<BoolMatcher>("xuma.core.v1.BoolMatcher")
+        .matcher::<Int64Matcher>("xuma.core.v1.Int64Matcher")
 }
 
 /// Builder for constructing an [`ActionRegistry`].

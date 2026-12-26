@@ -34,6 +34,7 @@ fn resolver() -> AnyResolver {
         .register::<rumi_config::xuma::http::v1::AuthorityInput>("xuma.http.v1.AuthorityInput")
         .register::<rumi_config::xuma::http::v1::SchemeInput>("xuma.http.v1.SchemeInput")
         .register::<rumi_config::xuma::core::v1::BoolMatcher>("xuma.core.v1.BoolMatcher")
+        .register::<rumi_config::xuma::core::v1::Int64Matcher>("xuma.core.v1.Int64Matcher")
         .register::<rumi_config::xuma::core::v1::NamedAction>("xuma.core.v1.NamedAction")
         .build()
 }

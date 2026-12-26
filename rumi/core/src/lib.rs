@@ -118,7 +118,8 @@ pub use trace::{
 };
 
 pub use input_matcher::{
-    BoolMatcher, ContainsMatcher, ExactMatcher, PrefixMatcher, StringMatcher, SuffixMatcher,
+    BoolMatcher, ContainsMatcher, ExactMatcher, Int64Matcher, PrefixMatcher, StringMatcher,
+    SuffixMatcher,
 };
 
 /// Prelude module for convenient imports.
@@ -129,9 +130,9 @@ pub use input_matcher::{
 pub mod prelude {
     pub use crate::{
         ActionMatchResult, BoolMatcher, ContainsMatcher, CustomMatchData, DataInput, EvalStep,
-        EvalTrace, ExactMatcher, FieldMatcher, InputMatcher, MatchResult, Matcher, MatcherError,
-        MatcherTree, MatchingData, OnMatch, OnMatchTrace, Predicate, PredicateTrace, PrefixMatcher,
-        RadixTree, SinglePredicate, StringMatchSpec, StringMatcher, SuffixMatcher,
+        EvalTrace, ExactMatcher, FieldMatcher, InputMatcher, Int64Matcher, MatchResult, Matcher,
+        MatcherError, MatcherTree, MatchingData, OnMatch, OnMatchTrace, Predicate, PredicateTrace,
+        PrefixMatcher, RadixTree, SinglePredicate, StringMatchSpec, StringMatcher, SuffixMatcher,
     };
 
     /// Registry types, so `use rumi_core::prelude::*` is enough to load a config.

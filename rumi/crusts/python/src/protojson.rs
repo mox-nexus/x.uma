@@ -38,6 +38,7 @@ fn build_resolver() -> AnyResolver {
         .register::<xuma::http::v1::AuthorityInput>("xuma.http.v1.AuthorityInput")
         .register::<xuma::http::v1::SchemeInput>("xuma.http.v1.SchemeInput")
         .register::<xuma::core::v1::BoolMatcher>("xuma.core.v1.BoolMatcher")
+        .register::<xuma::core::v1::Int64Matcher>("xuma.core.v1.Int64Matcher")
         .register::<xuma::core::v1::NamedAction>("xuma.core.v1.NamedAction")
         .build()
 }

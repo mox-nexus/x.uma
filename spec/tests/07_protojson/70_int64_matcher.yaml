@@ -1,0 +1,351 @@
+name: int64_greater_than
+description: >
+  `count > 0`, the comparison a string matcher cannot make: as text, "10" sorts
+  before "9" (D-078).
+implementations: [rust, python, typescript]
+proto_matcher:
+  matcherList:
+    matchers:
+    - predicate:
+        singlePredicate:
+          input:
+            name: count
+            typedConfig:
+              '@type': type.googleapis.com/xuma.core.v1.MapInput
+              key: count
+              type: int
+          customMatch:
+            name: count
+            typedConfig:
+              '@type': type.googleapis.com/xuma.core.v1.Int64Matcher
+              greaterThan: 0
+      onMatch:
+        action:
+          name: hit
+          typedConfig:
+            '@type': type.googleapis.com/xuma.core.v1.NamedAction
+            name: hit
+cases:
+- name: above
+  context: { count: '1' }
+  expect: hit
+- name: two_digits_above
+  context: { count: '10' }
+  expect: hit
+- name: the_bound_itself_is_out
+  context: { count: '0' }
+  expect: null
+- name: below
+  context: { count: '-1' }
+  expect: null
+- name: not_a_number_is_absent
+  context: { count: many }
+  expect: null
+- name: absent
+  context: {}
+  expect: null
+
+---
+name: int64_less_than
+description: >
+  A strict upper bound (D-078).
+implementations: [rust, python, typescript]
+proto_matcher:
+  matcherList:
+    matchers:
+    - predicate:
+        singlePredicate:
+          input:
+            name: count
+            typedConfig:
+              '@type': type.googleapis.com/xuma.core.v1.MapInput
+              key: count
+              type: int
+          customMatch:
+            name: count
+            typedConfig:
+              '@type': type.googleapis.com/xuma.core.v1.Int64Matcher
+              lessThan: 9
+      onMatch:
+        action:
+          name: hit
+          typedConfig:
+            '@type': type.googleapis.com/xuma.core.v1.NamedAction
+            name: hit
+cases:
+- name: below
+  context: { count: '8' }
+  expect: hit
+- name: the_bound_itself_is_out
+  context: { count: '9' }
+  expect: null
+- name: two_digits_are_not_below
+  context: { count: '10' }
+  expect: null
+
+---
+name: int64_exact
+description: >
+  Equality. Zero is the case to watch: proto3 omits a default value, and `exact: 0`
+  must still arrive as a comparison with 0 (D-078).
+implementations: [rust, python, typescript]
+proto_matcher:
+  matcherList:
+    matchers:
+    - predicate:
+        singlePredicate:
+          input:
+            name: count
+            typedConfig:
+              '@type': type.googleapis.com/xuma.core.v1.MapInput
+              key: count
+              type: int
+          customMatch:
+            name: count
+            typedConfig:
+              '@type': type.googleapis.com/xuma.core.v1.Int64Matcher
+              exact: 0
+      onMatch:
+        action:
+          name: hit
+          typedConfig:
+            '@type': type.googleapis.com/xuma.core.v1.NamedAction
+            name: hit
+cases:
+- name: equal
+  context: { count: '0' }
+  expect: hit
+- name: not_equal
+  context: { count: '1' }
+  expect: null
+
+---
+name: int64_range
+description: >
+  xDS `Int64Range`: `start` is in, `end` is out. The first rule leaves `start` to its
+  proto3 default, 0 (D-078).
+implementations: [rust, python, typescript]
+proto_matcher:
+  matcherList:
+    matchers:
+    - predicate:
+        singlePredicate:
+          input:
+            name: count
+            typedConfig:
+              '@type': type.googleapis.com/xuma.core.v1.MapInput
+              key: count
+              type: int
+          customMatch:
+            name: count
+            typedConfig:
+              '@type': type.googleapis.com/xuma.core.v1.Int64Matcher
+              range: { end: 10 }
+      onMatch:
+        action:
+          name: low
+          typedConfig:
+            '@type': type.googleapis.com/xuma.core.v1.NamedAction
+            name: low
+    - predicate:
+        singlePredicate:
+          input:
+            name: count
+            typedConfig:
+              '@type': type.googleapis.com/xuma.core.v1.MapInput
+              key: count
+              type: int
+          customMatch:
+            name: count
+            typedConfig:
+              '@type': type.googleapis.com/xuma.core.v1.Int64Matcher
+              range: { start: 10, end: 20 }
+      onMatch:
+        action:
+          name: high
+          typedConfig:
+            '@type': type.googleapis.com/xuma.core.v1.NamedAction
+            name: high
+cases:
+- name: start_is_in
+  context: { count: '0' }
+  expect: low
+- name: last_before_end
+  context: { count: '9' }
+  expect: low
+- name: end_is_out_and_the_next_start_is_in
+  context: { count: '10' }
+  expect: high
+- name: past_both
+  context: { count: '20' }
+  expect: null
+- name: before_both
+  context: { count: '-1' }
+  expect: null
+
+---
+name: int64_as_protojson_text
+description: >
+  protojson writes an int64 as a string and reads either form. 2^53 + 1 is the first
+  integer a double cannot hold, so it shows no reader went through one (D-078).
+implementations: [rust, python, typescript]
+proto_matcher:
+  matcherList:
+    matchers:
+    - predicate:
+        singlePredicate:
+          input:
+            name: count
+            typedConfig:
+              '@type': type.googleapis.com/xuma.core.v1.MapInput
+              key: count
+              type: int
+          customMatch:
+            name: count
+            typedConfig:
+              '@type': type.googleapis.com/xuma.core.v1.Int64Matcher
+              exact: '9007199254740993'
+      onMatch:
+        action:
+          name: hit
+          typedConfig:
+            '@type': type.googleapis.com/xuma.core.v1.NamedAction
+            name: hit
+cases:
+- name: equal
+  context: { count: '9007199254740993' }
+  expect: hit
+- name: the_double_it_would_round_to
+  context: { count: '9007199254740992' }
+  expect: null
+
+---
+name: int64_empty_range
+description: >
+  A range no number is in is a rule that never fires, so it is refused when the
+  document loads. `{ start: 1 }` is the likely slip: `end` defaults to 0 (D-078).
+implementations: [rust, python, typescript]
+proto_matcher:
+  matcherList:
+    matchers:
+    - predicate:
+        singlePredicate:
+          input:
+            name: count
+            typedConfig:
+              '@type': type.googleapis.com/xuma.core.v1.MapInput
+              key: count
+              type: int
+          customMatch:
+            name: count
+            typedConfig:
+              '@type': type.googleapis.com/xuma.core.v1.Int64Matcher
+              range: { start: 1 }
+      onMatch:
+        action:
+          name: hit
+          typedConfig:
+            '@type': type.googleapis.com/xuma.core.v1.NamedAction
+            name: hit
+expect_error: true
+error_contains: contains no number
+
+---
+name: int64_no_comparison
+description: >
+  A matcher that names no comparison is refused (D-078).
+implementations: [rust, python, typescript]
+proto_matcher:
+  matcherList:
+    matchers:
+    - predicate:
+        singlePredicate:
+          input:
+            name: count
+            typedConfig:
+              '@type': type.googleapis.com/xuma.core.v1.MapInput
+              key: count
+              type: int
+          customMatch:
+            name: count
+            typedConfig:
+              '@type': type.googleapis.com/xuma.core.v1.Int64Matcher
+      onMatch:
+        action:
+          name: hit
+          typedConfig:
+            '@type': type.googleapis.com/xuma.core.v1.NamedAction
+            name: hit
+expect_error: true
+error_contains: Int64Matcher
+
+---
+name: int64_reads_only_int
+description: >
+  An input that reads text cannot feed an integer matcher; the mismatch is refused at
+  load (D-057, D-078).
+implementations: [rust, python, typescript]
+proto_matcher:
+  matcherList:
+    matchers:
+    - predicate:
+        singlePredicate:
+          input:
+            name: count
+            typedConfig:
+              '@type': type.googleapis.com/xuma.core.v1.MapInput
+              key: count
+              type: string
+          customMatch:
+            name: count
+            typedConfig:
+              '@type': type.googleapis.com/xuma.core.v1.Int64Matcher
+              exact: 1
+      onMatch:
+        action:
+          name: hit
+          typedConfig:
+            '@type': type.googleapis.com/xuma.core.v1.NamedAction
+            name: hit
+expect_error: true
+error_contains: but matcher supports
+
+---
+name: bool_expected_false
+description: >
+  `expected: false` is proto3's default value and is omitted on the way through
+  binary. It loaded as a missing field until 2026-12-25, so no rule could test for
+  false.
+implementations: [rust, python, typescript]
+proto_matcher:
+  matcherList:
+    matchers:
+    - predicate:
+        singlePredicate:
+          input:
+            name: admin
+            typedConfig:
+              '@type': type.googleapis.com/xuma.core.v1.MapInput
+              key: admin
+              type: bool
+          customMatch:
+            name: admin
+            typedConfig:
+              '@type': type.googleapis.com/xuma.core.v1.BoolMatcher
+              expected: false
+      onMatch:
+        action:
+          name: hit
+          typedConfig:
+            '@type': type.googleapis.com/xuma.core.v1.NamedAction
+            name: hit
+cases:
+- name: false_matches
+  context: { admin: 'false' }
+  expect: hit
+- name: true_does_not
+  context: { admin: 'true' }
+  expect: null
+- name: absent_does_not
+  context: {}
+  expect: null

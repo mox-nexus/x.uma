@@ -229,7 +229,8 @@ What rumi implements of the spec, so a gap is a known gap:
 | `SinglePredicate.custom_match` | implemented through the registry |
 | `OnMatch.keep_matching` | refused at load, which the spec allows a context to do |
 | `MatcherTree.custom_match`, `StringMatcher.custom` | refused at load |
-| `CelMatcher`, `IPMatcher`, `ServerNameMatcher`, the range matchers | not implemented |
+| `Int64Range` on one predicate | implemented through `xuma.core.v1.Int64Matcher` (D-078) |
+| `CelMatcher`, `IPMatcher`, `ServerNameMatcher`, `ListStringMatcher`, the range matchers | not implemented |
 
 Update this table in the change that moves a row.
 

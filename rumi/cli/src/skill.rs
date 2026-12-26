@@ -202,6 +202,7 @@ fn description(type_url: &str) -> &'static str {
         "xuma.core.v1.MapInput" => "reads the context map",
         "xuma.core.v1.StringMatcher" => "Exact / Prefix / Suffix / Contains / Regex",
         "xuma.core.v1.BoolMatcher" => "matches a boolean value",
+        "xuma.core.v1.Int64Matcher" => "integer: exact / range / greaterThan / lessThan",
         "xuma.http.v1.PathInput" => "request path, without query string",
         "xuma.http.v1.MethodInput" => "request method",
         "xuma.http.v1.HeaderInput" => "one header",
