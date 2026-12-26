@@ -229,7 +229,7 @@ impl<Ctx: 'static> Default for RegistryBuilder<Ctx> {
     }
 }
 
-/// Register core built-in matchers (`BoolMatcher`, `StringMatcher`).
+/// Register core built-in matchers (`BoolMatcher`, `Int64Matcher`).
 ///
 /// Call this in domain `register()` functions to avoid duplicating core matcher
 /// registrations. Domain-specific inputs are then added on top.
@@ -244,12 +244,14 @@ impl<Ctx: 'static> Default for RegistryBuilder<Ctx> {
 /// ```
 #[must_use]
 pub fn register_core_matchers<Ctx: 'static>(builder: RegistryBuilder<Ctx>) -> RegistryBuilder<Ctx> {
-    use crate::BoolMatcher;
+    use crate::{BoolMatcher, Int64Matcher};
 
-    // `valueMatch` compares strings only, so a boolean has nowhere else to go;
+    // `valueMatch` compares strings only, so other types have nowhere else to go;
     // `xuma.core.v1.StringMatcher` is not registered because `valueMatch`
     // already says it (D-041).
-    builder.matcher::<BoolMatcher>("xuma.core.v1.BoolMatcher")
+    builder
+        .matcher::<BoolMatcher>("xuma.core.v1.BoolMatcher")
+        .matcher::<Int64Matcher>("xuma.core.v1.Int64Matcher")
 }
 
 /// Builder for constructing an [`ActionRegistry`].
@@ -847,8 +849,9 @@ mod tests {
             .build();
 
         assert_eq!(registry.input_count(), 1);
-        assert_eq!(registry.matcher_count(), 1);
+        assert_eq!(registry.matcher_count(), 2);
         assert!(registry.contains_matcher("xuma.core.v1.BoolMatcher"));
+        assert!(registry.contains_matcher("xuma.core.v1.Int64Matcher"));
         assert!(!registry.contains_matcher("xuma.core.v1.StringMatcher"));
     }
 
@@ -1381,10 +1384,10 @@ mod tests {
     fn introspection_matcher_type_urls() {
         let registry = register_core_matchers(RegistryBuilder::<TestCtx>::new()).build();
 
-        let urls = registry.matcher_type_urls();
-        assert_eq!(urls.len(), 1);
-        assert!(urls.contains(&"xuma.core.v1.BoolMatcher"));
-        assert!(!urls.contains(&"xuma.core.v1.StringMatcher"));
+        assert_eq!(
+            registry.matcher_type_urls(),
+            vec!["xuma.core.v1.BoolMatcher", "xuma.core.v1.Int64Matcher"]
+        );
     }
 
     fn exact_x() -> PredicateIr {

@@ -10,8 +10,10 @@
 //! - [`PrefixMatcher`] — String prefix match
 //! - [`SuffixMatcher`] — String suffix match
 //! - [`ContainsMatcher`] — String contains match
+//! - [`BoolMatcher`] — Boolean equality
+//! - [`Int64Matcher`] — Integer comparison
 
-use crate::{MatchResult, MatchingData};
+use crate::{MatchResult, MatcherError, MatchingData};
 use std::fmt::Debug;
 
 /// Matches against type-erased [`MatchingData`].
@@ -271,6 +273,98 @@ impl InputMatcher for BoolMatcher {
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
+// Integer Matcher
+// ═══════════════════════════════════════════════════════════════════════════════
+
+/// Integer comparison: equal, in a range, greater or less.
+///
+/// A comparison no integer satisfies cannot be built, because a rule that
+/// never fires reads like one that does.
+///
+/// # Example
+///
+/// ```
+/// use rumi_core::{InputMatcher, Int64Matcher, MatchingData};
+///
+/// let some = Int64Matcher::greater_than(0).unwrap();
+/// assert!(some.matches(&MatchingData::Int(10)).is_match());
+/// assert!(!some.matches(&MatchingData::Int(0)).is_match());
+/// assert!(Int64Matcher::range(5, 5).is_err());
+/// ```
+#[derive(Debug, Clone)]
+pub struct Int64Matcher {
+    accepted: std::ops::RangeInclusive<i64>,
+}
+
+impl Int64Matcher {
+    /// Match one value.
+    #[must_use]
+    pub fn exact(value: i64) -> Self {
+        Self {
+            accepted: value..=value,
+        }
+    }
+
+    /// Match `[start, end)`, the bounds of xDS `Int64Range`.
+    ///
+    /// # Errors
+    ///
+    /// [`MatcherError::InvalidConfig`] if `end` is not above `start`.
+    pub fn range(start: i64, end: i64) -> Result<Self, MatcherError> {
+        if start >= end {
+            return Err(matches_nothing(&format!("range [{start}, {end})")));
+        }
+        Ok(Self {
+            accepted: start..=end - 1,
+        })
+    }
+
+    /// Match every value above `bound`.
+    ///
+    /// # Errors
+    ///
+    /// [`MatcherError::InvalidConfig`] if `bound` is [`i64::MAX`].
+    pub fn greater_than(bound: i64) -> Result<Self, MatcherError> {
+        let first = bound
+            .checked_add(1)
+            .ok_or_else(|| matches_nothing(&format!("greater than {bound}")))?;
+        Ok(Self {
+            accepted: first..=i64::MAX,
+        })
+    }
+
+    /// Match every value below `bound`.
+    ///
+    /// # Errors
+    ///
+    /// [`MatcherError::InvalidConfig`] if `bound` is [`i64::MIN`].
+    pub fn less_than(bound: i64) -> Result<Self, MatcherError> {
+        let last = bound
+            .checked_sub(1)
+            .ok_or_else(|| matches_nothing(&format!("less than {bound}")))?;
+        Ok(Self {
+            accepted: i64::MIN..=last,
+        })
+    }
+}
+
+fn matches_nothing(comparison: &str) -> MatcherError {
+    MatcherError::InvalidConfig {
+        source: format!("Int64Matcher: {comparison} contains no number"),
+    }
+}
+
+impl InputMatcher for Int64Matcher {
+    fn matches(&self, value: &MatchingData) -> MatchResult {
+        MatchResult::from(matches!(value, MatchingData::Int(n) if self.accepted.contains(n)))
+    }
+
+    fn supported_types(&self) -> &[&'static str] {
+        &["int"]
+    }
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
 // StringMatcher (xDS Unified)
 // ═══════════════════════════════════════════════════════════════════════════════
 
@@ -438,17 +532,19 @@ impl InputMatcher for StringMatcher {
 
 #[cfg(feature = "registry")]
 mod into_input_matcher {
-    use super::{BoolMatcher, InputMatcher, StringMatcher};
+    use super::{BoolMatcher, InputMatcher, Int64Matcher, StringMatcher};
     use crate::registry::InputMatcherFactory;
     use crate::MatcherError;
-    use serde::Deserialize;
+    use serde::{Deserialize, Deserializer};
 
     // ── BoolMatcher ──────────────────────────────────────────────────────────
 
     /// Configuration for constructing a [`BoolMatcher`] via the registry.
     #[derive(Debug, Clone, Deserialize)]
     pub struct BoolMatcherConfig {
-        /// The boolean value to match against.
+        /// The boolean value to match against. proto3 omits `false`, so an
+        /// absent field is `false`.
+        #[serde(default)]
         pub expected: bool,
     }
 
@@ -457,6 +553,81 @@ mod into_input_matcher {
 
         fn from_config(config: Self::Config) -> Result<Box<dyn InputMatcher>, MatcherError> {
             Ok(Box::new(BoolMatcher::new(config.expected)))
+        }
+    }
+
+    // ── Int64Matcher ─────────────────────────────────────────────────────────
+
+    /// Configuration for constructing an [`Int64Matcher`] via the registry.
+    /// Exactly one field is set.
+    #[derive(Debug, Clone, Deserialize)]
+    #[serde(rename_all = "camelCase", deny_unknown_fields)]
+    pub struct Int64MatcherConfig {
+        /// `[start, end)`.
+        pub range: Option<Int64RangeConfig>,
+        /// Equality.
+        #[serde(default, deserialize_with = "some_int64")]
+        pub exact: Option<i64>,
+        /// Strictly above.
+        #[serde(default, deserialize_with = "some_int64")]
+        pub greater_than: Option<i64>,
+        /// Strictly below.
+        #[serde(default, deserialize_with = "some_int64")]
+        pub less_than: Option<i64>,
+    }
+
+    /// xDS `Int64Range`. An omitted bound is 0, as proto3 has it.
+    #[derive(Debug, Clone, Deserialize)]
+    #[serde(deny_unknown_fields)]
+    pub struct Int64RangeConfig {
+        /// The first value in the range.
+        #[serde(default, deserialize_with = "int64")]
+        pub start: i64,
+        /// The first value past the range.
+        #[serde(default, deserialize_with = "int64")]
+        pub end: i64,
+    }
+
+    /// protojson writes an int64 as a string and accepts a number.
+    fn int64<'de, D: Deserializer<'de>>(deserializer: D) -> Result<i64, D::Error> {
+        #[derive(Deserialize)]
+        #[serde(untagged)]
+        enum Int64 {
+            Number(i64),
+            Text(String),
+        }
+        match Int64::deserialize(deserializer)? {
+            Int64::Number(value) => Ok(value),
+            Int64::Text(text) => text.parse().map_err(serde::de::Error::custom),
+        }
+    }
+
+    fn some_int64<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Option<i64>, D::Error> {
+        int64(deserializer).map(Some)
+    }
+
+    impl InputMatcherFactory for Int64Matcher {
+        type Config = Int64MatcherConfig;
+
+        fn from_config(config: Self::Config) -> Result<Box<dyn InputMatcher>, MatcherError> {
+            let Int64MatcherConfig {
+                range,
+                exact,
+                greater_than,
+                less_than,
+            } = config;
+            Ok(Box::new(match (range, exact, greater_than, less_than) {
+                (Some(range), None, None, None) => Int64Matcher::range(range.start, range.end)?,
+                (None, Some(value), None, None) => Int64Matcher::exact(value),
+                (None, None, Some(bound), None) => Int64Matcher::greater_than(bound)?,
+                (None, None, None, Some(bound)) => Int64Matcher::less_than(bound)?,
+                _ => {
+                    return Err(MatcherError::InvalidConfig {
+                        source: "Int64Matcher needs one of range, exact, greaterThan or lessThan"
+                            .into(),
+                    })
+                }
+            }))
         }
     }
 
@@ -566,6 +737,21 @@ mod tests {
         assert!(!matcher
             .matches(&MatchingData::String("true".into()))
             .is_match());
+    }
+
+    #[test]
+    fn an_integer_bound_at_the_edge_of_i64_is_exact_or_refused() {
+        let hit = |m: &Int64Matcher, n| m.matches(&MatchingData::Int(n)).is_match();
+
+        let above = Int64Matcher::greater_than(i64::MAX - 1).unwrap();
+        assert!(hit(&above, i64::MAX) && !hit(&above, i64::MAX - 1));
+        let below = Int64Matcher::less_than(i64::MIN + 1).unwrap();
+        assert!(hit(&below, i64::MIN) && !hit(&below, i64::MIN + 1));
+
+        assert!(Int64Matcher::greater_than(i64::MAX).is_err());
+        assert!(Int64Matcher::less_than(i64::MIN).is_err());
+        assert!(Int64Matcher::range(2, 1).is_err());
+        assert!(!above.matches(&"9223372036854775807".into()).is_match());
     }
 
     #[test]

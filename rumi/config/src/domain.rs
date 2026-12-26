@@ -587,5 +587,6 @@ pub fn named_actions() -> ActionRegistry<()> {
 pub fn core_types() -> AnyResolverBuilder {
     AnyResolverBuilder::new()
         .register::<crate::xuma::core::v1::BoolMatcher>("xuma.core.v1.BoolMatcher")
+        .register::<crate::xuma::core::v1::Int64Matcher>("xuma.core.v1.Int64Matcher")
         .register::<crate::xuma::core::v1::NamedAction>("xuma.core.v1.NamedAction")
 }
