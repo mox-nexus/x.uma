@@ -72,8 +72,8 @@ that agent host's own output and exit codes. The agent hosts are `claude_code`
 and `antigravity`. The name is required, because a guess that was wrong would
 answer in words the agent host does not understand.
 
-If anything fails, a missing config included, the answer is that agent host's
-refusal. [Gate an agent's tool call](../how-to/claude-hook.md) shows how to
+If a tool call cannot be decided, for want of a config included, the answer is
+that agent host's refusal. [Gate an agent's tool call](../how-to/claude-hook.md) shows how to
 install one.
 
 ## check

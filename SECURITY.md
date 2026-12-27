@@ -91,7 +91,9 @@ Named so they are not removed by someone who does not know what they hold up.
    stack exhaustion. Changing deserializer, or calling
    `disable_recursion_limit()`, removes it silently.
 2. `serde_yaml` rejects YAML alias bombs. Whatever replaces it must be re-tested
-   for this; the crate is archived upstream and a migration is planned.
+   for this; the crate is archived upstream and a migration is planned. It
+   takes seconds to refuse YAML nested tens of thousands deep, within the size
+   limit. Only the `xuma` command reads YAML, from a file its user names.
 3. `REGEX_SIZE_LIMIT` and `REGEX_DFA_SIZE_LIMIT`, set on `RegexBuilder` — the
    only caps on a single compiled regex.
 4. `AnyResolver` is a closed-world allowlist with decoders monomorphised at

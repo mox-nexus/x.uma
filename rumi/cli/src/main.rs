@@ -11,6 +11,7 @@ use std::path::Path;
 use std::process::ExitCode;
 
 use rumi_config::domain::{find, Domain, DomainMatcher, TraceStep};
+use rumi_config::protojson::{check_document_size, UniqueKeys};
 use serde_json::Value;
 
 mod hook;
@@ -198,17 +199,25 @@ fn info(args: &[OsString]) -> Result<ExitCode, String> {
 fn read_config(path: &OsStr) -> Result<Value, String> {
     let path = Path::new(path);
     let shown = path.display();
-    let text =
-        std::fs::read_to_string(path).map_err(|e| format!("could not read \"{shown}\": {e}"))?;
-    rumi_config::protojson::check_document_size(&text).map_err(|e| e.to_string())?;
-    if path
+    let unreadable = |e: std::io::Error| format!("could not read \"{shown}\": {e}");
+    // A pipe or a device may never end, and a hook that never answers is one
+    // the agent host gives up on and lets the call through.
+    if !std::fs::metadata(path).map_err(unreadable)?.is_file() {
+        return Err(format!("could not read \"{shown}\": it is not a file"));
+    }
+    let text = std::fs::read_to_string(path).map_err(unreadable)?;
+    check_document_size(&text).map_err(|e| e.to_string())?;
+    let UniqueKeys(document) = if path
         .extension()
         .is_some_and(|e| e.eq_ignore_ascii_case("json"))
     {
-        serde_json::from_str(&text).map_err(|e| format!("\"{shown}\" is not JSON: {e}"))
+        serde_json::from_str(&text)
+            .map_err(|e| format!("could not read \"{shown}\" as JSON: {e}"))?
     } else {
-        serde_yaml::from_str(&text).map_err(|e| format!("\"{shown}\" is not YAML: {e}"))
-    }
+        serde_yaml::from_str(&text)
+            .map_err(|e| format!("could not read \"{shown}\" as YAML: {e}"))?
+    };
+    Ok(document)
 }
 
 fn load(domain: &Domain, document: &Value) -> Result<DomainMatcher, String> {
@@ -257,7 +266,8 @@ fn domain_of<'a>(
     })
 }
 
-/// Every type the document names, without the prefix.
+/// Every type the document names, without the prefix. What is beside an
+/// `@type` is that type's own config, where a second one is only text.
 fn types(document: &Value) -> BTreeSet<String> {
     let mut found = BTreeSet::new();
     let mut left = vec![document];
@@ -266,8 +276,9 @@ fn types(document: &Value) -> BTreeSet<String> {
             Value::Object(fields) => {
                 if let Some(Value::String(url)) = fields.get("@type") {
                     found.extend(url.rsplit('/').next().map(str::to_owned));
+                } else {
+                    left.extend(fields.values());
                 }
-                left.extend(fields.values());
             }
             Value::Array(items) => left.extend(items),
             _ => {}
