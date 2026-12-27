@@ -71,24 +71,24 @@ onNoMatch:
 ## Validate with the CLI
 
 ```bash
-$ rumi check http routes.yaml
-Config valid
-  rules:     2
+$ xuma check routes.yaml
+valid
+  domain:    http
   inputs:    xuma.http.v1.MethodInput, xuma.http.v1.PathInput
+  actions:   3
   fallback:  yes
 ```
 
 ## Run with the CLI
 
+The context goes in on stdin as JSON, and the result comes out as one line of it:
+
 ```bash
-$ rumi run http routes.yaml --method GET --path /api/users
-api_read
+$ echo '{"headers": {":method": "GET", ":path": "/api/users"}}' | xuma match routes.yaml
+{"action":{"config":{"name":"api_read"},"index":0,"name":"api_read","type_url":"xuma.core.v1.NamedAction"},"fallback":false,"kind":"action"}
 
-$ rumi run http routes.yaml --method GET --path /health
-health
-
-$ rumi run http routes.yaml --method DELETE --path /other
-not_found
+$ echo '{"headers": {":method": "DELETE", ":path": "/other"}}' | xuma match routes.yaml
+{"action":{"config":{"name":"not_found"},"index":2,"name":"not_found","type_url":"xuma.core.v1.NamedAction"},"fallback":true,"kind":"action"}
 ```
 
 ## Load in Your App

@@ -65,7 +65,7 @@ input:
     required: true
 ```
 
-A required value that is absent leaves the evaluation **undecided**, the way Envoy treats insufficient data. `not` passes it through unchanged. An `and` stops at the first child that is not a match, and an `or` still matches if another child does. A list or tree that meets it stops: no later rule fires, and neither does `on_no_match`. The result says `undecided: true`, and your host applies its own default. `rumi run claude` blocks, as it does for every other case where it cannot decide.
+A required value that is absent leaves the evaluation **undecided**. `not` passes it through unchanged. An `and` stops at the first child that is not a match, and an `or` still matches if another child does. A list or tree that meets it stops: no later rule fires, and neither does `on_no_match`. The result's kind is `undecided`, and your host applies its own default. `xuma hook` refuses, as it does for every other case where it cannot decide.
 
 ## Immutability
 

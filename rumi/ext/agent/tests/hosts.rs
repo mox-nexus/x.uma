@@ -4,7 +4,7 @@
 //! The two payload files are the `PreToolUse` input examples of each agent
 //! host's hook documentation, as published.
 
-use rumi_agent::{host_adapter, load, Answer, Decision, Outcome, Verdict, HOSTS};
+use rumi_config::domain::{Answer, HostAdapter};
 use serde_json::{json, Value};
 
 const CLAUDE_CODE: &[u8] = include_bytes!("payloads/claude_code_pre_tool_use.json");
@@ -12,32 +12,84 @@ const ANTIGRAVITY: &[u8] = include_bytes!("payloads/antigravity_pre_tool_use.jso
 
 const REASON: &str = "no";
 
-fn outcomes() -> [(&'static str, Outcome); 5] {
-    let decision = |v| Outcome::Decision(Decision::new(v, REASON).unwrap());
-    [
-        ("allow", decision(Verdict::Allow)),
-        ("deny", decision(Verdict::Deny)),
-        ("ask", decision(Verdict::Ask)),
-        ("no_match", Outcome::NoMatch),
-        (
-            "undecided",
-            Outcome::Undecided {
-                reason: REASON.into(),
-            },
-        ),
-    ]
+/// What an adapter says when a `required` value was absent.
+const UNDECIDED: &str = "the rules could not decide: a value they require is absent";
+
+fn host_adapter(name: &str) -> &'static dyn HostAdapter {
+    let agent = rumi_agent::domain();
+    let host = agent.hosts().iter().find(|h| h.name() == name);
+    *host.unwrap()
 }
 
-/// The answers for one event: the five outcomes in order, then the failure.
+/// The answer to `payload` under `rules`, as a hook command gives it.
+fn hook(host: &str, rules: &str, payload: &[u8]) -> Answer {
+    let rules = rumi_agent::domain().load(rules).unwrap();
+    let adapter = host_adapter(host);
+    let context = adapter.context(payload).unwrap();
+    adapter.answer(payload, Ok(rules.evaluate(context).unwrap()))
+}
+
+/// Rules that end every event in this verdict.
+fn always(verdict: &str, reason: &str) -> String {
+    json!({
+        "matcherList": {"matchers": []},
+        "onNoMatch": {"action": {"name": "always", "typedConfig": {
+            "@type": "type.googleapis.com/xuma.agent.v1.Decision",
+            "verdict": verdict,
+            "reason": reason,
+        }}},
+    })
+    .to_string()
+}
+
+/// Rules that read a `required` value no payload here has.
+fn undecided(host: &str) -> String {
+    json!({"matcherList": {"matchers": [{
+        "predicate": {"singlePredicate": {
+            "input": {"name": "x", "typedConfig": {
+                "@type": "type.googleapis.com/xuma.agent.v1.FieldInput",
+                "path": ["payload", host, "no such field"],
+                "required": true,
+            }},
+            "valueMatch": {"exact": "x"},
+        }},
+        "onMatch": {"action": {"name": "x", "typedConfig": {
+            "@type": "type.googleapis.com/xuma.agent.v1.Decision",
+            "verdict": "VERDICT_ALLOW",
+        }}},
+    }]}})
+    .to_string()
+}
+
+/// The answers for one event: allow, deny, ask, no match, undecided, and
+/// could not evaluate.
 fn answers(host: &str, event_field: &str, event: &str) -> Vec<Answer> {
-    let adapter = host_adapter(host).unwrap();
     let payload = json!({ event_field: event }).to_string();
-    let ctx = adapter.context(payload.as_bytes()).unwrap();
-    outcomes()
-        .iter()
-        .map(|(_, outcome)| adapter.answer(&ctx, outcome))
-        .chain([adapter.failure(payload.as_bytes(), REASON)])
-        .collect()
+    let payload = payload.as_bytes();
+    let rules = [
+        always("VERDICT_ALLOW", REASON),
+        always("VERDICT_DENY", REASON),
+        always("VERDICT_ASK", REASON),
+        r#"{"matcherList": {"matchers": []}}"#.to_owned(),
+        undecided(host),
+    ];
+    let mut answers: Vec<_> = rules.iter().map(|r| hook(host, r, payload)).collect();
+    answers.push(host_adapter(host).answer(payload, Err(REASON)));
+    answers
+}
+
+/// `answer` with the undecided reason where the table says `REASON`.
+fn saying_undecided(answer: Answer) -> Answer {
+    let stdout = answer.stdout.map(|v| {
+        let quoted = |s: &str| format!("\"{s}\"");
+        serde_json::from_str(&v.to_string().replace(&quoted(REASON), &quoted(UNDECIDED))).unwrap()
+    });
+    let stderr = answer.stderr.map(|_| UNDECIDED.to_owned());
+    Answer {
+        stdout,
+        stderr,
+        ..answer
+    }
 }
 
 fn out(stdout: Value) -> Answer {
@@ -71,6 +123,11 @@ fn check(host: &str, event_field: &str, event: &str, expected: [Answer; 6]) {
         .zip(expected)
         .zip(labels)
     {
+        let want = if label == "undecided" {
+            saying_undecided(want)
+        } else {
+            want
+        };
         assert_eq!(got, want, "{host} {event} {label}");
     }
 }
@@ -225,7 +282,7 @@ fn antigravity_answers_each_row_of_its_table() {
 /// cannot parse, so no row may produce either.
 #[test]
 fn antigravity_always_exits_zero_with_one_json_object() {
-    let adapter = host_adapter("antigravity").unwrap();
+    let adapter = host_adapter("antigravity");
     for event in ["PreToolUse", "Stop", "PreInvocation", "PostToolUse", "New"] {
         for answer in answers("antigravity", "hookEventName", event) {
             assert_eq!(answer.exit_code, 0, "{event}");
@@ -234,7 +291,7 @@ fn antigravity_always_exits_zero_with_one_json_object() {
     }
     for broken in [&b""[..], b"not json", b"[]", b"{\"hookEventName\": 7}"] {
         assert_eq!(
-            adapter.failure(broken, REASON),
+            adapter.answer(broken, Err(REASON)),
             out(json!({"decision": "deny", "reason": REASON})),
             "a payload that cannot name its event may be a tool call"
         );
@@ -243,19 +300,16 @@ fn antigravity_always_exits_zero_with_one_json_object() {
 
 #[test]
 fn claude_code_blocks_when_the_payload_cannot_name_its_event() {
-    let adapter = host_adapter("claude_code").unwrap();
+    let adapter = host_adapter("claude_code");
     for broken in [&b""[..], b"not json", b"{}"] {
-        assert_eq!(adapter.failure(broken, REASON), stderr(2));
+        assert_eq!(adapter.answer(broken, Err(REASON)), stderr(2));
     }
 }
 
 #[test]
 fn an_allow_without_a_reason_sends_none_to_claude_code() {
-    let adapter = host_adapter("claude_code").unwrap();
-    let ctx = adapter.context(CLAUDE_CODE).unwrap();
-    let allow = Outcome::Decision(Decision::new(Verdict::Allow, "").unwrap());
     assert_eq!(
-        adapter.answer(&ctx, &allow),
+        hook("claude_code", &always("VERDICT_ALLOW", ""), CLAUDE_CODE),
         out(json!({"hookSpecificOutput": {
             "hookEventName": "PreToolUse",
             "permissionDecision": "allow",
@@ -265,8 +319,8 @@ fn an_allow_without_a_reason_sends_none_to_claude_code() {
 
 #[test]
 fn a_payload_of_the_other_agent_host_is_refused() {
-    let claude_code = host_adapter("claude_code").unwrap();
-    let antigravity = host_adapter("antigravity").unwrap();
+    let claude_code = host_adapter("claude_code");
+    let antigravity = host_adapter("antigravity");
     assert!(claude_code.context(ANTIGRAVITY).is_err());
     assert!(antigravity.context(CLAUDE_CODE).is_err());
     assert!(claude_code.context(b"[]").is_err());
@@ -274,13 +328,13 @@ fn a_payload_of_the_other_agent_host_is_refused() {
 }
 
 #[test]
-fn the_agent_host_is_named_and_never_guessed() {
-    assert_eq!(HOSTS, ["claude_code", "antigravity"]);
-    for host in HOSTS {
-        assert_eq!(host_adapter(host).unwrap().name(), *host);
-    }
-    assert!(host_adapter("claude").is_none());
-    assert!(host_adapter("").is_none());
+fn the_domain_names_its_agent_hosts() {
+    let names: Vec<_> = rumi_agent::domain()
+        .hosts()
+        .iter()
+        .map(|h| h.name())
+        .collect();
+    assert_eq!(names, ["claude_code", "antigravity"]);
 }
 
 /// One rule set, a tree keyed on `host`, serving both: `npm test` asks on
@@ -314,11 +368,7 @@ const RULES: &str = r#"{
 }"#;
 
 fn run(host: &str, payload: &[u8]) -> Answer {
-    let rules = load(RULES).unwrap();
-    let adapter = host_adapter(host).unwrap();
-    let ctx = adapter.context(payload).unwrap();
-    let outcome = Outcome::new(rules.evaluate(&ctx), || "undecided".into());
-    adapter.answer(&ctx, &outcome)
+    hook(host, RULES, payload)
 }
 
 #[test]

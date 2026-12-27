@@ -43,7 +43,7 @@ this core, not copies of it.
 ```
                     ┌─────────────────────────────────┐
                     │         Domain Adapters         │
-                    │ xuma.http xuma.claude xuma.grpc │
+                    │ xuma.http xuma.agent  xuma.grpc │
                     └───────────────┬─────────────────┘
                                     │
                     ┌───────────────▼─────────────────┐
@@ -90,14 +90,13 @@ All x.uma extensions use the `xuma` proto package namespace:
 xuma.core.v1      # Base types, registry
 xuma.http.v1      # HTTP matching
 xuma.agent.v1     # Agent events (Claude Code, Antigravity)
-xuma.claude.v1    # Claude Code hooks, replaced by xuma.agent.v1 (D-075)
 xuma.grpc.v1      # gRPC matching
 ```
 
 Type URLs:
 - `type.googleapis.com/xuma.core.v1.MapInput`
 - `type.googleapis.com/xuma.http.v1.HeaderInput`
-- `type.googleapis.com/xuma.claude.v1.HookContext`
+- `type.googleapis.com/xuma.agent.v1.FieldInput`
 
 ## Project Structure
 
@@ -131,7 +130,7 @@ x.uma/
 | 4 | HTTP Domain (ext_proc model) | ✅ Done |
 | 5, 6 | Pure Python and pure TypeScript engines | Retired 2026-09-08 (D-051) |
 | 7 | xuma: PyO3 Python bindings | ✅ Done |
-| 7.5 | Claude domain: trace + HookMatch compiler (a **feature of `rumi-core`**, not a crate) | ✅ Done |
+| 7.5 | Trace; the `agent` domain with Claude Code and Antigravity hooks (`rumi-agent`) | ✅ Done |
 | 8 | xuma: wasm-bindgen TypeScript bindings | ✅ Done |
 | 9 | Benchmarks: engine and both bindings | ⚠️ Runs, not guarded |
 | 10 | TypedExtensionConfig Registry (`DataInputFactory`, `RegistryBuilder`) | ✅ Done |
@@ -171,19 +170,17 @@ What each ⚠️ needs to become ✅:
 Decisions of record live in [`DECISIONS.md`](DECISIONS.md). Read it before
 revisiting anything below.
 
-**The 0.1.0 surface is decided and not yet built** (D-070 to D-073, 2026-11-29):
-one `Matcher.from_config(domain, config).match(context)`, a Claude domain that
-reads the payload by path or CEL, six crates. Everything below this line that
-describes classes, crates or the Claude domain describes the tree as it is, which
-those decisions replace.
+**The 0.1.0 surface** (D-070 to D-078): one `Matcher.from_config(domain,
+config).match(context)` in Python and TypeScript, the `xuma` command, and the
+domains `kv`, `http` and `agent`. Still to land: `rumi-cel` with `CelInput`
+(D-072) and the authoring form (D-074).
 
 **Publish status — nothing is published yet.** Names are *chosen, not reserved*.
 There are **five** crates: `rumi-core` (library `rumi_core`), `rumi-config`,
-`rumi-http`, `rumi-agent`, `rumi-cli`. `rumi-kv` folded into `rumi-config` and
+`rumi-http`, `rumi-agent`, `xuma` (the command, D-076). `rumi-kv` folded into `rumi-config` and
 `rumi-proto` became `rumi-config` under D-073. `rumi-agent` (D-075) holds the
-`agent` domain and its two host adapters; the CLI and the bindings still run
-core's `claude` feature until they move to it. `rumi-cel` and the `xuma`
-command crate (D-076) are still to land. `scripts/check-publishable.mjs` derives the list from
+`agent` domain and its two host adapters. `rumi-cel` is still to land.
+`scripts/check-publishable.mjs` derives the list from
 `cargo metadata` and fails if the workflow disagrees.
 
 Outside Cargo: `xuma` on PyPI and npm, one package each (D-077). Both were
@@ -252,7 +249,7 @@ pub struct SinglePredicate<Ctx> {
 ```
 
 **Why this works:**
-- `InputMatcher` is non-generic → same `ExactMatcher` works for HTTP, Claude, test contexts
+- `InputMatcher` is non-generic → same `ExactMatcher` works for HTTP, agent, test contexts
 - No GATs or complex lifetimes needed
 - Battle-tested at Google scale (Envoy uses this approach)
 
@@ -298,7 +295,7 @@ Policy lives ABOVE the matcher (Istio pattern), not inside it.
 | **No "Policy" type in core** | The `A` parameter is the composition seam. Core doesn't interpret actions. |
 | **Use "matcher engine" in docs** | Not "policy engine". Align vocabulary with what the code actually does. |
 | **`NamedMatcher` over `Policy`** | If naming metadata is ever needed, use truthful names (Karman). |
-| **Domain compilers own the vocabulary** | `rumi-http` has `HttpRouteMatch`; the `claude` feature of `rumi-core` has `HookMatch`. |
+| **Domain compilers own the vocabulary** | `rumi-http` has `HttpRouteMatch`. |
 | **Cross-domain = pipeline** | Different `Ctx` types are incomparable. Combine actions, not contexts. |
 
 **Strategic path:** Build domain compilers now. Extract policy abstraction only when a second integration reveals cross-domain pain. The deliberation report is not in the repo; this table is the record of it.
@@ -310,17 +307,8 @@ Each domain adapter provides a **compiler** that transforms user-friendly config
 | Domain | Config Type | Compiler | Output |
 |--------|------------|----------|--------|
 | HTTP | `HttpRouteMatch` | `compile_route_matches()` | `Matcher<HttpMessage, A>` |
-| Claude | `HookMatch` | `compile_hook_matches()` | `Matcher<HookContext, A>` |
 
 The compiler is the "door handle" — it makes the matcher engine usable without manual tree construction.
-
-### Claude Domain Compiler (`rumi-core`, feature = "claude")
-
-Its types, parallel to rumi-http's gateway:
-- `HookMatch` — match conditions for Claude Code hook events
-- `HookMatchExt` — extension trait for compile convenience
-- `compile_hook_matches()` — transforms `HookMatch` configs into `Matcher<HookContext, A>`
-- `evaluate_with_trace()` — returns the decision AND the path through the matcher tree
 
 ## rumi Crate Structure
 
@@ -333,8 +321,7 @@ rumi/
 │   ├── Cargo.toml
 │   └── src/
 │       ├── lib.rs
-│       ├── matcher.rs, predicate.rs, ...
-│       └── claude/     # Claude Code hooks (feature = "claude")
+│       └── matcher.rs, predicate.rs, ...
 ├── config/             # Config types, loading, the kv domain (package: rumi-config) ▲
 │   ├── Cargo.toml
 │   └── src/
@@ -348,7 +335,7 @@ rumi/
 │   ├── http/           # rumi-http (HTTP matching) ▲
 │   ├── agent/          # rumi-agent (agent events; claude_code and antigravity adapters) ▲
 │   └── test/           # rumi-test (conformance harness)
-├── cli/                # rumi-cli — binary `rumi` ▲
+├── cli/                # xuma — the `xuma` command ▲
 ├── docs-tests/         # compiles the Rust blocks in docs/content
 └── crusts/             # Language bindings (🦀 crustacean → crusty)
     ├── python/         # PyO3 → xuma wheel on PyPI (maturin)
@@ -356,24 +343,23 @@ rumi/
 ```
 
 **▲ marks the five crates published to crates.io**, in dependency order:
-`rumi-core` → `rumi-config` → `rumi-http` → `rumi-agent` → `rumi-cli`. That is the
+`rumi-core` → `rumi-config` → `rumi-http` → `rumi-agent` → `xuma`. That is the
 order `release.yml` uses and `scripts/check-publishable.mjs` enforces.
 
 The rest are `publish = false` *as Cargo crates*, which is not the same as
 unpublished: both crusts ship to PyPI and npm through `release-crust.yml` and
 `wasm-pack`. 
 
-**Extension pattern:** Claude is a feature, HTTP is a separate crate:
+**Extension pattern:** a domain is a separate crate beside the core:
 
 ```toml
 [dependencies]
-rumi-core = { version = "0.0.2", features = ["claude"] }
+rumi-core = "0.0.2"
 rumi-http = "0.0.2"
 ```
 
 ```rust
 use rumi_core::prelude::*;
-use rumi_core::claude::{HookContext, HookMatchExt};
 use rumi_http::{HeaderInput, HttpMessage};
 ```
 

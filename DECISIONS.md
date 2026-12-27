@@ -261,6 +261,23 @@ and `release.yml` take `rumi-agent` where D-073 said `rumi-claude`.
   bindings, its last users, move to this crate; removing it first would leave
   them without a hook.
 
+*Recorded 2026-12-27, with the command.* The four verbs of item 8 are built,
+and core's `claude` feature and `xuma.claude.v1` are gone. What the build
+settled:
+
+- The adapter trait, `HostAdapter`, and its `Answer` live in `rumi-config`
+  beside `Domain`, so the command reads them without naming a domain. An
+  adapter answers a result or a failure through one method, so neither can be
+  forgotten.
+- A panic is caught around the evaluation rather than in a panic hook, which
+  could not return the agent host's exit code.
+- An agent host the command does not know exits 2. That refuses on Claude
+  Code and fails open on Antigravity, and no answer could do both.
+- `xuma skill` prints the guide that `rumi --skill` printed. It lists each
+  type's fields, so `info --verbose` is dropped.
+- `check --host`, and its warning about a `required` read outside a host
+  branch, are not built. Adding them later breaks no one.
+
 **Open, and blocking the "working hook" proof, not the freeze.** Whether
 Antigravity's `{}` and `allow` skip its own approval of a tool call. If they
 do, no match cannot be silence there. A headless run cannot answer it: with

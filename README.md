@@ -28,7 +28,7 @@ Once released, the runtimes install as:
 **Rust** — the engine:
 ```bash
 cargo add rumi-core rumi-http
-cargo install rumi-cli   # binary: rumi
+cargo install xuma       # the xuma command
 ```
 
 **Python** — the engine, bound through PyO3:
@@ -146,23 +146,22 @@ Context → DataInput → MatchingData → InputMatcher → bool
            specific                    agnostic
 ```
 
-`DataInput` extracts a value from your context (an HTTP request, a hook event). `InputMatcher` tests that value. The two halves are separate: an `ExactMatcher` doesn't know whether it's checking an HTTP path or a Claude tool name — it matches data. This is why the same config file works in every runtime: there is one engine, and the bindings hand it the same document.
+`DataInput` extracts a value from your context (an HTTP request, a hook event). `InputMatcher` tests that value. The two halves are separate: an `ExactMatcher` doesn't know whether it's checking an HTTP path or a tool name — it matches data. This is why the same config file works in every runtime: there is one engine, and the bindings hand it the same document.
 
 ## Domains
 
 | Domain | Context | Use case |
 |--------|---------|----------|
 | **HTTP** | Method, path, headers, query | Route matching, gateway policy |
-| **Claude** | Hook events, tool names, args | Claude Code hook policies |
+| **Agent** | Any field of a hook payload | What Claude Code and Antigravity may do |
+| **Key-value** | Strings, numbers, booleans | Anything else you have as a flat object |
 
-**Claude Code hooks** — match on event type, tool, or argument:
+**Agent hooks**: one rule file decides whether a tool call runs, and `xuma` answers in the words of the agent that asked:
 ```bash
-$ rumi run claude hooks.yaml --event PreToolUse --tool Bash --arg command="rm -rf /"
-block
-
-$ rumi run claude hooks.yaml --event PreToolUse --tool Read
-allow
+$ echo '{"hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"git push --force"}}' | xuma hook claude_code hooks.yaml
+{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"force pushes rewrite shared history"}}
 ```
+[Gate an agent's tool call](docs/content/how-to/claude-hook.md) has the rule.
 
 ## Guarantees
 

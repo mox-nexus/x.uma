@@ -18,7 +18,7 @@ use std::fmt::Debug;
 ///
 /// # Type Parameters
 ///
-/// - `Ctx`: The context type this input operates on (e.g., `HttpMessage`, `HookContext`)
+/// - `Ctx`: The context type this input operates on (e.g., `HttpMessage`, `AgentContext`)
 ///
 /// # Thread Safety
 ///
@@ -43,7 +43,7 @@ use std::fmt::Debug;
     message = "`{Self}` does not implement `DataInput<{Ctx}>`",
     label = "this type cannot extract data from `{Ctx}`",
     note = "DataInput<Ctx> extracts data from a specific context type",
-    note = "ensure your input type implements DataInput for the correct context (e.g., DataInput<HttpMessage>, DataInput<HookContext>)"
+    note = "ensure your input type implements DataInput for the correct context (e.g., DataInput<HttpMessage>, DataInput<AgentContext>)"
 )]
 pub trait DataInput<Ctx>: Send + Sync + Debug {
     /// Extract data from the given context.

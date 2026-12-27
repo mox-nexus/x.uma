@@ -69,7 +69,6 @@ let matcher = load_proto_matcher(&registry, &actions, &resolver, &proto)?;
 | Feature | Description |
 |---------|-------------|
 | `registry` | Config-driven matcher construction via `RegistryBuilder` |
-| `claude` | Claude Code hook matching domain |
 | `serde` | Serialization support |
 
 ## Architecture
@@ -80,7 +79,7 @@ rumi uses hexagonal architecture (ports & adapters):
 - **`InputMatcher`** — domain-agnostic matching port (non-generic, shareable)
 - **`Matcher<Ctx, A>`** — evaluates predicate trees, returns first-match action
 
-Type erasure at the data level (`MatchingData`) means the same `ExactMatcher` works across HTTP, Claude hooks, or any custom domain.
+Type erasure at the data level (`MatchingData`) means the same `ExactMatcher` works across HTTP, agent hooks, or any custom domain.
 
 ## Extension Crates
 

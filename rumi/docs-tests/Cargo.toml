@@ -11,7 +11,7 @@ authors.workspace = true
 [dependencies]
 
 [dev-dependencies]
-rumi-core = { workspace = true, features = ["registry", "claude"] }
+rumi-core = { workspace = true, features = ["registry"] }
 # "gateway", not "ext-proc": the docs use compile_route_matches and the
 # Gateway API types, not the data plane. Pinning ext-proc here would unify it
 # into every workspace build and mask a gateway-only build that does not compile.

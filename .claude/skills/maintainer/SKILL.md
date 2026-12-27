@@ -13,7 +13,7 @@ description: >
 
 x.uma is a matcher engine. It implements the xDS Unified Matcher API in one Rust engine,
 `rumi`, with two bindings published as `xuma`: PyO3 for Python, wasm-bindgen for
-JavaScript. Domains (HTTP, Claude Code hooks, plain key-value maps) plug in at
+JavaScript. Domains (HTTP, agent hooks, plain key-value maps) plug in at
 `TypedExtensionConfig`.
 
 It is a matcher engine, not a policy engine. It selects an action; it does not decide what the
@@ -38,11 +38,12 @@ including this one:
 | `proto/xuma/<area>/v1/` | The schema users write configs against. The contract. |
 | `spec/tests/07_protojson/` | The conformance suite. Runs in the engine and both bindings. |
 | `spec/tests/05_http/` | Gateway API route matches through the HTTP domain compiler. Runs in rumi. |
-| `rumi/core/` | The engine: package `rumi-core`, library `rumi_core`. The claude domain is its `claude` feature. |
+| `rumi/core/` | The engine: package `rumi-core`, library `rumi_core`. |
 | `rumi/config/` | Generated proto types (`src/gen/`, committed) plus config loading (`convert.rs`, `any_resolver.rs`, `protojson.rs`) and the key-value domain (`kv.rs`). |
 | `rumi/ext/http/` | The HTTP domain crate. |
+| `rumi/ext/agent/` | The agent domain crate, with the Claude Code and Antigravity host adapters. |
 | `rumi/ext/test/` | The conformance harness. Not published. |
-| `rumi/cli/` | The `rumi` binary, including Claude Code hook mode. |
+| `rumi/cli/` | The `xuma` command: `match`, `hook`, `check`, `info`. Holds no domain code. |
 | `rumi/crusts/python/`, `rumi/crusts/wasm/` | The two bindings. |
 | `rumi/docs-tests/` | Compiles the Rust code blocks in `docs/content/`. |
 | `docs/content/`, `docs/experience/` | The docs as plain Markdown, and the SvelteKit site that renders them, including the playground. |
@@ -53,7 +54,7 @@ including this one:
 
 **What will be published** (nothing is yet):
 - **Five crates on crates.io,** in dependency order: `rumi-core`, `rumi-config`, `rumi-http`,
-  `rumi-agent`, `rumi-cli`. `scripts/check-publishable.mjs` derives the list from `cargo
+  `rumi-agent`, `xuma`. `scripts/check-publishable.mjs` derives the list from `cargo
   metadata` and fails if the release workflow disagrees.
 - **`xuma`** on PyPI and on npm.
 - **Not published:** the crusts as Cargo crates (`publish = false`) and the test harness.

@@ -67,8 +67,8 @@ impl AnyResolver {
     ///
     /// Payload bodies are handed to the payload's own deserializer without
     /// being scanned. That matters because the schema's user-controlled string
-    /// maps all live *inside* payloads — `xuma.core.v1.NamedAction.metadata`,
-    /// `xuma.claude.v1.HookContext.tool_args` — and a rule that rewrote any
+    /// maps all live *inside* payloads, as `xuma.core.v1.NamedAction.metadata`
+    /// does, and a rule that rewrote any
     /// object containing `@type` would corrupt a rule whose metadata happened to
     /// use that key. Descending only until the first `@type` puts them out of
     /// reach without needing a descriptor pool to say so.

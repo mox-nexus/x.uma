@@ -6,12 +6,12 @@
  *      {regex, serde, serde_json}, and no required normal dep other than `regex`.
  *   2. INV-LAYER-GRAPH: every workspace crate is explicitly ranked in LAYER_RANK,
  *      and every normal workspace edge flows strictly downward (rank(dep) < rank(pkg)).
- *      Pending (D-073): `rumi-core` exposes no domain feature (e.g. `claude`).
+ *      `rumi-core` exposes no domain feature (D-073).
  *   3. INV-LOCKSTEP-PINS: `xuma-wasm` exact-pins `wasm-bindgen` (`=x.y.z`), and
  *      `buf.gen.yaml` / `buf.gen.rust.yaml` carry identical `:vX.Y.Z` plugin tags
  *      with `clean: true` in `buf.gen.yaml` only.
  *
- * `--self-test` runs every rule (including pending rules) against in-memory bad
+ * `--self-test` runs every rule against in-memory bad
  * fixtures and exits 1 if any rule fails to fire or flags the clean fixture.
  */
 
@@ -20,16 +20,6 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 const ROOT = new URL("..", import.meta.url).pathname.replace(/\/$/, "");
-
-/**
- * Rules gated on an unbuilt decision. Remove a name when its decision lands
- * so CI enforces it without touching the check logic.
- *
- * - "INV-LAYER-GRAPH/core-no-domain-feature": D-073 (extract `claude` from rumi-core)
- */
-const PENDING_RULES = new Set([
-	"INV-LAYER-GRAPH/core-no-domain-feature",
-]);
 
 /**
  * Architectural layer rank for every workspace crate.
@@ -50,7 +40,7 @@ const LAYER_RANK = {
 	"rumi-http": 2,
 	"rumi-agent": 2,
 	"rumi-test": 3,
-	"rumi-cli": 4,
+	"xuma": 4,
 	"xuma-python": 4,
 	"xuma-wasm": 4,
 	"rumi-docs-tests": 4,
@@ -85,7 +75,7 @@ function checkCoreDeps(meta) {
 	return problems;
 }
 
-function checkLayerGraph(meta, layerRank, pending) {
+function checkLayerGraph(meta, layerRank) {
 	const problems = [];
 	const workspaceNames = new Set(meta.packages.map((p) => p.name));
 
@@ -113,16 +103,12 @@ function checkLayerGraph(meta, layerRank, pending) {
 		}
 	}
 
-	if (!pending.has("INV-LAYER-GRAPH/core-no-domain-feature")) {
-		const core = meta.packages.find((p) => p.name === "rumi-core");
-		if (core) {
-			for (const feature of Object.keys(core.features ?? {})) {
-				if (!CORE_ALLOWED_FEATURES.has(feature)) {
-					problems.push(
-						`INV-LAYER-GRAPH/core-no-domain-feature (D-073): rumi-core exposes non-core feature \`${feature}\` (allowed: ${[...CORE_ALLOWED_FEATURES].join(", ")})`,
-					);
-				}
-			}
+	const core = meta.packages.find((p) => p.name === "rumi-core");
+	for (const feature of Object.keys(core?.features ?? {})) {
+		if (!CORE_ALLOWED_FEATURES.has(feature)) {
+			problems.push(
+				`INV-LAYER-GRAPH/core-no-domain-feature (D-073): rumi-core exposes non-core feature \`${feature}\` (allowed: ${[...CORE_ALLOWED_FEATURES].join(", ")})`,
+			);
 		}
 	}
 
@@ -200,10 +186,10 @@ function checkLockstepPins(meta, bufGenYaml, bufGenRustYaml) {
 	return problems;
 }
 
-function checkAll({ meta, bufGenYaml, bufGenRustYaml, layerRank, pending }) {
+function checkAll({ meta, bufGenYaml, bufGenRustYaml, layerRank }) {
 	return [
 		...checkCoreDeps(meta),
-		...checkLayerGraph(meta, layerRank, pending),
+		...checkLayerGraph(meta, layerRank),
 		...checkLockstepPins(meta, bufGenYaml, bufGenRustYaml),
 	];
 }
@@ -253,7 +239,7 @@ function makeCleanFixture() {
 					],
 				},
 				{
-					name: "rumi-cli",
+					name: "xuma",
 					features: {},
 					dependencies: [
 						{ name: "rumi-core", kind: null, optional: false, req: "^0.0.2" },
@@ -307,7 +293,7 @@ function selfTest() {
 	let failed = false;
 
 	const clean = makeCleanFixture();
-	const cleanProblems = checkAll({ ...clean, layerRank: LAYER_RANK, pending: new Set() });
+	const cleanProblems = checkAll({ ...clean, layerRank: LAYER_RANK });
 	if (cleanProblems.length !== 0) {
 		console.error(`self-test: clean fixture was flagged:\n  ${cleanProblems.join("\n  ")}`);
 		failed = true;
@@ -402,34 +388,22 @@ function selfTest() {
 	for (const [label, expectedTag, mutate] of cases) {
 		const fixture = makeCleanFixture();
 		mutate(fixture);
-		const problems = checkAll({ ...fixture, layerRank: LAYER_RANK, pending: new Set() });
+		const problems = checkAll({ ...fixture, layerRank: LAYER_RANK });
 		if (!problems.some((p) => p.includes(expectedTag))) {
 			console.error(`self-test: "${label}" did not fire (expected ${expectedTag})`);
 			failed = true;
 		}
 	}
 
-	// Verify pending gating suppresses the pending rule when listed in PENDING_RULES.
-	const gated = makeCleanFixture();
-	gated.meta.packages[0].features.claude = ["serde"];
-	const gatedProblems = checkAll({ ...gated, layerRank: LAYER_RANK, pending: PENDING_RULES });
-	if (gatedProblems.length !== 0) {
-		console.error(`self-test: PENDING_RULES did not gate core-no-domain-feature: ${gatedProblems.join("; ")}`);
-		failed = true;
-	}
-
 	console.log(
 		failed
 			? "check-structure self-test: FAILED"
-			: `check-structure self-test: passed (${cases.length} bad fixtures caught, clean fixture and pending gate verified)`,
+			: `check-structure self-test: passed (${cases.length} bad fixtures caught, clean fixture verified)`,
 	);
 	process.exit(failed ? 1 : 0);
 }
 
 if (process.argv.includes("--self-test")) selfTest();
-
-const includePending = process.argv.includes("--include-pending");
-const pending = includePending ? new Set() : PENDING_RULES;
 
 const meta = JSON.parse(
 	execFileSync(
@@ -441,14 +415,13 @@ const meta = JSON.parse(
 const bufGenYaml = readFileSync(join(ROOT, "buf.gen.yaml"), "utf8");
 const bufGenRustYaml = readFileSync(join(ROOT, "buf.gen.rust.yaml"), "utf8");
 
-const problems = checkAll({ meta, bufGenYaml, bufGenRustYaml, layerRank: LAYER_RANK, pending });
+const problems = checkAll({ meta, bufGenYaml, bufGenRustYaml, layerRank: LAYER_RANK });
 
 if (problems.length) {
 	for (const p of problems) console.error(p);
 	process.exit(1);
 }
 
-const pendingNote = pending.size ? ` (pending: ${[...pending].join(", ")})` : "";
 console.log(
-	`check-structure: ${meta.packages.length} workspace crates ranked, core deps and lockstep pins verified${pendingNote}`,
+	`check-structure: ${meta.packages.length} workspace crates ranked, core deps and lockstep pins verified`,
 );

@@ -20,7 +20,7 @@ InputMatcher.matches()   ← doesn't know your type, doesn't need to
 bool
 ```
 
-The split happens at `MatchingData`. Above it, domain-specific code that knows about `HttpMessage` or `HookContext`. Below it, domain-agnostic matchers that work with primitives. This is the seam.
+The split happens at `MatchingData`. Above it, domain-specific code that knows about `HttpMessage` or `AgentContext`. Below it, domain-agnostic matchers that work with primitives. This is the seam.
 
 ## Why This Works
 
@@ -30,7 +30,7 @@ What the seam buys:
 
 **Write a matcher once, use it everywhere.** `PrefixMatcher("/api")` matches HTTP paths, event source URIs, file paths — anything that produces a string through `MatchingData`. Five string matchers (`Exact`, `Prefix`, `Suffix`, `Contains`, `Regex`) cover most matching needs across all domains.
 
-**Add a domain without touching core.** HTTP matching, Claude Code hooks, and the key-value domain all plug in by implementing `DataInput` — a single method that extracts a value from the context. The core engine never changes.
+**Add a domain without touching core.** HTTP matching, agent hooks, and the key-value domain all plug in by implementing `DataInput` — a single method that extracts a value from the context. The core engine never changes.
 
 **Share config across languages.** The same protojson document loads in the CLI, the Python binding and the TypeScript binding and produces the same decision, because one engine reads it in all three.
 
@@ -39,7 +39,7 @@ What the seam buys:
 ```text
 ┌─────────────────────────────────────────┐
 │           Domain Adapters               │
-│   xuma.http    xuma.claude    xuma.test │
+│   xuma.http    xuma.agent     xuma.core │
 │   (DataInput implementations)           │
 └──────────────────┬──────────────────────┘
                    │  get() → MatchingData
@@ -64,11 +64,11 @@ Domain adapters implement `DataInput`. The core ships `InputMatcher` implementat
 
 The architecture follows four properties:
 
-**Adaptable.** New domains plug in without modifying core. HTTP matching didn't require changes to the predicate engine. Claude Code hooks didn't require changes to HTTP matching. Each domain is independent.
+**Adaptable.** New domains plug in without modifying core. HTTP matching didn't require changes to the predicate engine. Agent hooks didn't require changes to HTTP matching. Each domain is independent.
 
 **Composable.** Predicates compose with AND, OR, NOT. Matchers nest up to 32 levels deep. A matcher's action can be another matcher, creating trees of arbitrary complexity from simple building blocks.
 
-**Extensible.** `TypedExtensionConfig` from the xDS protobuf spec is the extension seam. Every input and action is identified by a type URL (`xuma.http.v1.PathInput`, `xuma.claude.v1.ToolNameInput`). New types register without modifying existing ones.
+**Extensible.** `TypedExtensionConfig` from the xDS protobuf spec is the extension seam. Every input and action is identified by a type URL (`xuma.http.v1.PathInput`, `xuma.agent.v1.FieldInput`). New types register without modifying existing ones.
 
 **Sustainable.** Core is stable. Growth happens at the edges. Adding a domain means adding `DataInput` implementations and a compiler — not touching `Matcher`, `Predicate`, or `InputMatcher`. The architecture sustains extension without rewrites.
 
@@ -86,13 +86,13 @@ The core engine, `rumi`, provides:
 - **Registry** — immutable type registry for config-driven construction
 - **Trace** — step-by-step evaluation debugging
 
-Core does not own domain knowledge. It does not know what an HTTP request is, what a Claude Code hook event is, or what your custom context type contains. It matches erased values.
+Core does not own domain knowledge. It does not know what an HTTP request is, what an agent hook is, or what your custom context type contains. It matches erased values.
 
 ## What Domains Own
 
 Each domain provides:
 
-- **Context type** — `HttpMessage`, `HookContext`, your type
+- **Context type** — `HttpMessage`, `AgentContext`, your type
 - **DataInput implementations** — extractors for each matchable field
 - **Compiler** — transforms domain-specific config into matcher trees
 - **Registry function** — registers domain inputs with the type registry
@@ -102,9 +102,6 @@ The compiler is the user-facing API. Instead of manually constructing predicate 
 ```rust,ignore
 // HTTP: Gateway API config → matcher
 let matcher = compile_route_matches(&routes, "allowed", Some("denied"))?;
-
-// Claude: hook rules → matcher
-let matcher = rule.compile("block")?;
 ```
 
 Compilers are syntactic sugar over the core engine. They produce the same `Matcher<Ctx, A>` you'd build by hand.

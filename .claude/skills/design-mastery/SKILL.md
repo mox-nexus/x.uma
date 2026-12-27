@@ -78,10 +78,9 @@ correct: types, yes, but also limits, ordering, what "no answer" means, and what
 failure.
 
 **Why.** Two components can agree on every type and still be wrong about each other. This
-repository has a live example. The Claude Code hook mode exits 0 to mean "allow", and its docs
-say so. Claude Code's own contract says exit 0 with no output means "no decision". So the hook
-can block a call but cannot approve one. The types are fine; the assumption is wrong. Until the
-hook adapter is changed, treat its "allow" as "no objection".
+repository had an example. Its first Claude Code hook exited 0 to mean "allow", and its docs
+said so. Claude Code's own contract says exit 0 with no output means "no decision". So the hook
+could block a call but not approve one. The types were fine; the assumption was wrong.
 
 **What it helps you catch.** Before wiring x.uma to a host (Claude Code, Envoy, a Python
 program), read the host's contract for silence, errors and partial results, not only its
@@ -103,8 +102,8 @@ gate, it is worse: a missing value that quietly evaluates to "allow" is a securi
 **What it helps you catch.** Every place absence, malformation or an internal error could fall
 through to a success value. In x.uma: a `DataInput` returning `None` makes its predicate false,
 a `required` input that is absent leaves the result undecided rather than falling back, and the
-hook exits with its block code on every failure, because Claude Code lets a call proceed on any
-other failure code.
+hook answers every failure with the agent host's own refusal, because an answer it does not
+recognise lets the call proceed.
 
 **Why it helps.** The maintainer can trust a "this cannot fail open" claim only if each path is
 named. Listing them is the evidence.
@@ -134,9 +133,9 @@ handled all of today's.
 want to break that promise the first time a host adds a case. In Rust, mark such enums
 `#[non_exhaustive]`; in the bindings, document that unknown values can appear.
 
-**What it helps you catch.** A closed list that mirrors something outside your control. The
-Claude domain hard-codes nine hook events. Claude Code has dozens, and an unknown one makes the
-hook block. The way out is to stop enumerating: read the payload's fields by name, the way a
+**What it helps you catch.** A closed list that mirrors something outside your control. A
+retired Claude domain hard-coded nine hook events. Claude Code has dozens, and an unknown one
+made the hook block. The way out was to stop enumerating: read the payload's fields by name, the way a
 header matcher reads a header, so new events and fields need no release.
 
 **Why it helps.** It saves the maintainer from a breaking release whose only cause was the
@@ -207,8 +206,8 @@ stands alone.
 That is where the cost of maintenance comes from.
 
 **What it helps you catch.** A CLI command whose behaviour flips on a flag between two jobs.
-`rumi run claude` with and without `--stdin` is one name for "be a hook" and "try a rule by
-hand", and the flag form does not work as a hook. Two concerns, one name.
+A retired `run` command, with and without `--stdin`, was one name for "be a hook" and "try a rule
+by hand", and the flag form did not work as a hook. Two concerns, one name; now `hook` and `match`.
 
 **Why it helps.** It names what feels wrong about a design in terms the maintainer can test:
 what changes together?

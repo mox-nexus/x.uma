@@ -4,6 +4,7 @@ use crate::AgentContext;
 use rumi_core::{DataInput, MatcherError, MatchingData};
 use serde_json::Value;
 use std::borrow::Cow;
+use std::fmt;
 
 /// The most segments a path may have.
 pub const MAX_PATH_SEGMENTS: usize = 32;
@@ -63,11 +64,18 @@ enum Target {
 }
 
 /// Reads one value of an [`AgentContext`].
-#[derive(Debug, Clone)]
+#[derive(Clone)]
 pub struct FieldInput {
     target: Target,
     field_type: FieldType,
     identity: String,
+}
+
+/// The trace prints an input this way, so it shows the path and nothing else.
+impl fmt::Debug for FieldInput {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&self.identity)
+    }
 }
 
 impl FieldInput {

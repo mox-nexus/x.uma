@@ -40,46 +40,6 @@ const KNOWN_GAPS: &[(&str, &str)] = &[
         "the protojson runner returns NamedAction names only. rumi-agent's own tests \
          load it from protojson; fixture it here when the bindings load the agent domain",
     ),
-    (
-        "xuma.claude.v1.HookContext",
-        "context data, not configuration — it is what a matcher reads, never an @type payload",
-    ),
-    (
-        "xuma.claude.v1.EventTypeInput",
-        "the protojson runner builds kv and http contexts only, so a Claude-domain \
-         fixture has nothing to evaluate against. Fixture it when the runner grows a \
-         HookContext",
-    ),
-    (
-        "xuma.claude.v1.ToolNameInput",
-        "the protojson runner builds kv and http contexts only, so a Claude-domain \
-         fixture has nothing to evaluate against. Fixture it when the runner grows a \
-         HookContext",
-    ),
-    (
-        "xuma.claude.v1.ToolArgInput",
-        "the protojson runner builds kv and http contexts only, so a Claude-domain \
-         fixture has nothing to evaluate against. Fixture it when the runner grows a \
-         HookContext",
-    ),
-    (
-        "xuma.claude.v1.SessionIdInput",
-        "the protojson runner builds kv and http contexts only, so a Claude-domain \
-         fixture has nothing to evaluate against. Fixture it when the runner grows a \
-         HookContext",
-    ),
-    (
-        "xuma.claude.v1.CwdInput",
-        "the protojson runner builds kv and http contexts only, so a Claude-domain \
-         fixture has nothing to evaluate against. Fixture it when the runner grows a \
-         HookContext",
-    ),
-    (
-        "xuma.claude.v1.GitBranchInput",
-        "the protojson runner builds kv and http contexts only, so a Claude-domain \
-         fixture has nothing to evaluate against. Fixture it when the runner grows a \
-         HookContext",
-    ),
 ];
 
 fn root() -> PathBuf {

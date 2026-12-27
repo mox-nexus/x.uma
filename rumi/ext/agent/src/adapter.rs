@@ -1,154 +1,54 @@
-//! The host adapter seam: payload in, answer out, and what to emit when rumi
-//! cannot evaluate (D-075 item 6).
+//! What the host adapters share: reading a payload into the domain's context,
+//! and the rows of an answer table (D-075 item 6).
 //!
 //! The adapter names freeze. Their bytes do not: each follows its agent
 //! host's documented contract as read on the date its module states.
 
-use crate::{AgentContext, ContextError, Decision};
-use rumi_core::ActionMatchResult;
-use serde_json::Value;
-use std::fmt;
+use rumi_config::domain::{Answer, ContextError, DomainMatch, HostAdapter};
+use serde_json::{json, Value};
 
-/// What a host adapter renders: a result, with the words for an undecided one.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Outcome {
-    /// A rule matched.
-    Decision(Decision),
-    /// No rule matched: the rule set has no opinion.
-    NoMatch,
-    /// The rules could not decide. Every adapter refuses, where the event can
-    /// be refused, and shows `reason`.
-    Undecided {
-        /// Names the input that was absent.
-        reason: String,
-    },
+/// One agent host: where its payload names the event, and its answer table.
+pub(crate) struct Host {
+    pub(crate) name: &'static str,
+    pub(crate) event_field: &'static str,
+    /// The event that is the portable `tool_call`.
+    pub(crate) tool_gate: &'static str,
+    pub(crate) render: fn(Option<&str>, &Row<'_>) -> Answer,
 }
 
-impl Outcome {
-    /// `undecided` is used only when `result` is undecided.
-    #[must_use]
-    pub fn new(result: ActionMatchResult<Decision>, undecided: impl FnOnce() -> String) -> Self {
-        match result {
-            ActionMatchResult::Action(decision) => Self::Decision(decision),
-            ActionMatchResult::NoMatch => Self::NoMatch,
-            ActionMatchResult::Undecided => Self::Undecided {
-                reason: undecided(),
-            },
-        }
+impl HostAdapter for Host {
+    fn name(&self) -> &'static str {
+        self.name
+    }
+
+    fn context(&self, payload: &[u8]) -> Result<Value, ContextError> {
+        let payload: Value = serde_json::from_slice(payload).map_err(|e| {
+            ContextError::new(
+                format!("the payload is not JSON: {e}"),
+                [("detail", e.to_string().into())],
+            )
+        })?;
+        let (host, field) = (self.name, self.event_field);
+        let Some(event) = payload.get(field).and_then(Value::as_str) else {
+            return Err(ContextError::new(
+                format!("the payload is not a {host} payload: it has no string \"{field}\""),
+                [("host", host.into()), ("field", field.into())],
+            ));
+        };
+        let portable = (event == self.tool_gate).then_some(crate::TOOL_CALL);
+        Ok(json!({"host": host, "event": portable, "payload": {host: payload}}))
+    }
+
+    fn answer(&self, payload: &[u8], found: Result<DomainMatch<'_>, &str>) -> Answer {
+        let payload: Option<Value> = serde_json::from_slice(payload).ok();
+        let event = payload
+            .as_ref()
+            .and_then(|p| p.get(self.event_field)?.as_str());
+        (self.render)(event, &Row::of(found))
     }
 }
 
-/// What a hook command writes and how it exits.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Answer {
-    /// The one JSON object for stdout, or nothing. Both agent hosts parse
-    /// stdout strictly, so nothing else may be written there.
-    pub stdout: Option<Value>,
-    /// Text for stderr.
-    pub stderr: Option<String>,
-    /// The process exit code.
-    pub exit_code: u8,
-}
-
-impl Answer {
-    pub(crate) fn silent() -> Self {
-        Self {
-            stdout: None,
-            stderr: None,
-            exit_code: 0,
-        }
-    }
-
-    pub(crate) fn json(stdout: Value) -> Self {
-        Self {
-            stdout: Some(stdout),
-            stderr: None,
-            exit_code: 0,
-        }
-    }
-
-    pub(crate) fn with_stderr(mut self, stderr: &str) -> Self {
-        self.stderr = Some(stderr.to_owned());
-        self
-    }
-
-    pub(crate) fn exit(mut self, exit_code: u8) -> Self {
-        self.exit_code = exit_code;
-        self
-    }
-}
-
-/// One agent host's side of a hook.
-pub trait HostAdapter: Send + Sync + fmt::Debug {
-    /// The agent host's name: the value of `host` and the key under `payload`.
-    fn name(&self) -> &'static str;
-
-    /// The context for a payload as the agent host sent it.
-    ///
-    /// # Errors
-    ///
-    /// [`PayloadError`] if the bytes are not this agent host's payload.
-    fn context(&self, payload: &[u8]) -> Result<AgentContext, PayloadError>;
-
-    /// The agent host's answer for `outcome` on the event `ctx` holds.
-    fn answer(&self, ctx: &AgentContext, outcome: &Outcome) -> Answer;
-
-    /// The answer when rumi could not evaluate: the config did not load, the
-    /// payload was not readable, or rumi itself failed. `payload` is whatever
-    /// was read, and may be empty.
-    fn failure(&self, payload: &[u8], reason: &str) -> Answer;
-}
-
-/// The names of the host adapters this build holds.
-pub const HOSTS: &[&str] = &["claude_code", "antigravity"];
-
-/// The host adapter registered under `name`. The agent host is never inferred.
-#[must_use]
-pub fn host_adapter(name: &str) -> Option<&'static dyn HostAdapter> {
-    match name {
-        "claude_code" => Some(&crate::claude_code::ClaudeCode),
-        "antigravity" => Some(&crate::antigravity::Antigravity),
-        _ => None,
-    }
-}
-
-/// Why bytes are not an agent host's payload.
-#[derive(Debug, Clone, PartialEq, Eq)]
-#[non_exhaustive]
-pub enum PayloadError {
-    /// Not JSON.
-    NotJson {
-        /// The parser's message.
-        detail: String,
-    },
-    /// JSON, but not this agent host's payload: it lacks the field that
-    /// names the event.
-    NotThisHost {
-        /// The adapter that read it.
-        host: &'static str,
-        /// The field it must hold.
-        field: &'static str,
-    },
-    /// The payload does not make a context.
-    Context(ContextError),
-}
-
-impl fmt::Display for PayloadError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::NotJson { detail } => write!(f, "the payload is not JSON: {detail}"),
-            Self::NotThisHost { host, field } => write!(
-                f,
-                "the payload is not a {host} payload: it has no string \"{field}\""
-            ),
-            Self::Context(e) => write!(f, "{e}"),
-        }
-    }
-}
-
-impl std::error::Error for PayloadError {}
-
-/// What an adapter's table is keyed on, beside the event.
+/// What an answer table is keyed on, beside the event.
 pub(crate) enum Row<'a> {
     Allow(&'a str),
     Deny(&'a str),
@@ -158,45 +58,52 @@ pub(crate) enum Row<'a> {
 }
 
 impl<'a> Row<'a> {
-    pub(crate) fn of(outcome: &'a Outcome) -> Self {
-        use crate::Verdict;
-        match outcome {
-            Outcome::Decision(d) => match d.verdict() {
-                Verdict::Allow => Self::Allow(d.reason()),
-                Verdict::Deny => Self::Deny(d.reason()),
-                Verdict::Ask => Self::Ask(d.reason()),
-            },
-            Outcome::NoMatch => Self::NoMatch,
-            Outcome::Undecided { reason } => Self::Deny(reason),
+    /// Anything that is not a known answer is a deny.
+    fn of(found: Result<DomainMatch<'a>, &'a str>) -> Self {
+        match found {
+            Err(reason) => Self::CannotEvaluate(reason),
+            Ok(DomainMatch::NoMatch) => Self::NoMatch,
+            Ok(DomainMatch::Action { action, .. }) => {
+                let field = |name| action.config.get(name).and_then(Value::as_str);
+                let reason = field("reason").unwrap_or_default();
+                match field("verdict") {
+                    Some("VERDICT_ALLOW") => Self::Allow(reason),
+                    Some("VERDICT_ASK") => Self::Ask(reason),
+                    _ => Self::Deny(reason),
+                }
+            }
+            Ok(_) => Self::Deny("the rules could not decide: a value they require is absent"),
         }
     }
 }
 
-/// Read `payload` as a JSON object holding a string under `event_field`, and
-/// build the context: `tool_call` when that string is `tool_gate`.
-pub(crate) fn read(
-    host: &'static str,
-    event_field: &'static str,
-    tool_gate: &str,
-    payload: &[u8],
-) -> Result<AgentContext, PayloadError> {
-    let payload: Value = serde_json::from_slice(payload).map_err(|e| PayloadError::NotJson {
-        detail: e.to_string(),
-    })?;
-    let event =
-        payload
-            .get(event_field)
-            .and_then(Value::as_str)
-            .ok_or(PayloadError::NotThisHost {
-                host,
-                field: event_field,
-            })?;
-    let portable = (event == tool_gate).then_some(crate::TOOL_CALL);
-    AgentContext::new(host, portable, payload).map_err(PayloadError::Context)
+pub(crate) fn silent() -> Answer {
+    Answer {
+        stdout: None,
+        stderr: None,
+        exit_code: 0,
+    }
 }
 
-/// The agent host's own event name in whatever of the payload was readable.
-pub(crate) fn event_in(payload: &[u8], event_field: &str) -> Option<String> {
-    let payload: Value = serde_json::from_slice(payload).ok()?;
-    Some(payload.get(event_field)?.as_str()?.to_owned())
+pub(crate) fn json(stdout: Value) -> Answer {
+    Answer {
+        stdout: Some(stdout),
+        ..silent()
+    }
+}
+
+/// `answer`, with a reason for the person on stderr.
+pub(crate) fn telling(reason: &str, answer: Answer) -> Answer {
+    Answer {
+        stderr: Some(reason.to_owned()),
+        ..answer
+    }
+}
+
+pub(crate) fn exit(exit_code: u8, reason: &str) -> Answer {
+    Answer {
+        stderr: Some(reason.to_owned()),
+        exit_code,
+        ..silent()
+    }
 }

@@ -9,7 +9,7 @@
  * running the conformance suite.
  *
  * Extracts the first ```yaml block under the HTTP section, writes it to a temp
- * file, evaluates a fixed set of requests through the rumi CLI, the PyO3
+ * file, evaluates a fixed set of requests through the `xuma` command, the PyO3
  * binding and the wasm binding, and fails on any disagreement. Both bindings
  * have to be built first: `just crust-py-check` and `just crust-wasm-build`.
  */
@@ -83,17 +83,16 @@ for (const spec of process.argv.slice(3)) {
 
 const specs = CASES.map((c) => `${c.method} ${c.path}`);
 
-// Rust — via the shipped CLI, one invocation per case.
+// Rust — via the shipped command, one invocation per case.
 const rust = CASES.map((c) => {
+	const context = JSON.stringify({ headers: { ":method": c.method, ":path": c.path } });
 	const out = run(
 		"rust",
 		"cargo",
-		[
-			"run", "-q", "--manifest-path", "rumi/Cargo.toml", "-p", "rumi-cli", "--",
-			"run", "http", configPath, "--method", c.method, "--path", c.path,
-		],
+		["run", "-q", "--manifest-path", "rumi/Cargo.toml", "-p", "xuma", "--", "match", configPath],
+		{ input: context },
 	);
-	return out.split("\n").pop().trim() || "(none)";
+	return JSON.parse(out).action?.name ?? "(none)";
 });
 
 // Python — the PyO3 binding, from the project that has it installed.

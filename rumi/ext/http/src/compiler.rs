@@ -81,9 +81,7 @@ impl HttpRouteMatchExt for HttpRouteMatch {
         // `catch_all()`. Reaching this is rarely deliberate: `HttpRouteMatch`
         // is `k8s_gateway_api`'s type, every field is optional, and it carries
         // no `deny_unknown_fields` — so a YAML file that says `pathPrefix:`
-        // where it meant `path:` deserializes to exactly this, in silence. The
-        // sibling `HookMatch` is ours and does deny unknown fields, which is
-        // why the same typo is a load error there and was not here.
+        // where it meant `path:` deserializes to exactly this, in silence.
         //
         // This is also the only moment the mistake is visible. After
         // substitution the predicate is `PrefixMatcher("")` on the path and is

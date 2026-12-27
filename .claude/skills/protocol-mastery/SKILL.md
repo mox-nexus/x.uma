@@ -256,17 +256,15 @@ maintainer can settle a semantic question by pointing at Envoy's code.
 ## 5. Namespaces and layout
 
 - **Packages:** extensions live under `xuma.<area>.v1`: `xuma.core.v1` (shared inputs, matchers,
-  actions), `xuma.http.v1`, `xuma.agent.v1`, and `xuma.claude.v1` until the agent domain
-  replaces it. New domains follow the pattern of Google
+  actions), `xuma.http.v1`, `xuma.agent.v1`. New domains follow the pattern of Google
   (`google.protobuf`), xDS (`xds.type.matcher.v3`) and Envoy (`envoy.config.core.v3`).
 - **Schemas:** `proto/xuma/<area>/v1/*.proto`. Upstream xDS and protoc-gen-validate arrive as
   buf dependencies (`buf.yaml`); never vendor them.
 - **Generated code:** `rumi/config/src/gen/`, machine-written. Hand-written code beside it
   converts the proto `Matcher` to rumi's internal form (`convert.rs`), resolves `Any`
   (`any_resolver.rs`) and handles protojson (`protojson.rs`).
-- **A domain's context:** described by a proto message in its package, such as
-  `xuma.claude.v1.HookContext`. The proto describes what a host can supply; the inputs read
-  from it.
+- **A domain's context:** JSON, described in the comments of the inputs that read it, as
+  `xuma.agent.v1.FieldInput` does.
 - **Lint:** `buf lint` with the STANDARD rules, except version-suffix naming (`just lint-proto`).
 
 ---

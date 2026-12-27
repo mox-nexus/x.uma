@@ -106,7 +106,7 @@ assert_eq!(matcher.evaluate(&event).into_action(), Some("handle_event"));
 
 | Stage | Role | Generic? | Examples |
 |-------|------|----------|----------|
-| **Context** | Your domain data | Yes (`Ctx`) | `HttpMessage`, `HookContext`, your type |
+| **Context** | Your domain data | Yes (`Ctx`) | `HttpMessage`, `AgentContext`, your type |
 | **DataInput** | Extract a value | Yes (`Ctx`) | `PathInput`, `ToolNameInput`, your input |
 | **MatchingData** | Type-erased value | No | `string`, `int`, `bool`, `bytes`; absent is `None` |
 | **InputMatcher** | Match the value | No | `ExactMatcher`, `PrefixMatcher`, `RegexMatcher` |

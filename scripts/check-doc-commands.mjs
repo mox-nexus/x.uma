@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 /**
- * Assert that every `rumi ...` command appearing in the docs is one the binary
+ * Assert that every `xuma ...` command appearing in the docs is one the binary
  * actually has.
  *
  * This exists because prose cannot fail a build: a how-to page can teach a
  * subcommand or flag the binary does not have, and nothing else would catch it.
  *
  * Scope is deliberately narrow: it checks the *shape* of a command — subcommand
- * and flags — against `rumi --help`. It does not execute them; a command that
+ * and flags — against `xuma --help`. It does not execute them; a command that
  * needs a config file on disk is not something a docs check should be inventing.
  *
  * Usage: node scripts/check-doc-commands.mjs [--help-text <file>]
@@ -31,8 +31,8 @@ function markdownFiles(path) {
 	return out;
 }
 
-/** Extract `rumi ...` invocations from fenced bash/shell blocks. */
-function rumiCommands(file) {
+/** Extract `xuma ...` invocations from fenced bash/shell blocks. */
+function xumaCommands(file) {
 	const text = readFileSync(file, "utf8");
 	const found = [];
 	const fence = /^```(bash|sh|shell|console)\n([\s\S]*?)^```/gm;
@@ -40,15 +40,15 @@ function rumiCommands(file) {
 	while ((m = fence.exec(text)) !== null) {
 		const blockStart = text.slice(0, m.index).split("\n").length;
 		m[2].split("\n").forEach((raw, i) => {
-			const line = raw.replace(/^\$\s*/, "").trim();
-			if (!line.startsWith("rumi ")) return;
-			found.push({ file, line: blockStart + 1 + i, cmd: line });
+			// The command may be what a payload is piped into.
+			const cmd = /(?:^|\| )(xuma .*)$/.exec(raw.replace(/^\$\s*/, "").trim())?.[1];
+			if (cmd) found.push({ file, line: blockStart + 1 + i, cmd });
 		});
 	}
 	return found;
 }
 
-/** Parse `rumi --help` into the set of subcommands and flags it advertises. */
+/** Parse `xuma --help` into the set of subcommands and flags it advertises. */
 function parseHelp(help) {
 	const subcommands = new Set(["help"]);
 	const flags = new Set();
@@ -62,17 +62,16 @@ function parseHelp(help) {
 
 const helpIdx = process.argv.indexOf("--help-text");
 
-/** `rumi --help` writes to stderr, so both streams are captured and joined. */
 function readHelp() {
 	if (helpIdx !== -1) return readFileSync(process.argv[helpIdx + 1], "utf8");
 	const res = spawnSync(
 		"cargo",
-		["run", "-q", "--manifest-path", "rumi/Cargo.toml", "-p", "rumi-cli", "--", "--help"],
+		["run", "-q", "--manifest-path", "rumi/Cargo.toml", "-p", "xuma", "--", "--help"],
 		{ cwd: ROOT, encoding: "utf8" },
 	);
-	const text = `${res.stdout ?? ""}\n${res.stderr ?? ""}`;
+	const text = res.stdout ?? "";
 	if (!text.includes("Commands:")) {
-		console.error("check-doc-commands: could not read `rumi --help`; got:\n" + text.slice(0, 500));
+		console.error("check-doc-commands: could not read `xuma --help`; got:\n" + (text || res.stderr).slice(0, 500));
 		process.exit(1);
 	}
 	return text;
@@ -81,14 +80,14 @@ function readHelp() {
 const help = readHelp();
 
 const { subcommands, flags } = parseHelp(help);
-const DOMAINS = new Set(["http", "claude"]);
+const AGENT_HOSTS = new Set(["claude_code", "antigravity"]);
 
 const problems = [];
 let checked = 0;
 
 for (const target of TARGETS) {
 	for (const file of markdownFiles(target)) {
-		for (const { line, cmd } of rumiCommands(file)) {
+		for (const { line, cmd } of xumaCommands(file)) {
 			checked += 1;
 			const tokens = cmd.split(/\s+/).slice(1);
 			const where = `${relative(ROOT, file)}:${line}`;
@@ -101,7 +100,7 @@ for (const target of TARGETS) {
 				}
 			} else if (!subcommands.has(head)) {
 				problems.push(
-					`${where}: '${head}' is not a rumi subcommand (have: ${[...subcommands].sort().join(", ")})\n    ${cmd}`,
+					`${where}: '${head}' is not a xuma subcommand (have: ${[...subcommands].sort().join(", ")})\n    ${cmd}`,
 				);
 			}
 
@@ -113,17 +112,15 @@ for (const target of TARGETS) {
 				}
 			}
 
-			// A domain word must be one the CLI knows, not e.g. `rumi run gprc ...`
-			const second = tokens[1];
-			if (second && !second.startsWith("-") && !DOMAINS.has(second) && !second.includes(".")) {
-				problems.push(`${where}: '${second}' is neither a domain nor a config path\n    ${cmd}`);
+			if (head === "hook" && !AGENT_HOSTS.has(tokens[1])) {
+				problems.push(`${where}: '${tokens[1]}' is not an agent host\n    ${cmd}`);
 			}
 		}
 	}
 }
 
 if (checked === 0) {
-	console.error("check-doc-commands: found no rumi commands at all — the extractor is broken");
+	console.error("check-doc-commands: found no xuma commands at all — the extractor is broken");
 	process.exit(1);
 }
 
@@ -133,4 +130,4 @@ if (problems.length > 0) {
 	process.exit(1);
 }
 
-console.log(`check-doc-commands: ${checked} commands, all shapes match \`rumi --help\``);
+console.log(`check-doc-commands: ${checked} commands, all shapes match \`xuma --help\``);

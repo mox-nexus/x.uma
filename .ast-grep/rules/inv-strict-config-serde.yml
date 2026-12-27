@@ -1,6 +1,6 @@
-# PENDING (D-071, D-073): the Claude config types and the CEL stubs in rumi-config go
-# away with rumi-claude and rumi-cel; BoolMatcherConfig and StringMatcherConfig
-# remain to fix. Flip to `severity: error` after that.
+# PENDING (D-073): the CEL stubs in rumi-config go away with rumi-cel, and
+# BoolMatcherConfig and StringMatcherConfig remain to fix. Flip to
+# `severity: error` after that.
 id: inv-strict-config-serde
 language: Rust
 severity: warning

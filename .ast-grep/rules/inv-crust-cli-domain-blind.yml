@@ -1,9 +1,6 @@
-# PENDING (D-070, D-073): flip `severity: info` to `severity: error` once domains
-# register via Domain values and type URLs leave the CLI and crusts.
-#
 id: inv-crust-cli-domain-blind
 language: Rust
-severity: info
+severity: error
 message: "INV-CRUST-CLI-DOMAIN-BLIND (D-070, D-073, rust-mastery §4, design-mastery §2): crusts and CLI must not hardcode domain type-URL literals; register domains via Domain values."
 files:
   - rumi/crusts/*/src/**/*.rs

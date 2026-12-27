@@ -1,6 +1,8 @@
-# CLI Reference (rumi)
+# The xuma command
 
-`rumi` is the command-line interface for running and validating matcher configs across three domains.
+`xuma` runs a config from a shell and answers an agent host's hook with one. It
+reads the same configs as the Python and TypeScript packages, through the same
+engine.
 
 ## Installation
 
@@ -8,149 +10,109 @@
 cargo install --path rumi/cli
 ```
 
-## Usage
+## Commands
 
-```
-rumi <command> [domain] [options]
-```
+| Command | What it does |
+|---|---|
+| `xuma match <config>` | Match the JSON context on stdin and print the result |
+| `xuma hook <agent-host> <config>` | Answer the agent host's hook payload on stdin |
+| `xuma check <config>` | Say whether a config loads, and what it reads |
+| `xuma info [domain]` | List the types a config may name |
+| `xuma skill` | Print how to write a config, for a coding agent to read |
+| `xuma help` | Print the usage |
+
+A config is a file in YAML or JSON. A `.json` file is read as JSON and any
+other as YAML. See [Config Format](config.md) for the schema.
 
 ## Domains
 
-The CLI supports three matching domains. Each domain has its own registry of type URLs and context type.
+A config belongs to one domain, and the types it names say which. Types from
+two domains in one config are an error. A config that names no type of its own,
+such as one with an empty rule list, needs `--domain`.
 
-| Domain | Context | Description |
-|--------|---------|-------------|
-| *(default)* | Key-value pairs | Key-value domain (`xuma.core.v1.MapInput`) |
-| `http` | HTTP request | Method, path, headers, query params (`xuma.http.v1.*`) |
-| `claude` | Hook event | Claude Code hook events (`xuma.claude.v1.*`) |
+| Domain | Context |
+|---|---|
+| `kv` | An object of strings, numbers and booleans |
+| `http` | `{"headers": {...}}`, with the request line as `:method`, `:path`, `:authority` and `:scheme` |
+| `agent` | `{"host": ..., "event": ..., "payload": {"<agent host>": {...}}}` |
 
-## Commands
-
-### run
-
-Run a config file against a context and print the resulting action.
-
-**Key-value domain (default):**
+## match
 
 ```bash
-rumi run config.yaml --context method=GET path=/api
+$ echo '{"headers": {":method": "GET", ":path": "/api/users"}}' | xuma match routes.yaml
+{"action":{"config":{"name":"api_read"},"index":0,"name":"api_read","type_url":"xuma.core.v1.NamedAction"},"fallback":false,"kind":"action"}
 ```
 
-| Flag | Description |
-|------|-------------|
-| `--context key=value...` | Context key-value pairs |
+The result is one line of JSON, the same object that `match` returns in the
+[bindings](api.md):
 
-**HTTP domain:**
+| Field | Meaning |
+|---|---|
+| `kind` | `action`, `no_match`, or `undecided` when a value the rules require is absent |
+| `action` | The action's `index`, `name`, `type_url` and `config`, or null |
+| `fallback` | Whether the action came from `onNoMatch` |
+
+| Exit code | Meaning |
+|---|---|
+| 0 | The result is an action |
+| 1 | The rules were evaluated and the result is not an action |
+| 2 | The rules could not be evaluated. Nothing is on stdout and stderr says why |
+
+`match` does not read what an action means: a `deny` exits 0, because it is an
+action. To gate an agent, use `hook`.
+
+## hook
 
 ```bash
-rumi run http routes.yaml --method GET --path /api/users
-rumi run http routes.yaml --method POST --path /api --header content-type=application/json
+xuma hook claude_code /absolute/path/to/hooks.yaml
 ```
 
-| Flag | Description |
-|------|-------------|
-| `--method METHOD` | HTTP method (required) |
-| `--path PATH` | Request path (required) |
-| `--header key=value` | Header (repeatable) |
+`hook` reads the payload that the agent host sends its hooks, and answers in
+that agent host's own output and exit codes. The agent hosts are `claude_code`
+and `antigravity`. The name is required, because a guess that was wrong would
+answer in words the agent host does not understand.
 
-**Claude domain:**
+If anything fails, a missing config included, the answer is that agent host's
+refusal. [Gate an agent's tool call](../how-to/claude-hook.md) shows how to
+install one.
+
+## check
 
 ```bash
-rumi run claude hooks.yaml --event PreToolUse --tool Bash --arg command="ls -la"
-rumi run claude hooks.yaml --event SessionStart --cwd /home/user --branch main
+$ xuma check routes.yaml
+valid
+  domain:    http
+  inputs:    xuma.http.v1.MethodInput, xuma.http.v1.PathInput
+  actions:   3
+  fallback:  yes
 ```
 
-| Flag | Description |
-|------|-------------|
-| `--event EVENT` | Hook event name (required) |
-| `--tool NAME` | Tool name |
-| `--arg key=value` | Tool argument (repeatable) |
-| `--cwd PATH` | Working directory |
-| `--branch NAME` | Git branch |
-| `--session ID` | Session ID |
+`check` exits 0 if the config loads and 2 if it does not. Loading finds unknown
+types and fields, bad patterns, a matcher that cannot compare what its input
+reads, and configs over a [resource limit](../explain/security.md).
 
-Valid events: `PreToolUse`, `PostToolUse`, `Stop`, `SubagentStop`, `UserPromptSubmit`, `SessionStart`, `SessionEnd`, `PreCompact`, `Notification`.
-
-Prints the matched action string, or `(no match)` if nothing matched.
-
-### check
-
-Validate a config file without evaluating:
+## info
 
 ```bash
-rumi check config.yaml
-rumi check http routes.yaml
-rumi check claude hooks.yaml
+$ xuma info kv
+kv
+  inputs:
+    xuma.core.v1.MapInput
+  matchers:
+    xuma.core.v1.BoolMatcher
+    xuma.core.v1.Int64Matcher
+  actions:
+    xuma.core.v1.NamedAction
 ```
 
-Loads the config against the domain's registry (including type URL resolution and depth validation). Catches: unknown type URLs, invalid regex patterns, depth limit violations, malformed config.
+## Options
 
-Prints `Config valid`, then the rule count, the input type URLs it resolved, and whether a fallback is set. Exits with non-zero status on error.
+| Option | For | Meaning |
+|---|---|---|
+| `--domain <name>` | `match`, `check` | The domain, if the config does not say |
+| `--trace` | `match`, `hook` | Print what each rule read and did, on stderr. Stdout and the exit code do not change |
+| `--version` | | Print the version |
 
-### info
-
-List all registered type URLs for a domain:
-
-```bash
-$ rumi info
-Registered inputs:
-  xuma.core.v1.MapInput
-
-Registered matchers:
-  xuma.core.v1.BoolMatcher
-  xuma.core.v1.Int64Matcher
-
-$ rumi info http
-Registered inputs:
-  xuma.http.v1.AuthorityInput
-  xuma.http.v1.HeaderInput
-  xuma.http.v1.MethodInput
-  xuma.http.v1.PathInput
-  xuma.http.v1.QueryParamInput
-  xuma.http.v1.SchemeInput
-
-Registered matchers:
-  xuma.core.v1.BoolMatcher
-  xuma.core.v1.Int64Matcher
-
-$ rumi info claude
-Registered inputs:
-  xuma.claude.v1.CwdInput
-  xuma.claude.v1.EventTypeInput
-  xuma.claude.v1.GitBranchInput
-  xuma.claude.v1.SessionIdInput
-  xuma.claude.v1.ToolArgInput
-  xuma.claude.v1.ToolNameInput
-
-Registered matchers:
-  xuma.core.v1.BoolMatcher
-  xuma.core.v1.Int64Matcher
-```
-
-### help
-
-```bash
-rumi help
-rumi --help
-rumi -h
-```
-
-## Config File Format
-
-The CLI accepts the same config format used by all implementations. See [Config Format](config.md) for the full schema. Files can be YAML (`.yaml`, `.yml`) or JSON (`.json`).
-
-## Exit Codes
-
-| Code | Meaning |
-|------|---------|
-| 0 | Success |
-| 1 | Error (invalid config, unknown command, missing flags, etc.) |
-
-## Design
-
-The CLI has zero runtime dependencies beyond `rumi`, `rumi-http`, and `rumi-test`. No `clap` -- argument parsing is hand-written. The binary is small and builds fast.
-
-Each domain registers its own `Registry<Ctx>`:
-- Test: `rumi_test::register()` -> `Registry<TestContext>`
-- HTTP: `rumi_http::register()` -> `Registry<HttpMessage>`
-- Claude: `rumi::claude::register()` -> `Registry<HookContext>`
+Errors go to stderr as `error: REASON: message`. The reasons are the ones the
+bindings raise. The message is for people and can change, as can the text of a
+trace.
