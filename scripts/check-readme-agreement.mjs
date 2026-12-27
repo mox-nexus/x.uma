@@ -98,7 +98,7 @@ const rust = CASES.map((c) => {
 // Python — the PyO3 binding, from the project that has it installed.
 const pyFile = join(dir, "run.py");
 writeFileSync(pyFile, PY);
-const python = run("python", "uv", ["run", "--project", "rumi/crusts/python", "python", pyFile, configPath, ...specs])
+const python = run("python", "uv", ["run", "--no-sync", "--project", "rumi/crusts/python", "python", pyFile, configPath, ...specs])
 	.split("\n")
 	.map((s) => s.trim())
 	.filter(Boolean);

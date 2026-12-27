@@ -51,7 +51,7 @@ def toolchains() -> dict:
         "wasm-pack": out(["wasm-pack", "-V"]),
         "maturin": out(["maturin", "-V"]),
         "bun": out(["bun", "-v"]),
-        "python": out(["uv", "run", "python", "-V"], bench_collect.PY),
+        "python": out(["uv", "run", "--no-sync", "python", "-V"], bench_collect.PY),
     }
 
 

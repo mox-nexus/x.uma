@@ -195,7 +195,9 @@ function indent(s) {
 /** Type-check without executing — for correct samples that never terminate. */
 function typecheck(owner, name, cwd) {
 	if (name.endsWith(".py")) {
-		return spawnSync("uv", ["run", "mypy", "--ignore-missing-imports", name], {
+		// --no-sync, or uv replaces the built engine with one it cached before the
+		// last Rust change.
+		return spawnSync("uv", ["run", "--no-sync", "mypy", "--ignore-missing-imports", name], {
 			cwd,
 			encoding: "utf8",
 			timeout: TIMEOUT_MS,
@@ -215,7 +217,7 @@ function run(owner, name, cwd) {
 	// member's subdirectory resolves to the wrong root. Run from the package
 	// root and reach down to the sample.
 	const cmd = name.endsWith(".py")
-		? ["uv", ["run", "python", join(".doc-samples", name)]]
+		? ["uv", ["run", "--no-sync", "python", join(".doc-samples", name)]]
 		: ["bun", ["run", name]];
 	const at = name.endsWith(".py") ? join(cwd, "..") : cwd;
 	const res = spawnSync(cmd[0], cmd[1], { cwd: at, encoding: "utf8", timeout: TIMEOUT_MS });
