@@ -326,7 +326,7 @@ impl<Ctx, A: Clone + Send + Sync + 'static> Matcher<Ctx, A> {
         ctx: &Ctx,
     ) -> (ActionMatchResult<A>, TreeLookupTrace<A>) {
         let (kind, input) = tree.trace_identity();
-        let key = tree.trace_key(ctx);
+        let key = tree.key(ctx);
 
         let Some(key) = key else {
             return (
@@ -342,7 +342,7 @@ impl<Ctx, A: Clone + Send + Sync + 'static> Matcher<Ctx, A> {
 
         let mut decided = ActionMatchResult::NoMatch;
         let mut attempts = Vec::new();
-        for (matched_key, on_match) in tree.trace_candidates(&key) {
+        for (matched_key, on_match) in tree.candidates(&key) {
             let (d, on_match_trace) = match on_match {
                 OnMatch::Action(a) => (
                     ActionMatchResult::Action(a.clone()),
@@ -371,7 +371,11 @@ impl<Ctx, A: Clone + Send + Sync + 'static> Matcher<Ctx, A> {
             TreeLookupTrace {
                 kind,
                 input,
-                key: Some(key),
+                key: Some(match key {
+                    crate::MatchingData::String(text) => text,
+                    crate::MatchingData::Int(n) => n.to_string(),
+                    other => format!("{other:?}"),
+                }),
                 attempts,
             },
         )

@@ -18,6 +18,11 @@ use serde::de::DeserializeOwned;
 use serde::Serialize;
 use std::collections::HashMap;
 
+use crate::xds::r#type::matcher::v3::matcher::OnMatch;
+
+/// xDS `ListStringMatcher`, which loads as an `or` of its patterns (D-079).
+pub const STRING_LIST: &str = "xds.type.matcher.v3.ListStringMatcher";
+
 /// Type-erased decoder: proto bytes → `serde_json::Value`.
 type BoxedDecoder = Box<dyn Fn(&[u8]) -> Result<serde_json::Value, MatcherError> + Send + Sync>;
 
@@ -39,6 +44,50 @@ pub struct AnyResolverBuilder {
 struct Codec {
     decode: BoxedDecoder,
     encode: BoxedEncoder,
+    /// Set for a [`TreeMessage`].
+    split: Option<BoxedSplitter>,
+}
+
+/// One entry of a custom tree: its label in a trace, and its outcome.
+pub type TreeEntry = (String, Option<OnMatch>);
+
+/// Type-erased [`TreeMessage`] reader: the config of the lookup, and the entries.
+type BoxedSplitter =
+    Box<dyn Fn(&[u8]) -> Result<(serde_json::Value, Vec<TreeEntry>), MatcherError> + Send + Sync>;
+
+/// A message a tree's `customMatch` can hold. It carries an `OnMatch` per
+/// entry, which the tree keeps and the lookup never sees.
+pub trait TreeMessage {
+    /// Take the entries out, in the order the lookup numbers them.
+    fn take_entries(&mut self) -> Vec<TreeEntry>;
+}
+
+impl TreeMessage for crate::xds::r#type::matcher::v3::Int64RangeMatcher {
+    fn take_entries(&mut self) -> Vec<TreeEntry> {
+        self.range_matchers
+            .iter_mut()
+            .map(|m| {
+                let ranges: Vec<_> = m
+                    .ranges
+                    .iter()
+                    .map(|r| format!("[{}, {})", r.start, r.end))
+                    .collect();
+                (ranges.join(", "), m.on_match.take())
+            })
+            .collect()
+    }
+}
+
+fn decode<T: Message + Default>(url: &str, bytes: &[u8]) -> Result<T, MatcherError> {
+    T::decode(bytes).map_err(|e| MatcherError::InvalidConfig {
+        source: format!("proto decode failed for {url}: {e}"),
+    })
+}
+
+fn to_json<T: Serialize>(url: &str, msg: &T) -> Result<serde_json::Value, MatcherError> {
+    serde_json::to_value(msg).map_err(|e| MatcherError::InvalidConfig {
+        source: format!("proto-to-json failed for {url}: {e}"),
+    })
 }
 
 impl AnyResolverBuilder {
@@ -72,12 +121,7 @@ impl AnyResolverBuilder {
             url,
             Codec {
                 decode: Box::new(move |bytes: &[u8]| {
-                    let msg = T::decode(bytes).map_err(|e| MatcherError::InvalidConfig {
-                        source: format!("proto decode failed for {decode_url}: {e}"),
-                    })?;
-                    serde_json::to_value(&msg).map_err(|e| MatcherError::InvalidConfig {
-                        source: format!("proto-to-json failed for {decode_url}: {e}"),
-                    })
+                    to_json(&decode_url, &decode::<T>(&decode_url, bytes)?)
                 }),
                 encode: Box::new(move |value: serde_json::Value| {
                     let msg: T =
@@ -86,9 +130,39 @@ impl AnyResolverBuilder {
                         })?;
                     Ok(msg.encode_to_vec())
                 }),
+                split: None,
             },
         );
         self
+    }
+
+    /// Register a message for a tree's `customMatch`.
+    #[must_use]
+    pub fn register_tree<T>(self, type_url: &str) -> Self
+    where
+        T: TreeMessage + Message + Serialize + DeserializeOwned + Default + 'static,
+    {
+        let url = strip_type_prefix(type_url).to_owned();
+        let mut this = self.register::<T>(&url);
+        let codec = this.codecs.get_mut(&url).expect("registered above");
+        codec.split = Some(Box::new(move |bytes| {
+            let mut msg = decode::<T>(&url, bytes)?;
+            let entries = msg.take_entries();
+            Ok((to_json(&url, &msg)?, entries))
+        }));
+        this
+    }
+
+    /// Register the messages every domain can use to compare a value: the
+    /// types of [`rumi_core::register_core_matchers`], and [`STRING_LIST`].
+    #[must_use]
+    pub fn register_core_matchers(self) -> Self {
+        use crate::{xds::r#type::matcher::v3 as xds, xuma::core::v1 as xuma};
+
+        self.register::<xuma::BoolMatcher>("xuma.core.v1.BoolMatcher")
+            .register::<xuma::Int64Matcher>("xuma.core.v1.Int64Matcher")
+            .register::<xds::ListStringMatcher>(STRING_LIST)
+            .register_tree::<xds::Int64RangeMatcher>("xds.type.matcher.v3.Int64RangeMatcher")
     }
 
     /// Freeze the resolver.
@@ -129,22 +203,54 @@ impl AnyResolver {
         &self,
         config: &crate::xds::core::v3::TypedExtensionConfig,
     ) -> Result<rumi_core::TypedExtensionConfig, MatcherError> {
-        let any = config
-            .typed_config
-            .as_ref()
-            .ok_or_else(|| MatcherError::InvalidConfig {
-                source: format!("TypedExtensionConfig '{}' has no typed_config", config.name),
-            })?;
+        let (type_url, value) = payload(config)?;
 
-        // Strip type.googleapis.com/ prefix if present
-        let type_url = strip_type_prefix(&any.type_url);
-
-        let json_value = (self.codec(type_url)?.decode)(&any.value)?;
+        let json_value = (self.codec(type_url)?.decode)(value)?;
         Ok(rumi_core::TypedExtensionConfig {
             name: config.name.clone(),
             type_url: type_url.to_owned(),
             config: json_value,
         })
+    }
+
+    /// Resolve a tree's `customMatch` into its lookup and its entries.
+    ///
+    /// # Errors
+    ///
+    /// As [`resolve`](Self::resolve), plus [`MatcherError::InvalidConfig`] if
+    /// the type is not one a tree can hold.
+    pub fn resolve_tree(
+        &self,
+        config: &crate::xds::core::v3::TypedExtensionConfig,
+    ) -> Result<(rumi_core::TypedExtensionConfig, Vec<TreeEntry>), MatcherError> {
+        let (type_url, value) = payload(config)?;
+        let split =
+            self.codec(type_url)?
+                .split
+                .as_ref()
+                .ok_or_else(|| MatcherError::InvalidConfig {
+                    source: format!("matcherTree: 'customMatch' cannot be a {type_url}"),
+                })?;
+        let (json, entries) = split(value)?;
+        let lookup = rumi_core::TypedExtensionConfig {
+            name: config.name.clone(),
+            type_url: type_url.to_owned(),
+            config: json,
+        };
+        Ok((lookup, entries))
+    }
+
+    /// Whether a payload of this type holds `Any`s of its own to pack.
+    pub(crate) fn is_tree(&self, type_url: &str) -> bool {
+        self.codecs
+            .get(strip_type_prefix(type_url))
+            .is_some_and(|codec| codec.split.is_some())
+    }
+
+    /// Whether a type is registered under this URL.
+    #[must_use]
+    pub fn contains(&self, type_url: &str) -> bool {
+        self.codecs.contains_key(strip_type_prefix(type_url))
     }
 
     /// Encode a canonical protojson payload into proto binary.
@@ -185,6 +291,19 @@ impl AnyResolver {
     pub fn is_empty(&self) -> bool {
         self.codecs.is_empty()
     }
+}
+
+/// The type URL, without its prefix, and the bytes an extension config holds.
+pub(crate) fn payload(
+    config: &crate::xds::core::v3::TypedExtensionConfig,
+) -> Result<(&str, &[u8]), MatcherError> {
+    let any = config
+        .typed_config
+        .as_ref()
+        .ok_or_else(|| MatcherError::InvalidConfig {
+            source: format!("TypedExtensionConfig '{}' has no typed_config", config.name),
+        })?;
+    Ok((strip_type_prefix(&any.type_url), &any.value))
 }
 
 /// Strip the `type.googleapis.com/` prefix from a type URL.

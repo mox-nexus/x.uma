@@ -99,8 +99,11 @@ kv
   inputs:
     xuma.core.v1.MapInput
   matchers:
+    xds.type.matcher.v3.ListStringMatcher
     xuma.core.v1.BoolMatcher
     xuma.core.v1.Int64Matcher
+  tree matchers:
+    xds.type.matcher.v3.Int64RangeMatcher
   actions:
     xuma.core.v1.NamedAction
 ```

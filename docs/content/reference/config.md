@@ -58,26 +58,48 @@ Dispatches on a key extracted from the context.
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
-| `input` | `TypedExtensionConfig` | Yes | Produces the lookup key. Must be a string input |
+| `input` | `TypedExtensionConfig` | Yes | Produces the lookup key. A string for either map; what a `customMatch` reads is its own |
 | `exactMatchMap` | `MatchMap` | One of | O(1) exact key lookup |
 | `prefixMatchMap` | `MatchMap` | One of | Longest matching prefix first; a nested miss tries the next shorter prefix |
-| `customMatch` | `TypedExtensionConfig` | One of | **Not supported** — rejected by name at load |
+| `customMatch` | `TypedExtensionConfig` | One of | A lookup an extension supplies. `Int64RangeMatcher` is built in |
 
 A `MatchMap` is `{"map": {"<key>": OnMatch}}`. Entry values are `OnMatch`, so
 an entry may carry a nested `Matcher` rather than an action.
+
+`xds.type.matcher.v3.Int64RangeMatcher` picks an entry by the range a number is
+in. A range includes `start` and excludes `end`, and an omitted bound is 0:
+
+```json
+"customMatch": {
+  "name": "size",
+  "typedConfig": {
+    "@type": "type.googleapis.com/xds.type.matcher.v3.Int64RangeMatcher",
+    "rangeMatchers": [
+      { "ranges": [{ "end": 100 }], "onMatch": { "action": { ... } } },
+      { "ranges": [{ "start": 100, "end": 1000 }], "onMatch": { "action": { ... } } }
+    ]
+  }
+}
+```
+
+If more than one entry holds the number, the first in the list is taken. If a
+nested matcher under it matches nothing, the next that holds the number is
+tried. Each range counts as one predicate against the
+[evaluation limit](../explain/security.md). To add a lookup of your own in Rust,
+implement `TreeLookup`.
 
 Rejected at load, rather than silently doing nothing:
 
 - **no map set at all.** An empty tree matches nothing, so it would fall
   straight through to `onNoMatch` and turn a rule written to deny into
   whatever the fallback says.
-- **`customMatch`.** Refused by name so the error does not read "no map set"
-  for a config that plainly sets one.
+- **a range that holds no number**, or a range matcher with no ranges.
 - **duplicate keys**, here and anywhere else in the document. A map keeps the
   last writer, which would make one of two configured rules vanish without a
   word. If you turn YAML into JSON before `from_config`, your YAML reader has
   to refuse them: `yaml.safe_load` in Python does not. `xuma check` does.
-- **a non-string `input`.** It could never match anything.
+- **an `input` of a type the lookup cannot read**, such as an integer for a
+  map. It could never match anything.
 
 Tree entries count toward the 32-level depth limit, exactly as nested
 `matcherList` matchers do.
@@ -127,6 +149,21 @@ Extract a value and match it:
 
 Exactly one of `valueMatch` or `customMatch` must be set — setting both, or
 neither, is a load error.
+
+The built-in custom matchers are `xuma.core.v1.Int64Matcher`,
+`xuma.core.v1.BoolMatcher` and `xds.type.matcher.v3.ListStringMatcher`. The last
+matches if any of its `patterns` does. Each pattern is a `StringMatcher` and
+counts as one predicate:
+
+```json
+"customMatch": {
+  "name": "shells",
+  "typedConfig": {
+    "@type": "type.googleapis.com/xds.type.matcher.v3.ListStringMatcher",
+    "patterns": [{ "exact": "bash" }, { "prefix": "zsh" }]
+  }
+}
+```
 
 ### andMatcher / orMatcher
 

@@ -228,9 +228,11 @@ What rumi implements of the spec, so a gap is a known gap:
 | `StringMatcher`: exact, prefix, suffix, contains, `safe_regex`, `ignore_case` | implemented |
 | `SinglePredicate.custom_match` | implemented through the registry |
 | `OnMatch.keep_matching` | refused at load, which the spec allows a context to do |
-| `MatcherTree.custom_match`, `StringMatcher.custom` | refused at load |
+| `MatcherTree.custom_match` | implemented through the registry (`TreeLookup`), with `Int64RangeMatcher` built in |
+| `ListStringMatcher` | loads as an `or` of its patterns |
+| `StringMatcher.custom` | refused at load |
 | `Int64Range` on one predicate | implemented through `xuma.core.v1.Int64Matcher` (D-078) |
-| `CelMatcher`, `IPMatcher`, `ServerNameMatcher`, `ListStringMatcher`, the range matchers | not implemented |
+| `CelMatcher`, `IPMatcher`, `ServerNameMatcher`, the `int32` and `double` range matchers | not implemented |
 
 Update this table in the change that moves a row.
 

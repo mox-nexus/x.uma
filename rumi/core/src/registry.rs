@@ -11,12 +11,13 @@
 //! axum uses for route handlers — early type erasure at registration, late invocation at
 //! request time.
 //!
-//! # Three Extension Seams (xDS-faithful)
+//! # Four Extension Seams (xDS-faithful)
 //!
 //! | Seam | Trait | Registry Method | Envoy Category |
 //! |------|-------|-----------------|----------------|
 //! | Inputs | [`DataInputFactory`] | `builder.input::<T>(url)` | `envoy.matching.common_inputs` |
 //! | Matchers | [`InputMatcherFactory`] | `builder.matcher::<T>(url)` | `envoy.matching.input_matchers` |
+//! | Trees | [`TreeLookupFactory`] | `builder.tree::<T>(url)` | `envoy.matching.custom_matchers` |
 //! | Actions | [`ActionFactory`] | `action_builder.action::<T>(url)` | `envoy.matching.action` |
 //!
 //! `Registry<Ctx>` handles inputs + matchers. [`ActionRegistry<A>`] handles actions
@@ -46,7 +47,7 @@ use serde::de::DeserializeOwned;
 use crate::{
     ir::{FieldMatcherIr, MatcherIr, OnMatchIr, PredicateIr, SinglePredicateIr, ValueMatchIr},
     DataInput, FieldMatcher, InputMatcher, Matcher, MatcherError, MatcherKind, OnMatch, Predicate,
-    SinglePredicate,
+    SinglePredicate, TreeLookup,
 };
 
 /// Trait for `DataInput` types that can be constructed from configuration.
@@ -101,6 +102,19 @@ pub trait InputMatcherFactory: Send + Sync + 'static {
     fn from_config(config: Self::Config) -> Result<Box<dyn InputMatcher>, MatcherError>;
 }
 
+/// Constructs a [`TreeLookup`] from the config of a tree's `customMatch`.
+pub trait TreeLookupFactory: Send + Sync + 'static {
+    /// The configuration type, without the outcomes the message carries.
+    type Config: DeserializeOwned + Send + Sync;
+
+    /// Construct from config.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`MatcherError`] if the configuration is invalid.
+    fn from_config(config: Self::Config) -> Result<Box<dyn TreeLookup>, MatcherError>;
+}
+
 /// Trait for action types that can be constructed from configuration.
 ///
 /// Maps to Envoy's `envoy.matching.action` extension category.
@@ -140,6 +154,10 @@ type BoxedInputFactory<Ctx> =
 type BoxedMatcherFactory =
     Box<dyn Fn(&serde_json::Value) -> Result<Box<dyn InputMatcher>, MatcherError> + Send + Sync>;
 
+/// Type-erased tree lookup factory closure.
+type BoxedTreeFactory =
+    Box<dyn Fn(&serde_json::Value) -> Result<Box<dyn TreeLookup>, MatcherError> + Send + Sync>;
+
 /// Type-erased action factory closure.
 type BoxedActionFactory<A> =
     Box<dyn Fn(&serde_json::Value) -> Result<A, MatcherError> + Send + Sync>;
@@ -156,6 +174,7 @@ type BoxedActionFactory<A> =
 pub struct RegistryBuilder<Ctx> {
     input_factories: HashMap<String, BoxedInputFactory<Ctx>>,
     matcher_factories: HashMap<String, BoxedMatcherFactory>,
+    tree_factories: HashMap<String, BoxedTreeFactory>,
     _phantom: PhantomData<Ctx>,
 }
 
@@ -166,6 +185,7 @@ impl<Ctx: 'static> RegistryBuilder<Ctx> {
         Self {
             input_factories: HashMap::new(),
             matcher_factories: HashMap::new(),
+            tree_factories: HashMap::new(),
             _phantom: PhantomData,
         }
     }
@@ -212,12 +232,31 @@ impl<Ctx: 'static> RegistryBuilder<Ctx> {
         self
     }
 
+    /// Register a [`TreeLookup`] type with a type URL, for a tree's
+    /// `customMatch`.
+    #[must_use]
+    pub fn tree<T: TreeLookupFactory>(mut self, type_url: &str) -> Self {
+        self.tree_factories.insert(
+            type_url.to_owned(),
+            Box::new(|value: &serde_json::Value| {
+                let config: T::Config = serde_json::from_value(value.clone()).map_err(|e| {
+                    MatcherError::InvalidConfig {
+                        source: e.to_string(),
+                    }
+                })?;
+                T::from_config(config)
+            }),
+        );
+        self
+    }
+
     /// Freeze the registry. No further registration is possible.
     #[must_use]
     pub fn build(self) -> Registry<Ctx> {
         Registry {
             input_factories: self.input_factories,
             matcher_factories: self.matcher_factories,
+            tree_factories: self.tree_factories,
             _phantom: PhantomData,
         }
     }
@@ -229,7 +268,8 @@ impl<Ctx: 'static> Default for RegistryBuilder<Ctx> {
     }
 }
 
-/// Register core built-in matchers (`BoolMatcher`, `Int64Matcher`).
+/// Register the core matchers: `BoolMatcher`, `Int64Matcher`, and xDS
+/// `Int64RangeMatcher` for a tree.
 ///
 /// Call this in domain `register()` functions to avoid duplicating core matcher
 /// registrations. Domain-specific inputs are then added on top.
@@ -244,7 +284,7 @@ impl<Ctx: 'static> Default for RegistryBuilder<Ctx> {
 /// ```
 #[must_use]
 pub fn register_core_matchers<Ctx: 'static>(builder: RegistryBuilder<Ctx>) -> RegistryBuilder<Ctx> {
-    use crate::{BoolMatcher, Int64Matcher};
+    use crate::{BoolMatcher, Int64Matcher, Int64RangeLookup};
 
     // `valueMatch` compares strings only, so other types have nowhere else to go;
     // `xuma.core.v1.StringMatcher` is not registered because `valueMatch`
@@ -252,6 +292,7 @@ pub fn register_core_matchers<Ctx: 'static>(builder: RegistryBuilder<Ctx>) -> Re
     builder
         .matcher::<BoolMatcher>("xuma.core.v1.BoolMatcher")
         .matcher::<Int64Matcher>("xuma.core.v1.Int64Matcher")
+        .tree::<Int64RangeLookup>("xds.type.matcher.v3.Int64RangeMatcher")
 }
 
 /// Builder for constructing an [`ActionRegistry`].
@@ -411,6 +452,7 @@ impl LoadBudget {
 pub struct Registry<Ctx> {
     input_factories: HashMap<String, BoxedInputFactory<Ctx>>,
     matcher_factories: HashMap<String, BoxedMatcherFactory>,
+    tree_factories: HashMap<String, BoxedTreeFactory>,
     _phantom: PhantomData<Ctx>,
 }
 
@@ -572,9 +614,24 @@ impl<Ctx: 'static> Registry<Ctx> {
         let input = input_factory(&config.input.config)?;
         let required = declares_required(&config.input.config);
 
-        let (entries, is_prefix) = match config.tree {
-            TreeTypeIr::ExactMatchMap(e) => (e, false),
-            TreeTypeIr::PrefixMatchMap(e) => (e, true),
+        enum Kind {
+            Exact,
+            Prefix,
+            Custom(Box<dyn TreeLookup>),
+        }
+        let (entries, kind) = match config.tree {
+            TreeTypeIr::ExactMatchMap(e) => (e, Kind::Exact),
+            TreeTypeIr::PrefixMatchMap(e) => (e, Kind::Prefix),
+            TreeTypeIr::Custom { lookup, entries } => {
+                let factory = self.tree_factories.get(&lookup.type_url).ok_or_else(|| {
+                    MatcherError::UnknownTypeUrl {
+                        type_url: lookup.type_url.clone(),
+                        registry: "tree",
+                        available: self.tree_factories.keys().cloned().collect(),
+                    }
+                })?;
+                (entries, Kind::Custom(factory(&lookup.config)?))
+            }
         };
 
         // Width is checked before building, so a config that would blow memory
@@ -591,10 +648,10 @@ impl<Ctx: 'static> Registry<Ctx> {
             .map(|(key, om)| load_on_match(self, om, budget).map(|om| (key, om)))
             .collect::<Result<Vec<_>, _>>()?;
 
-        let tree = if is_prefix {
-            crate::MatcherTree::prefix(input, loaded)
-        } else {
-            crate::MatcherTree::exact(input, loaded)
+        let tree = match kind {
+            Kind::Exact => crate::MatcherTree::exact(input, loaded),
+            Kind::Prefix => crate::MatcherTree::prefix(input, loaded),
+            Kind::Custom(lookup) => crate::MatcherTree::custom(input, lookup, loaded),
         };
         tree.map(|t| t.with_required_input(required))
     }
@@ -635,6 +692,14 @@ impl<Ctx: 'static> Registry<Ctx> {
     #[must_use]
     pub fn matcher_type_urls(&self) -> Vec<&str> {
         let mut urls: Vec<&str> = self.matcher_factories.keys().map(String::as_str).collect();
+        urls.sort_unstable();
+        urls
+    }
+
+    /// Returns all registered tree lookup type URLs (sorted).
+    #[must_use]
+    pub fn tree_type_urls(&self) -> Vec<&str> {
+        let mut urls: Vec<&str> = self.tree_factories.keys().map(String::as_str).collect();
         urls.sort_unstable();
         urls
     }

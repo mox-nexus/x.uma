@@ -80,10 +80,15 @@ onNoMatch:
 - An integer or a boolean is compared by a `customMatch` in place of
   `valueMatch`, whose `typedConfig` is `xuma.core.v1.Int64Matcher` (one of
   `exact`, `greaterThan`, `lessThan`, `range: { start, end }`, end excluded) or
-  `xuma.core.v1.BoolMatcher{value}`.
+  `xuma.core.v1.BoolMatcher` (`expected: true`).
+- Any of several strings: a `customMatch` of
+  `xds.type.matcher.v3.ListStringMatcher`, whose `patterns` are written like
+  `valueMatch`.
 - `onMatch` holds an `action` or a nested `matcher`, never both.
 - Many rules on one value: `matcherTree` with an `input` and an
-  `exactMatchMap` or `prefixMatchMap`.
+  `exactMatchMap` or `prefixMatchMap`. For an integer, a `customMatch` of
+  `xds.type.matcher.v3.Int64RangeMatcher`, whose `rangeMatchers` each have
+  `ranges` and an `onMatch`.
 
 ## Gating an agent's tool calls
 

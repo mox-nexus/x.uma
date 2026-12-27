@@ -89,6 +89,13 @@ pub enum TreeTypeIr<A> {
     ExactMatchMap(Vec<(String, OnMatchIr<A>)>),
     /// O(k) longest-prefix lookup.
     PrefixMatchMap(Vec<(String, OnMatchIr<A>)>),
+    /// Lookup by an extension, xDS `custom_match`.
+    Custom {
+        /// The extension and its config, without the outcomes it carried.
+        lookup: TypedExtensionConfig,
+        /// The outcomes in written order, each with its label for a trace.
+        entries: Vec<(String, OnMatchIr<A>)>,
+    },
 }
 
 /// The IR of a [`FieldMatcher`](crate::FieldMatcher).

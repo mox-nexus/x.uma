@@ -1,0 +1,413 @@
+name: int64_ranges_pick_an_entry
+description: >
+  `Int64RangeMatcher` under a tree's `customMatch`. Ranges are half open, one entry
+  can have several, and a number in none falls to `onNoMatch` (D-079).
+implementations: [rust, python, typescript]
+proto_matcher:
+  matcherTree:
+    input:
+      name: size
+      typedConfig:
+        '@type': type.googleapis.com/xuma.core.v1.MapInput
+        key: size
+        type: int
+    customMatch:
+      name: sizes
+      typedConfig:
+        '@type': type.googleapis.com/xds.type.matcher.v3.Int64RangeMatcher
+        rangeMatchers:
+        - ranges: [{ end: 10 }]
+          onMatch:
+            action:
+              name: small
+              typedConfig:
+                '@type': type.googleapis.com/xuma.core.v1.NamedAction
+                name: small
+        - ranges: [{ start: 10, end: 20 }, { start: 90, end: 100 }]
+          onMatch:
+            action:
+              name: listed
+              typedConfig:
+                '@type': type.googleapis.com/xuma.core.v1.NamedAction
+                name: listed
+  onNoMatch:
+    action:
+      name: other
+      typedConfig:
+        '@type': type.googleapis.com/xuma.core.v1.NamedAction
+        name: other
+cases:
+- name: an_omitted_start_is_zero
+  context: { size: '0' }
+  expect: small
+- name: the_end_is_out
+  context: { size: '10' }
+  expect: listed
+- name: the_second_range_of_an_entry
+  context: { size: '99' }
+  expect: listed
+- name: between_ranges
+  context: { size: '50' }
+  expect: other
+- name: below_every_range
+  context: { size: '-1' }
+  expect: other
+- name: absent
+  context: {}
+  expect: other
+
+---
+name: int64_ranges_the_first_in_the_list_wins
+description: >
+  xDS: "If multiple ranges contain the input number, then the first action in this
+  list is taken."
+implementations: [rust, python, typescript]
+proto_matcher:
+  matcherTree:
+    input:
+      name: size
+      typedConfig:
+        '@type': type.googleapis.com/xuma.core.v1.MapInput
+        key: size
+        type: int
+    customMatch:
+      name: sizes
+      typedConfig:
+        '@type': type.googleapis.com/xds.type.matcher.v3.Int64RangeMatcher
+        rangeMatchers:
+        - ranges: [{ start: 0, end: 100 }]
+          onMatch:
+            action:
+              name: wide
+              typedConfig:
+                '@type': type.googleapis.com/xuma.core.v1.NamedAction
+                name: wide
+        - ranges: [{ start: 5, end: 6 }]
+          onMatch:
+            action:
+              name: narrow
+              typedConfig:
+                '@type': type.googleapis.com/xuma.core.v1.NamedAction
+                name: narrow
+cases:
+- name: in_both
+  context: { size: '5' }
+  expect: wide
+
+---
+name: int64_ranges_a_nested_miss_tries_the_next
+description: >
+  An entry whose nested matcher matches nothing hands the number to the next entry
+  that holds it, as the prefix map does (D-055) and Envoy's IP range tree does.
+implementations: [rust, python, typescript]
+proto_matcher:
+  matcherTree:
+    input:
+      name: size
+      typedConfig:
+        '@type': type.googleapis.com/xuma.core.v1.MapInput
+        key: size
+        type: int
+    customMatch:
+      name: sizes
+      typedConfig:
+        '@type': type.googleapis.com/xds.type.matcher.v3.Int64RangeMatcher
+        rangeMatchers:
+        - ranges: [{ start: 0, end: 10 }]
+          onMatch:
+            matcher:
+              matcherList:
+                matchers:
+                - predicate:
+                    singlePredicate:
+                      input:
+                        name: kind
+                        typedConfig:
+                          '@type': type.googleapis.com/xuma.core.v1.MapInput
+                          key: kind
+                      valueMatch: { exact: image }
+                  onMatch:
+                    action:
+                      name: image
+                      typedConfig:
+                        '@type': type.googleapis.com/xuma.core.v1.NamedAction
+                        name: image
+        - ranges: [{ start: 5, end: 20 }]
+          onMatch:
+            action:
+              name: later
+              typedConfig:
+                '@type': type.googleapis.com/xuma.core.v1.NamedAction
+                name: later
+  onNoMatch:
+    action:
+      name: other
+      typedConfig:
+        '@type': type.googleapis.com/xuma.core.v1.NamedAction
+        name: other
+cases:
+- name: the_nested_rule_matches
+  context: { size: '5', kind: image }
+  expect: image
+- name: it_misses_and_the_next_holds_it
+  context: { size: '5', kind: text }
+  expect: later
+- name: it_misses_and_none_holds_it
+  context: { size: '1', kind: text }
+  expect: other
+
+---
+name: int64_ranges_a_required_number_is_undecided
+description: >
+  An absent `required` input stops the tree without its fallback (D-069).
+implementations: [rust, python, typescript]
+proto_matcher:
+  matcherTree:
+    input:
+      name: size
+      typedConfig:
+        '@type': type.googleapis.com/xuma.core.v1.MapInput
+        key: size
+        type: int
+        required: true
+    customMatch:
+      name: sizes
+      typedConfig:
+        '@type': type.googleapis.com/xds.type.matcher.v3.Int64RangeMatcher
+        rangeMatchers:
+        - ranges: [{ end: 10 }]
+          onMatch:
+            action:
+              name: small
+              typedConfig:
+                '@type': type.googleapis.com/xuma.core.v1.NamedAction
+                name: small
+  onNoMatch:
+    action:
+      name: other
+      typedConfig:
+        '@type': type.googleapis.com/xuma.core.v1.NamedAction
+        name: other
+cases:
+- name: present
+  context: { size: '5' }
+  expect: small
+- name: absent
+  context: {}
+  expect: null
+  expect_undecided: true
+
+---
+name: int64_ranges_an_empty_range_is_refused
+description: >
+  No number is in `[5, 5)`, so the entry could never be taken.
+implementations: [rust, python, typescript]
+proto_matcher:
+  matcherTree:
+    input:
+      name: size
+      typedConfig:
+        '@type': type.googleapis.com/xuma.core.v1.MapInput
+        key: size
+        type: int
+    customMatch:
+      name: sizes
+      typedConfig:
+        '@type': type.googleapis.com/xds.type.matcher.v3.Int64RangeMatcher
+        rangeMatchers:
+        - ranges: [{ start: 5, end: 5 }]
+          onMatch:
+            action:
+              name: never
+              typedConfig:
+                '@type': type.googleapis.com/xuma.core.v1.NamedAction
+                name: never
+expect_error: true
+error_contains: contains no number
+
+---
+name: int64_ranges_an_entry_needs_a_range
+description: >
+  xDS requires at least one range in an entry.
+implementations: [rust, python, typescript]
+proto_matcher:
+  matcherTree:
+    input:
+      name: size
+      typedConfig:
+        '@type': type.googleapis.com/xuma.core.v1.MapInput
+        key: size
+        type: int
+    customMatch:
+      name: sizes
+      typedConfig:
+        '@type': type.googleapis.com/xds.type.matcher.v3.Int64RangeMatcher
+        rangeMatchers:
+        - ranges: []
+          onMatch:
+            action:
+              name: never
+              typedConfig:
+                '@type': type.googleapis.com/xuma.core.v1.NamedAction
+                name: never
+expect_error: true
+error_contains: ranges
+
+---
+name: int64_ranges_a_tree_needs_an_entry
+description: >
+  A tree that selects nothing would hand every number to `onNoMatch`.
+implementations: [rust, python, typescript]
+proto_matcher:
+  matcherTree:
+    input:
+      name: size
+      typedConfig:
+        '@type': type.googleapis.com/xuma.core.v1.MapInput
+        key: size
+        type: int
+    customMatch:
+      name: sizes
+      typedConfig:
+        '@type': type.googleapis.com/xds.type.matcher.v3.Int64RangeMatcher
+  onNoMatch:
+    action:
+      name: other
+      typedConfig:
+        '@type': type.googleapis.com/xuma.core.v1.NamedAction
+        name: other
+expect_error: true
+error_contains: rangeMatchers
+
+---
+name: int64_ranges_a_string_input_is_refused
+description: >
+  The lookup reads integers, so a string input could never select an entry.
+implementations: [rust, python, typescript]
+proto_matcher:
+  matcherTree:
+    input:
+      name: size
+      typedConfig:
+        '@type': type.googleapis.com/xuma.core.v1.MapInput
+        key: size
+    customMatch:
+      name: sizes
+      typedConfig:
+        '@type': type.googleapis.com/xds.type.matcher.v3.Int64RangeMatcher
+        rangeMatchers:
+        - ranges: [{ end: 10 }]
+          onMatch:
+            action:
+              name: small
+              typedConfig:
+                '@type': type.googleapis.com/xuma.core.v1.NamedAction
+                name: small
+expect_error: true
+error_contains: string
+
+---
+name: string_list_any_pattern_matches
+description: >
+  `ListStringMatcher` matches if any of its patterns does. Each pattern keeps its own
+  `ignoreCase` (D-079).
+implementations: [rust, python, typescript]
+proto_matcher:
+  matcherList:
+    matchers:
+    - predicate:
+        singlePredicate:
+          input:
+            name: tool
+            typedConfig:
+              '@type': type.googleapis.com/xuma.core.v1.MapInput
+              key: tool
+          customMatch:
+            name: tools
+            typedConfig:
+              '@type': type.googleapis.com/xds.type.matcher.v3.ListStringMatcher
+              patterns: [{ exact: Bash }, { prefix: mcp__ }, { exact: write, ignoreCase: true }]
+      onMatch:
+        action:
+          name: hit
+          typedConfig:
+            '@type': type.googleapis.com/xuma.core.v1.NamedAction
+            name: hit
+cases:
+- name: the_first
+  context: { tool: Bash }
+  expect: hit
+- name: the_second
+  context: { tool: mcp__db }
+  expect: hit
+- name: ignoring_case
+  context: { tool: WRITE }
+  expect: hit
+- name: case_matters_where_not_ignored
+  context: { tool: bash }
+  expect: null
+- name: none
+  context: { tool: Read }
+  expect: null
+- name: absent
+  context: {}
+  expect: null
+
+---
+name: string_list_needs_a_pattern
+description: >
+  xDS requires at least one pattern; an empty list never matches.
+implementations: [rust, python, typescript]
+proto_matcher:
+  matcherList:
+    matchers:
+    - predicate:
+        singlePredicate:
+          input:
+            name: tool
+            typedConfig:
+              '@type': type.googleapis.com/xuma.core.v1.MapInput
+              key: tool
+          customMatch:
+            name: tools
+            typedConfig:
+              '@type': type.googleapis.com/xds.type.matcher.v3.ListStringMatcher
+              patterns: []
+      onMatch:
+        action:
+          name: hit
+          typedConfig:
+            '@type': type.googleapis.com/xuma.core.v1.NamedAction
+            name: hit
+expect_error: true
+error_contains: patterns
+
+---
+name: string_list_an_integer_input_is_refused
+description: >
+  Patterns compare strings, so an integer input could never match.
+implementations: [rust, python, typescript]
+proto_matcher:
+  matcherList:
+    matchers:
+    - predicate:
+        singlePredicate:
+          input:
+            name: tool
+            typedConfig:
+              '@type': type.googleapis.com/xuma.core.v1.MapInput
+              key: tool
+              type: int
+          customMatch:
+            name: tools
+            typedConfig:
+              '@type': type.googleapis.com/xds.type.matcher.v3.ListStringMatcher
+              patterns: [{ exact: Bash }]
+      onMatch:
+        action:
+          name: hit
+          typedConfig:
+            '@type': type.googleapis.com/xuma.core.v1.NamedAction
+            name: hit
+expect_error: true
+error_contains: int
