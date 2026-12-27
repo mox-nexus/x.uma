@@ -96,3 +96,50 @@ fn a_config_that_does_not_load_says_why() {
         holds(error.metadata(), &entry["metadata"], name);
     }
 }
+
+/// What a schema cannot say about a form, by fixture. Everything else the
+/// compiler refuses, an editor with the schema marks.
+const ONLY_LOADING_REFUSES: [&str; 13] = [
+    "form_with_a_repeated_name",
+    "form_with_a_backspace_for_a_word_boundary",
+    "form_with_a_block_scalars_newline",
+    "form_repeating_the_agent_host",
+    "form_reading_an_object",
+    "form_reading_one_item_of_a_list",
+    "form_http_with_a_lower_case_method",
+    "form_http_with_a_query_in_the_path",
+    "form_http_with_a_relative_path",
+    "form_http_with_the_host_header",
+    "form_http_with_an_upper_case_header",
+    "form_http_with_a_bad_header_name",
+    "form_in_a_domain_with_none",
+];
+
+#[test]
+fn the_schema_agrees_with_the_compiler() {
+    let domains = domains();
+    let surface = surface();
+    let valid = |entry: &Value| {
+        let domain = find(&domains, entry["domain"].as_str().unwrap()).unwrap();
+        let schema = domain.form_schema()?;
+        let (mut schemas, mut compiler) = (boon::Schemas::new(), boon::Compiler::new());
+        compiler.add_resource("form.json", schema).unwrap();
+        let schema = compiler.compile("form.json", &mut schemas).unwrap();
+        Some(schemas.validate(&entry["config"], schema).is_ok())
+    };
+    let mut loaded = 0;
+    for entry in each(&surface, "loads") {
+        if entry["config"].get("domain").is_some() {
+            assert_eq!(valid(entry), Some(true), "{}", entry["name"]);
+            loaded += 1;
+        }
+    }
+    assert!(loaded >= 2);
+    for entry in each(&surface, "refused") {
+        let name = entry["name"].as_str().unwrap();
+        if name.starts_with("form_") {
+            let marked = valid(entry) == Some(false);
+            assert_ne!(marked, ONLY_LOADING_REFUSES.contains(&name), "{name}");
+        }
+    }
+}

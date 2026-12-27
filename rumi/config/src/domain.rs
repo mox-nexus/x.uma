@@ -147,6 +147,14 @@ impl Domain {
         (self.load)(self.to_xds(parse_document(document)?)?)
     }
 
+    /// A JSON Schema for the authoring form, where the domain has one. It is an
+    /// aid to writing: every document that loads is valid against it, and some
+    /// that are valid do not load.
+    #[must_use]
+    pub fn form_schema(&self) -> Option<Value> {
+        self.form.as_ref().map(|form| form::schema(self.name, form))
+    }
+
     /// `document` in the xDS form: what an authoring form compiles to, or the
     /// document itself. What it compiles to can change between releases; what
     /// that means cannot.

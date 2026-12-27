@@ -154,6 +154,8 @@ fn what_cannot_be_evaluated_exits_two_and_prints_no_result() {
         (vec!["match"], "{}", "required"),
         (vec!["check", &mixed], "", "one domain"),
         (vec!["run"], "", "unknown command"),
+        (vec!["schema"], "", "one domain"),
+        (vec!["schema", "kv"], "", "no short form"),
         (vec![], "", "Usage"),
     ] {
         let got = xuma(&args, stdin);
@@ -204,6 +206,13 @@ fn a_hook_refuses_rules_for_another_agent_host() {
     let other = xuma(&["hook", "antigravity", &rules], &antigravity("ls"));
     assert_eq!(other.code, 0);
     assert_eq!(other.json()["decision"], "deny");
+}
+
+#[test]
+fn schema_prints_the_short_form_of_a_domain() {
+    let got = xuma(&["schema", "http"], "");
+    assert_eq!(got.code, 0, "{}", got.stderr);
+    assert_eq!(got.json()["properties"]["domain"]["const"], "http");
 }
 
 /// A default inside one rule does not answer a context that matches no rule.

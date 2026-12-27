@@ -24,6 +24,7 @@ Commands:
   hook <agent-host> <config>   Answer the agent host's hook payload on stdin
   check <config>               Say whether a config loads, and what it reads
   info [domain]                List the types a config may name
+  schema <domain>              Print a JSON Schema for the domain's short form
   skill                        Print how to write a config, for a coding agent
   help                         Print this
 
@@ -59,6 +60,7 @@ fn main() -> ExitCode {
         "match" => run_match(rest),
         "check" => check(rest),
         "info" => info(rest),
+        "schema" => schema(rest),
         "skill" => print(include_str!("skill.md")),
         "help" | "--help" | "-h" => print(USAGE),
         "--version" | "-V" => print(concat!("xuma ", env!("CARGO_PKG_VERSION"), "\n")),
@@ -194,6 +196,18 @@ fn info(args: &[OsString]) -> Result<ExitCode, String> {
         }
     }
     print(&out)
+}
+
+fn schema(args: &[OsString]) -> Result<ExitCode, String> {
+    let args = Args::parse(args, &[])?;
+    let [name] = args.positional.as_slice() else {
+        return Err("schema takes one domain".into());
+    };
+    let domains = domains();
+    let domain = find(&domains, &name.to_string_lossy()).map_err(|e| e.to_string())?;
+    let schema = domain.form_schema();
+    let schema = schema.ok_or_else(|| format!("\"{}\" has no short form", domain.name()))?;
+    print(&format!("{schema:#}\n"))
 }
 
 /// A config file as JSON. YAML and JSON become the same document before
