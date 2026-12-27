@@ -10,8 +10,8 @@ Build an HTTP route matcher with `rumi` and `rumi-http`.
 
 ```toml
 [dependencies]
-rumi-core = "0.0.2"
-rumi-http = { version = "0.0.2", features = ["registry"] }   # add "gateway" for the compiler
+rumi-core = "0.1.0-alpha.1"
+rumi-http = { version = "0.1.0-alpha.1", features = ["registry"] }   # add "gateway" for the compiler
 ```
 
 `rumi-http` brings in `rumi-core` as a transitive dependency. The library is `rumi_core`, so you write `use rumi_core::prelude::*`.
@@ -211,7 +211,7 @@ This requires `rumi-http` with the `gateway` feature. Nothing is enabled by
 default — `default = []` — so ask for what you need:
 
 ```toml
-rumi-http = { version = "0.0.2", features = ["registry", "gateway"] }
+rumi-http = { version = "0.1.0-alpha.1", features = ["registry", "gateway"] }
 ```
 
 The `ext-proc` feature is separate and pulls tonic, tokio and hyper. You want it

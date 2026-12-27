@@ -1,17 +1,9 @@
 #!/usr/bin/env node
 /**
- * Assert no publishable crate depends on a `publish = false` crate.
- *
- * `cargo publish` resolves optional dependencies too, so feature-gating does
- * not help: a single such edge makes the crate unpublishable, and you find out
- * when the release workflow is already half done and crates.io versions can
- * never be re-uploaded.
- *
- * This is the part of M6 that IS verifiable before publishing. The rest is not:
- * `cargo publish --dry-run` runs a verification build that resolves from
- * crates.io, so crate N+1 cannot be dry-run until crate N is actually live.
- * Checking the edges, the metadata and the ordering is what can be done ahead
- * of time; the chain itself is only provable at publish time.
+ * Check what `just publish-dry` cannot: that each published crate has the
+ * metadata crates.io shows, that the API docs cover exactly the published
+ * crates, and that every install line in the docs names a package the release
+ * workflow publishes, at the version it would publish.
  */
 
 import { execFileSync } from "node:child_process";
@@ -37,15 +29,6 @@ const problems = [];
 const missingMetadata = [];
 
 for (const pkg of publishable) {
-	for (const dep of pkg.dependencies) {
-		// kind null = a normal dependency; dev and build deps are not published.
-		if (dep.kind === null && unpublishable.has(dep.name)) {
-			problems.push(`${pkg.name} depends on ${dep.name}, which is publish = false`);
-		}
-		if (dep.kind === null && dep.path && !dep.req.match(/\d/)) {
-			problems.push(`${pkg.name}'s dependency ${dep.name} is a path with no version requirement`);
-		}
-	}
 	for (const field of ["description", "readme", "keywords", "categories", "license", "repository"]) {
 		const v = pkg[field];
 		if (v === null || v === undefined || (Array.isArray(v) && v.length === 0)) {
@@ -64,79 +47,8 @@ if (problems.length || missingMetadata.length) {
 	process.exit(1);
 }
 
-console.log("check-publishable: no unpublishable edges, all metadata present");
-
-// ═══════════════════════════════════════════════════════════════════════════
-// Does the release workflow publish all of them, in an order that can succeed?
-// ═══════════════════════════════════════════════════════════════════════════
-//
-// The set above is derived from Cargo. The workflow is a hand-maintained list.
-// The two must agree: a workflow that omits a publishable dependency of
-// xuma would publish some crates, then fail on one that depends on a crate
-// crates.io has not heard of, with the earlier ones already uploaded at a
-// version that can never be re-used.
-//
-// Order matters as much as membership: `cargo publish` runs a verification
-// build resolving from crates.io, so a crate cannot go up before the crates it
-// depends on. A topological violation fails exactly the same way as an omission.
-
-const WORKFLOW = ".github/workflows/release.yml";
-const wf = readFileSync(join(ROOT, WORKFLOW), "utf8");
-
-const byManifest = new Map(
-	meta.packages.map((p) => [p.manifest_path.slice(ROOT.length + 1), p.name]),
-);
-
-// The workflow keeps the order in one place: a `CRATES:` env list on the rust
-// job, consumed by both the dry-run loop and the publish loop. Reading that one
-// line is what links Cargo's answer to the workflow's.
-const listed = wf.match(/^\s*CRATES:\s*(.+)$/m);
-if (listed === null) {
-	console.error(`  BLOCKER  ${WORKFLOW} has no CRATES: list — this check cannot see what it publishes`);
-	console.error("\ncheck-publishable: failed");
-	process.exit(1);
-}
-
-const order = [];
-for (const dir of listed[1].trim().split(/\s+/)) {
-	const name = byManifest.get(`${dir}/Cargo.toml`);
-	if (name === undefined) {
-		problems.push(`${WORKFLOW} lists ${dir}, which is not a workspace member`);
-		continue;
-	}
-	if (unpublishable.has(name)) {
-		problems.push(`${WORKFLOW} publishes ${name}, which is publish = false`);
-		continue;
-	}
-	order.push(name);
-}
 
 const wanted = publishable.map((p) => p.name);
-for (const name of wanted) {
-	if (!order.includes(name)) {
-		problems.push(`${name} is publishable but ${WORKFLOW} never publishes it`);
-	}
-}
-
-// Topological order, checked against the same metadata the set came from.
-const byName = new Set(wanted);
-const internal = new Map(
-	publishable.map((p) => [
-		p.name,
-		p.dependencies.filter((d) => d.kind === null && byName.has(d.name)).map((d) => d.name),
-	]),
-);
-order.forEach((name, i) => {
-	for (const dep of internal.get(name) ?? []) {
-		const at = order.indexOf(dep);
-		if (at === -1) continue; // already reported as missing
-		if (at > i) {
-			problems.push(
-				`${WORKFLOW} publishes ${name} (step ${i + 1}) before its dependency ${dep} (step ${at + 1})`,
-			);
-		}
-	}
-});
 
 // ═══════════════════════════════════════════════════════════════════════════
 // Do the API-doc builds document exactly the published crates?
@@ -195,7 +107,8 @@ console.log(`api docs: ${docCommands} \`cargo doc\` command(s), all naming the $
 // An install line in the docs is a promise. This asserts each one has a
 // publisher.
 
-const INSTALL = /^\s*(uv add|pip install|bun add|npm install|cargo add|cargo install)\s+([a-z0-9@][a-z0-9@/._-]*)/gm;
+const INSTALL =
+	/^\s*(uv add|pip install|bun add|npm install|cargo add|cargo install)\s+([a-z0-9][a-z0-9@=./_-]*|\.)(?: --version (\S+))?/gm;
 
 const DOC_ROOTS = [
 	"README.md",
@@ -208,30 +121,16 @@ const DOC_ROOTS = [
 	"rumi/crusts/wasm/README.md",
 ];
 
+const workflow = readFileSync(join(ROOT, ".github/workflows/release.yml"), "utf8");
+
 /**
- * What each workflow publishes, keyed by **registry and name**, not name alone.
- *
- * That distinction is the whole check. `xuma` is published to PyPI *and*
- * to npm: two different artifacts sharing one name. A
- * set keyed on the bare name would have counted the PyPI wheel as satisfying
- * `bun add xuma`, which is precisely the state E8 was in: the wheel
- * shipped for months while nothing published the npm package, and a name-keyed
- * check would have reported that as fine. Caught here by removing the npm job
- * and watching this check stay green.
+ * `registry:name` for everything the workflow uploads. Keyed by registry as well as
+ * name, because `xuma` is a different artifact on each of the three.
  */
-const workflows = [".github/workflows/release.yml", ".github/workflows/release-crust.yml"]
-	.map((f) => readFileSync(join(ROOT, f), "utf8"))
-	.join("\n");
-
-/** `registry:name` for everything a workflow actually pushes. */
-const published = new Set(order.map((n) => `crates.io:${n}`));
-
-// PyPI: the PyO3 wheel matrix.
-if (/packages-dir:\s*dist\//.test(workflows)) published.add("pypi:xuma");
-// npm: the wasm crust.
-if (/npm publish/.test(workflows) && /crusts\/wasm\/pkg/.test(workflows)) {
-	published.add("npm:xuma");
-}
+const published = new Set();
+if (/cargo publish --workspace --manifest-path/.test(workflow)) for (const n of wanted) published.add(`crates.io:${n}`);
+if (/gh-action-pypi-publish/.test(workflow)) published.add("pypi:xuma");
+if (/npm publish/.test(workflow)) published.add("npm:xuma");
 
 /** Which registry an install command reaches for. */
 const REGISTRY = {
@@ -247,13 +146,22 @@ const REGISTRY = {
 // package.
 const NOT_A_PACKAGE = new Set([".", "--path"]);
 
+const VERSION = publishable[0].version;
+/** PEP 440 spells `0.1.0-alpha.1` as `0.1.0a1`. */
+const PYTHON_VERSION = VERSION.replace(/-(alpha|beta|rc)\.(\d+)$/, (_, kind, n) => `${{ alpha: "a", beta: "b", rc: "rc" }[kind]}${n}`);
+
 const promises = new Map();
 for (const file of DOC_ROOTS) {
 	const text = readFileSync(join(ROOT, file), "utf8");
 	for (const m of text.matchAll(INSTALL)) {
-		const [name, tool] = [m[2], m[1]];
+		const [name, version = m[3]] = m[2].split(/==|@/);
+		const tool = m[1];
 		if (NOT_A_PACKAGE.has(name)) continue;
 		const key = `${REGISTRY[tool]}:${name}`;
+		const release = tool === "uv add" ? PYTHON_VERSION : VERSION;
+		if (published.has(key) && version !== undefined && version !== release) {
+			problems.push(`${file} installs ${name} ${version}, but the next release is ${release}`);
+		}
 		if (!promises.has(key)) promises.set(key, file);
 	}
 }
@@ -265,13 +173,11 @@ if (promises.size === 0) {
 for (const [key, where] of promises) {
 	if (!published.has(key)) {
 		const [registry, name] = key.split(/:(.*)/);
-		problems.push(`${where} says to install \`${name}\` from ${registry}, but no release workflow publishes it there`);
+		problems.push(`${where} says to install \`${name}\` from ${registry}, but release.yml does not publish it there`);
 	}
 }
 
-console.log(`install promises: ${promises.size} package(s) named in docs, all published by a workflow`);
-
-console.log(`release.yml order: ${order.join(" -> ")}`);
+console.log(`install promises: ${promises.size} package(s) named in docs, all published by release.yml`);
 
 if (problems.length) {
 	for (const p of problems) console.error(`  BLOCKER  ${p}`);
@@ -279,4 +185,4 @@ if (problems.length) {
 	process.exit(1);
 }
 
-console.log("check-publishable: release.yml covers every publishable crate, in dependency order");
+console.log("check-publishable: ok");

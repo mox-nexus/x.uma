@@ -9,7 +9,7 @@ Build an HTTP route matcher with `xuma`: the Rust engine, compiled to WebAssembl
 > See the [README](https://github.com/mox-nexus/x.uma#install).
 
 ```bash
-bun add xuma
+bun add xuma@0.1.0-alpha.1
 ```
 
 Runs in Bun, Node 22 or later, and browsers. The examples here use Bun.

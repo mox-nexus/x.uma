@@ -15,8 +15,8 @@ name = "xuma"
 path = "src/main.rs"
 
 [dependencies]
-rumi-config = { path = "../config", version = "0.0.2" }
+rumi-config.workspace = true
 rumi-http = { workspace = true, features = ["registry"] }
-rumi-agent = { path = "../ext/agent", version = "0.0.2" }
+rumi-agent.workspace = true
 serde_json = { workspace = true }
 serde_yaml = { workspace = true }

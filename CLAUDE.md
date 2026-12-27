@@ -138,7 +138,7 @@ x.uma/
 | 12 | Proto Alignment: buf codegen, `rumi-config`, `AnyResolver`, xDS Matcher loading | ✅ Done |
 | 13 | Config/Registry across all implementations | ✅ Done |
 | 14 | Config-path benchmarks: engine and both bindings | ⚠️ Runs, not guarded |
-| 15 | Crate restructure + publish prep (0.0.2) | ⚠️ Unverified |
+| 15 | Crate restructure + publish prep | ✅ Done |
 | — | Semantic matching (cosine similarity via `CustomMatchData`) | Planned |
 
 **Status legend.** ✅ Done means **CI executes something that would fail if it
@@ -161,7 +161,6 @@ What each ⚠️ needs to become ✅:
 |---|---|
 | ~~7, 8~~ | ~~CI building both crusts~~ — done 2026-08-17; both are built and their 160 tests run on every PR |
 | 9, 14 | a committed baseline to compare against. They run in CI (`just bench-smoke` for the engine, `just crust-check` for the bindings), so a broken benchmark fails — but nothing yet fails on a *slower* one, which is the guarantee the ✅ implies |
-| 15 | `cargo publish --dry-run` passing without path patching — `PLAN.md` Phase E |
 
 ## Current Work
 
@@ -188,11 +187,9 @@ Outside Cargo: `xuma` on PyPI and npm, one package each (D-077). Both were
 The crates.io names could *not* be checked: the registry answered 403, which is
 a rejected request, not an absent crate.
 
-Both release workflows are `workflow_dispatch` and have never been run.
-`release-crust.yml` published only the PyPI wheel until 2026-09-01, while two
-documents told readers to `bun add xuma`; it now has an npm job on OIDC
-trusted publishing, which **must be configured on npm before the first run**
-(`PLAN.md` E8). README and getting-started pages carry pre-release notes until a
+`release.yml` publishes everything: five crates, the Python and npm packages, and
+prebuilt `xuma` binaries, at one version. It is dispatched by hand, and uploads
+only with `publish` on, from `main`. It has never published. README and getting-started pages carry pre-release notes until a
 release lands (D-015).
 
 **Docsite** runs on SvelteKit, the cix pattern
@@ -354,8 +351,8 @@ unpublished: both crusts ship to PyPI and npm through `release-crust.yml` and
 
 ```toml
 [dependencies]
-rumi-core = "0.0.2"
-rumi-http = "0.0.2"
+rumi-core = "0.1.0-alpha.1"
+rumi-http = "0.1.0-alpha.1"
 ```
 
 ```rust

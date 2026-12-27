@@ -53,7 +53,7 @@ Configs are written in canonical protojson — protobuf's own JSON mapping of
 lives in `rumi-config` rather than here:
 
 ```toml
-rumi-config = "0.0.2"
+rumi-config = "0.1.0-alpha.1"
 ```
 
 ```rust,ignore

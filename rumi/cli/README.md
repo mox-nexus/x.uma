@@ -7,7 +7,7 @@ same result here and in the `xuma` packages for Python and TypeScript.
 ## Install
 
 ```sh
-cargo install xuma
+cargo install xuma --version 0.1.0-alpha.1
 ```
 
 ## Use

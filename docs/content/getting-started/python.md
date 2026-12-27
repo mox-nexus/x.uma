@@ -9,7 +9,7 @@ Build an HTTP route matcher with `xuma`: the Rust engine, bound through PyO3.
 > See the [README](https://github.com/mox-nexus/x.uma#install).
 
 ```bash
-uv add xuma
+uv add xuma==0.1.0a1
 ```
 
 Requires Python 3.12+.

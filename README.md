@@ -5,7 +5,7 @@
 [![Docs build](https://github.com/mox-nexus/x.uma/actions/workflows/docs.yml/badge.svg)](https://github.com/mox-nexus/x.uma/actions/workflows/docs.yml)
 [![License](https://img.shields.io/badge/license-MIT%2FApache--2.0-blue)](LICENSE-MIT)
 
-> **Alpha (0.0.2)** — API is stabilizing. Expect breaking changes before 1.0.
+> **Alpha (0.1.0-alpha.1)** — API is stabilizing. Expect breaking changes before 1.0.
 
 Match structured data against rule trees. Write the rules once; evaluate them in Rust, Python, or TypeScript and get the same answer every time.
 
@@ -27,18 +27,19 @@ Once released, the runtimes install as:
 
 **Rust** — the engine:
 ```bash
-cargo add rumi-core rumi-http
-cargo install xuma       # the xuma command
+cargo add rumi-core@0.1.0-alpha.1
+cargo add rumi-http@0.1.0-alpha.1
+cargo install xuma --version 0.1.0-alpha.1   # the command
 ```
 
 **Python** — the engine, bound through PyO3:
 ```bash
-uv add xuma
+uv add xuma==0.1.0a1
 ```
 
 **TypeScript** — the engine, compiled to WebAssembly:
 ```bash
-bun add xuma
+bun add xuma@0.1.0-alpha.1
 ```
 
 ## HTTP route matching — same rules, three languages
