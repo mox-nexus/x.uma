@@ -183,129 +183,130 @@
 <a href=#183 id=183 data-nosnippet>183</a>        <span class="kw">for </span>(label, names) <span class="kw">in </span>[
 <a href=#184 id=184 data-nosnippet>184</a>            (<span class="string">"inputs"</span>, domain.inputs()),
 <a href=#185 id=185 data-nosnippet>185</a>            (<span class="string">"matchers"</span>, domain.matchers()),
-<a href=#186 id=186 data-nosnippet>186</a>            (<span class="string">"actions"</span>, domain.actions()),
-<a href=#187 id=187 data-nosnippet>187</a>            (<span class="string">"agent hosts"</span>, <span class="kw-2">&amp;</span>hosts),
-<a href=#188 id=188 data-nosnippet>188</a>        ] {
-<a href=#189 id=189 data-nosnippet>189</a>            <span class="kw">if </span>!names.is_empty() {
-<a href=#190 id=190 data-nosnippet>190</a>                out += <span class="kw-2">&amp;</span><span class="macro">format!</span>(<span class="string">"  {label}:\n    {}\n"</span>, names.join(<span class="string">"\n    "</span>));
-<a href=#191 id=191 data-nosnippet>191</a>            }
-<a href=#192 id=192 data-nosnippet>192</a>        }
-<a href=#193 id=193 data-nosnippet>193</a>    }
-<a href=#194 id=194 data-nosnippet>194</a>    print(<span class="kw-2">&amp;</span>out)
-<a href=#195 id=195 data-nosnippet>195</a>}
-<a href=#196 id=196 data-nosnippet>196</a>
-<a href=#197 id=197 data-nosnippet>197</a><span class="doccomment">/// A config file as JSON. YAML and JSON become the same document before
-<a href=#198 id=198 data-nosnippet>198</a>/// anything reads it, so the two cannot mean different things.
-<a href=#199 id=199 data-nosnippet>199</a></span><span class="kw">fn </span>read_config(path: <span class="kw-2">&amp;</span>OsStr) -&gt; <span class="prelude-ty">Result</span>&lt;Value, String&gt; {
-<a href=#200 id=200 data-nosnippet>200</a>    <span class="kw">let </span>path = Path::new(path);
-<a href=#201 id=201 data-nosnippet>201</a>    <span class="kw">let </span>shown = path.display();
-<a href=#202 id=202 data-nosnippet>202</a>    <span class="kw">let </span>unreadable = |e: std::io::Error| <span class="macro">format!</span>(<span class="string">"could not read \"{shown}\": {e}"</span>);
-<a href=#203 id=203 data-nosnippet>203</a>    <span class="comment">// A pipe or a device may never end, and a hook that never answers is one
-<a href=#204 id=204 data-nosnippet>204</a>    // the agent host gives up on and lets the call through.
-<a href=#205 id=205 data-nosnippet>205</a>    </span><span class="kw">if </span>!std::fs::metadata(path).map_err(unreadable)<span class="question-mark">?</span>.is_file() {
-<a href=#206 id=206 data-nosnippet>206</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="macro">format!</span>(<span class="string">"could not read \"{shown}\": it is not a file"</span>));
-<a href=#207 id=207 data-nosnippet>207</a>    }
-<a href=#208 id=208 data-nosnippet>208</a>    <span class="kw">let </span>text = std::fs::read_to_string(path).map_err(unreadable)<span class="question-mark">?</span>;
-<a href=#209 id=209 data-nosnippet>209</a>    check_document_size(<span class="kw-2">&amp;</span>text).map_err(|e| e.to_string())<span class="question-mark">?</span>;
-<a href=#210 id=210 data-nosnippet>210</a>    <span class="kw">let </span>UniqueKeys(document) = <span class="kw">if </span>path
-<a href=#211 id=211 data-nosnippet>211</a>        .extension()
-<a href=#212 id=212 data-nosnippet>212</a>        .is_some_and(|e| e.eq_ignore_ascii_case(<span class="string">"json"</span>))
-<a href=#213 id=213 data-nosnippet>213</a>    {
-<a href=#214 id=214 data-nosnippet>214</a>        serde_json::from_str(<span class="kw-2">&amp;</span>text)
-<a href=#215 id=215 data-nosnippet>215</a>            .map_err(|e| <span class="macro">format!</span>(<span class="string">"could not read \"{shown}\" as JSON: {e}"</span>))<span class="question-mark">?
-<a href=#216 id=216 data-nosnippet>216</a>    </span>} <span class="kw">else </span>{
-<a href=#217 id=217 data-nosnippet>217</a>        serde_yaml::from_str(<span class="kw-2">&amp;</span>text)
-<a href=#218 id=218 data-nosnippet>218</a>            .map_err(|e| <span class="macro">format!</span>(<span class="string">"could not read \"{shown}\" as YAML: {e}"</span>))<span class="question-mark">?
-<a href=#219 id=219 data-nosnippet>219</a>    </span>};
-<a href=#220 id=220 data-nosnippet>220</a>    <span class="prelude-val">Ok</span>(document)
-<a href=#221 id=221 data-nosnippet>221</a>}
-<a href=#222 id=222 data-nosnippet>222</a>
-<a href=#223 id=223 data-nosnippet>223</a><span class="kw">fn </span>load(domain: <span class="kw-2">&amp;</span>Domain, document: <span class="kw-2">&amp;</span>Value) -&gt; <span class="prelude-ty">Result</span>&lt;DomainMatcher, String&gt; {
-<a href=#224 id=224 data-nosnippet>224</a>    domain
-<a href=#225 id=225 data-nosnippet>225</a>        .load(<span class="kw-2">&amp;</span>document.to_string())
-<a href=#226 id=226 data-nosnippet>226</a>        .map_err(|e| <span class="macro">format!</span>(<span class="string">"{}: {e}"</span>, e.reason().as_str()))
-<a href=#227 id=227 data-nosnippet>227</a>}
-<a href=#228 id=228 data-nosnippet>228</a>
-<a href=#229 id=229 data-nosnippet>229</a><span class="doccomment">/// The domain `named`, or else the one whose types the document names. A type
-<a href=#230 id=230 data-nosnippet>230</a>/// several domains share says nothing, and types of two domains are an error.
-<a href=#231 id=231 data-nosnippet>231</a></span><span class="kw">fn </span>domain_of&lt;<span class="lifetime">'a</span>&gt;(
-<a href=#232 id=232 data-nosnippet>232</a>    document: <span class="kw-2">&amp;</span>Value,
-<a href=#233 id=233 data-nosnippet>233</a>    named: <span class="prelude-ty">Option</span>&lt;<span class="kw-2">&amp;</span>str&gt;,
-<a href=#234 id=234 data-nosnippet>234</a>    domains: <span class="kw-2">&amp;</span><span class="lifetime">'a </span>[Domain],
-<a href=#235 id=235 data-nosnippet>235</a>) -&gt; <span class="prelude-ty">Result</span>&lt;<span class="kw-2">&amp;</span><span class="lifetime">'a </span>Domain, String&gt; {
-<a href=#236 id=236 data-nosnippet>236</a>    <span class="kw">if let </span><span class="prelude-val">Some</span>(name) = named {
-<a href=#237 id=237 data-nosnippet>237</a>        <span class="kw">return </span>find(domains, name).map_err(|e| <span class="macro">format!</span>(<span class="string">"{}: {e}"</span>, e.reason().as_str()));
-<a href=#238 id=238 data-nosnippet>238</a>    }
-<a href=#239 id=239 data-nosnippet>239</a>    <span class="kw">let </span><span class="kw-2">mut </span>found: <span class="prelude-ty">Option</span>&lt;(<span class="kw-2">&amp;</span>Domain, String)&gt; = <span class="prelude-val">None</span>;
-<a href=#240 id=240 data-nosnippet>240</a>    <span class="kw">for </span>name <span class="kw">in </span>types(document) {
-<a href=#241 id=241 data-nosnippet>241</a>        <span class="kw">let </span><span class="kw-2">mut </span>having = domains
-<a href=#242 id=242 data-nosnippet>242</a>            .iter()
-<a href=#243 id=243 data-nosnippet>243</a>            .filter(|d| d.inputs().contains(<span class="kw-2">&amp;</span>name) || d.actions().contains(<span class="kw-2">&amp;</span>name));
-<a href=#244 id=244 data-nosnippet>244</a>        <span class="kw">let </span>(<span class="prelude-val">Some</span>(domain), <span class="prelude-val">None</span>) = (having.next(), having.next()) <span class="kw">else </span>{
-<a href=#245 id=245 data-nosnippet>245</a>            <span class="kw">continue</span>;
-<a href=#246 id=246 data-nosnippet>246</a>        };
-<a href=#247 id=247 data-nosnippet>247</a>        <span class="kw">match </span><span class="kw-2">&amp;</span>found {
-<a href=#248 id=248 data-nosnippet>248</a>            <span class="prelude-val">Some</span>((other, first)) <span class="kw">if </span>other.name() != domain.name() =&gt; {
-<a href=#249 id=249 data-nosnippet>249</a>                <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="macro">format!</span>(
-<a href=#250 id=250 data-nosnippet>250</a>                    <span class="string">"DOCUMENT_INVALID: {first} is a type of {} and {name} of {}; \
-<a href=#251 id=251 data-nosnippet>251</a>                     a config has one domain"</span>,
-<a href=#252 id=252 data-nosnippet>252</a>                    other.name(),
-<a href=#253 id=253 data-nosnippet>253</a>                    domain.name(),
-<a href=#254 id=254 data-nosnippet>254</a>                ));
-<a href=#255 id=255 data-nosnippet>255</a>            }
-<a href=#256 id=256 data-nosnippet>256</a>            <span class="prelude-val">Some</span>(<span class="kw">_</span>) =&gt; {}
-<a href=#257 id=257 data-nosnippet>257</a>            <span class="prelude-val">None </span>=&gt; found = <span class="prelude-val">Some</span>((domain, name)),
-<a href=#258 id=258 data-nosnippet>258</a>        }
-<a href=#259 id=259 data-nosnippet>259</a>    }
-<a href=#260 id=260 data-nosnippet>260</a>    found.map(|(domain, <span class="kw">_</span>)| domain).ok_or_else(|| {
-<a href=#261 id=261 data-nosnippet>261</a>        <span class="kw">let </span>names: Vec&lt;<span class="kw">_</span>&gt; = domains.iter().map(Domain::name).collect();
-<a href=#262 id=262 data-nosnippet>262</a>        <span class="macro">format!</span>(
-<a href=#263 id=263 data-nosnippet>263</a>            <span class="string">"the config names no type that only one domain has; pass --domain ({})"</span>,
-<a href=#264 id=264 data-nosnippet>264</a>            names.join(<span class="string">", "</span>)
-<a href=#265 id=265 data-nosnippet>265</a>        )
-<a href=#266 id=266 data-nosnippet>266</a>    })
-<a href=#267 id=267 data-nosnippet>267</a>}
-<a href=#268 id=268 data-nosnippet>268</a>
-<a href=#269 id=269 data-nosnippet>269</a><span class="doccomment">/// Every type the document names, without the prefix. What is beside an
-<a href=#270 id=270 data-nosnippet>270</a>/// `@type` is that type's own config, where a second one is only text.
-<a href=#271 id=271 data-nosnippet>271</a></span><span class="kw">fn </span>types(document: <span class="kw-2">&amp;</span>Value) -&gt; BTreeSet&lt;String&gt; {
-<a href=#272 id=272 data-nosnippet>272</a>    <span class="kw">let </span><span class="kw-2">mut </span>found = BTreeSet::new();
-<a href=#273 id=273 data-nosnippet>273</a>    <span class="kw">let </span><span class="kw-2">mut </span>left = <span class="macro">vec!</span>[document];
-<a href=#274 id=274 data-nosnippet>274</a>    <span class="kw">while let </span><span class="prelude-val">Some</span>(value) = left.pop() {
-<a href=#275 id=275 data-nosnippet>275</a>        <span class="kw">match </span>value {
-<a href=#276 id=276 data-nosnippet>276</a>            Value::Object(fields) =&gt; {
-<a href=#277 id=277 data-nosnippet>277</a>                <span class="kw">if let </span><span class="prelude-val">Some</span>(Value::String(url)) = fields.get(<span class="string">"@type"</span>) {
-<a href=#278 id=278 data-nosnippet>278</a>                    found.extend(url.rsplit(<span class="string">'/'</span>).next().map(str::to_owned));
-<a href=#279 id=279 data-nosnippet>279</a>                } <span class="kw">else </span>{
-<a href=#280 id=280 data-nosnippet>280</a>                    left.extend(fields.values());
-<a href=#281 id=281 data-nosnippet>281</a>                }
-<a href=#282 id=282 data-nosnippet>282</a>            }
-<a href=#283 id=283 data-nosnippet>283</a>            Value::Array(items) =&gt; left.extend(items),
-<a href=#284 id=284 data-nosnippet>284</a>            <span class="kw">_ </span>=&gt; {}
-<a href=#285 id=285 data-nosnippet>285</a>        }
-<a href=#286 id=286 data-nosnippet>286</a>    }
-<a href=#287 id=287 data-nosnippet>287</a>    found
-<a href=#288 id=288 data-nosnippet>288</a>}
-<a href=#289 id=289 data-nosnippet>289</a>
-<a href=#290 id=290 data-nosnippet>290</a><span class="doccomment">/// `print!` would panic on a closed pipe.
-<a href=#291 id=291 data-nosnippet>291</a></span><span class="kw">fn </span>print(text: <span class="kw-2">&amp;</span>str) -&gt; <span class="prelude-ty">Result</span>&lt;ExitCode, String&gt; {
-<a href=#292 id=292 data-nosnippet>292</a>    std::io::stdout()
-<a href=#293 id=293 data-nosnippet>293</a>        .write_all(text.as_bytes())
-<a href=#294 id=294 data-nosnippet>294</a>        .map_err(|e| <span class="macro">format!</span>(<span class="string">"could not write to stdout: {e}"</span>))<span class="question-mark">?</span>;
-<a href=#295 id=295 data-nosnippet>295</a>    <span class="prelude-val">Ok</span>(ExitCode::SUCCESS)
-<a href=#296 id=296 data-nosnippet>296</a>}
-<a href=#297 id=297 data-nosnippet>297</a>
-<a href=#298 id=298 data-nosnippet>298</a><span class="doccomment">/// A line on stderr. If that is closed there is no one left to tell.
-<a href=#299 id=299 data-nosnippet>299</a></span><span class="kw">fn </span>tell(text: <span class="kw-2">&amp;</span>str) {
-<a href=#300 id=300 data-nosnippet>300</a>    <span class="kw">let _ </span>= <span class="macro">writeln!</span>(std::io::stderr(), <span class="string">"{text}"</span>);
-<a href=#301 id=301 data-nosnippet>301</a>}
-<a href=#302 id=302 data-nosnippet>302</a>
-<a href=#303 id=303 data-nosnippet>303</a><span class="kw">fn </span>tell_steps(steps: <span class="kw-2">&amp;</span>[TraceStep]) {
-<a href=#304 id=304 data-nosnippet>304</a>    <span class="kw">for </span>step <span class="kw">in </span>steps {
-<a href=#305 id=305 data-nosnippet>305</a>        tell(<span class="kw-2">&amp;</span><span class="macro">format!</span>(
-<a href=#306 id=306 data-nosnippet>306</a>            <span class="string">"rule {}: {}: {}"</span>,
-<a href=#307 id=307 data-nosnippet>307</a>            step.rule, step.result, step.detail
-<a href=#308 id=308 data-nosnippet>308</a>        ));
-<a href=#309 id=309 data-nosnippet>309</a>    }
-<a href=#310 id=310 data-nosnippet>310</a>}
+<a href=#186 id=186 data-nosnippet>186</a>            (<span class="string">"tree matchers"</span>, domain.trees()),
+<a href=#187 id=187 data-nosnippet>187</a>            (<span class="string">"actions"</span>, domain.actions()),
+<a href=#188 id=188 data-nosnippet>188</a>            (<span class="string">"agent hosts"</span>, <span class="kw-2">&amp;</span>hosts),
+<a href=#189 id=189 data-nosnippet>189</a>        ] {
+<a href=#190 id=190 data-nosnippet>190</a>            <span class="kw">if </span>!names.is_empty() {
+<a href=#191 id=191 data-nosnippet>191</a>                out += <span class="kw-2">&amp;</span><span class="macro">format!</span>(<span class="string">"  {label}:\n    {}\n"</span>, names.join(<span class="string">"\n    "</span>));
+<a href=#192 id=192 data-nosnippet>192</a>            }
+<a href=#193 id=193 data-nosnippet>193</a>        }
+<a href=#194 id=194 data-nosnippet>194</a>    }
+<a href=#195 id=195 data-nosnippet>195</a>    print(<span class="kw-2">&amp;</span>out)
+<a href=#196 id=196 data-nosnippet>196</a>}
+<a href=#197 id=197 data-nosnippet>197</a>
+<a href=#198 id=198 data-nosnippet>198</a><span class="doccomment">/// A config file as JSON. YAML and JSON become the same document before
+<a href=#199 id=199 data-nosnippet>199</a>/// anything reads it, so the two cannot mean different things.
+<a href=#200 id=200 data-nosnippet>200</a></span><span class="kw">fn </span>read_config(path: <span class="kw-2">&amp;</span>OsStr) -&gt; <span class="prelude-ty">Result</span>&lt;Value, String&gt; {
+<a href=#201 id=201 data-nosnippet>201</a>    <span class="kw">let </span>path = Path::new(path);
+<a href=#202 id=202 data-nosnippet>202</a>    <span class="kw">let </span>shown = path.display();
+<a href=#203 id=203 data-nosnippet>203</a>    <span class="kw">let </span>unreadable = |e: std::io::Error| <span class="macro">format!</span>(<span class="string">"could not read \"{shown}\": {e}"</span>);
+<a href=#204 id=204 data-nosnippet>204</a>    <span class="comment">// A pipe or a device may never end, and a hook that never answers is one
+<a href=#205 id=205 data-nosnippet>205</a>    // the agent host gives up on and lets the call through.
+<a href=#206 id=206 data-nosnippet>206</a>    </span><span class="kw">if </span>!std::fs::metadata(path).map_err(unreadable)<span class="question-mark">?</span>.is_file() {
+<a href=#207 id=207 data-nosnippet>207</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="macro">format!</span>(<span class="string">"could not read \"{shown}\": it is not a file"</span>));
+<a href=#208 id=208 data-nosnippet>208</a>    }
+<a href=#209 id=209 data-nosnippet>209</a>    <span class="kw">let </span>text = std::fs::read_to_string(path).map_err(unreadable)<span class="question-mark">?</span>;
+<a href=#210 id=210 data-nosnippet>210</a>    check_document_size(<span class="kw-2">&amp;</span>text).map_err(|e| e.to_string())<span class="question-mark">?</span>;
+<a href=#211 id=211 data-nosnippet>211</a>    <span class="kw">let </span>UniqueKeys(document) = <span class="kw">if </span>path
+<a href=#212 id=212 data-nosnippet>212</a>        .extension()
+<a href=#213 id=213 data-nosnippet>213</a>        .is_some_and(|e| e.eq_ignore_ascii_case(<span class="string">"json"</span>))
+<a href=#214 id=214 data-nosnippet>214</a>    {
+<a href=#215 id=215 data-nosnippet>215</a>        serde_json::from_str(<span class="kw-2">&amp;</span>text)
+<a href=#216 id=216 data-nosnippet>216</a>            .map_err(|e| <span class="macro">format!</span>(<span class="string">"could not read \"{shown}\" as JSON: {e}"</span>))<span class="question-mark">?
+<a href=#217 id=217 data-nosnippet>217</a>    </span>} <span class="kw">else </span>{
+<a href=#218 id=218 data-nosnippet>218</a>        serde_yaml::from_str(<span class="kw-2">&amp;</span>text)
+<a href=#219 id=219 data-nosnippet>219</a>            .map_err(|e| <span class="macro">format!</span>(<span class="string">"could not read \"{shown}\" as YAML: {e}"</span>))<span class="question-mark">?
+<a href=#220 id=220 data-nosnippet>220</a>    </span>};
+<a href=#221 id=221 data-nosnippet>221</a>    <span class="prelude-val">Ok</span>(document)
+<a href=#222 id=222 data-nosnippet>222</a>}
+<a href=#223 id=223 data-nosnippet>223</a>
+<a href=#224 id=224 data-nosnippet>224</a><span class="kw">fn </span>load(domain: <span class="kw-2">&amp;</span>Domain, document: <span class="kw-2">&amp;</span>Value) -&gt; <span class="prelude-ty">Result</span>&lt;DomainMatcher, String&gt; {
+<a href=#225 id=225 data-nosnippet>225</a>    domain
+<a href=#226 id=226 data-nosnippet>226</a>        .load(<span class="kw-2">&amp;</span>document.to_string())
+<a href=#227 id=227 data-nosnippet>227</a>        .map_err(|e| <span class="macro">format!</span>(<span class="string">"{}: {e}"</span>, e.reason().as_str()))
+<a href=#228 id=228 data-nosnippet>228</a>}
+<a href=#229 id=229 data-nosnippet>229</a>
+<a href=#230 id=230 data-nosnippet>230</a><span class="doccomment">/// The domain `named`, or else the one whose types the document names. A type
+<a href=#231 id=231 data-nosnippet>231</a>/// several domains share says nothing, and types of two domains are an error.
+<a href=#232 id=232 data-nosnippet>232</a></span><span class="kw">fn </span>domain_of&lt;<span class="lifetime">'a</span>&gt;(
+<a href=#233 id=233 data-nosnippet>233</a>    document: <span class="kw-2">&amp;</span>Value,
+<a href=#234 id=234 data-nosnippet>234</a>    named: <span class="prelude-ty">Option</span>&lt;<span class="kw-2">&amp;</span>str&gt;,
+<a href=#235 id=235 data-nosnippet>235</a>    domains: <span class="kw-2">&amp;</span><span class="lifetime">'a </span>[Domain],
+<a href=#236 id=236 data-nosnippet>236</a>) -&gt; <span class="prelude-ty">Result</span>&lt;<span class="kw-2">&amp;</span><span class="lifetime">'a </span>Domain, String&gt; {
+<a href=#237 id=237 data-nosnippet>237</a>    <span class="kw">if let </span><span class="prelude-val">Some</span>(name) = named {
+<a href=#238 id=238 data-nosnippet>238</a>        <span class="kw">return </span>find(domains, name).map_err(|e| <span class="macro">format!</span>(<span class="string">"{}: {e}"</span>, e.reason().as_str()));
+<a href=#239 id=239 data-nosnippet>239</a>    }
+<a href=#240 id=240 data-nosnippet>240</a>    <span class="kw">let </span><span class="kw-2">mut </span>found: <span class="prelude-ty">Option</span>&lt;(<span class="kw-2">&amp;</span>Domain, String)&gt; = <span class="prelude-val">None</span>;
+<a href=#241 id=241 data-nosnippet>241</a>    <span class="kw">for </span>name <span class="kw">in </span>types(document) {
+<a href=#242 id=242 data-nosnippet>242</a>        <span class="kw">let </span><span class="kw-2">mut </span>having = domains
+<a href=#243 id=243 data-nosnippet>243</a>            .iter()
+<a href=#244 id=244 data-nosnippet>244</a>            .filter(|d| d.inputs().contains(<span class="kw-2">&amp;</span>name) || d.actions().contains(<span class="kw-2">&amp;</span>name));
+<a href=#245 id=245 data-nosnippet>245</a>        <span class="kw">let </span>(<span class="prelude-val">Some</span>(domain), <span class="prelude-val">None</span>) = (having.next(), having.next()) <span class="kw">else </span>{
+<a href=#246 id=246 data-nosnippet>246</a>            <span class="kw">continue</span>;
+<a href=#247 id=247 data-nosnippet>247</a>        };
+<a href=#248 id=248 data-nosnippet>248</a>        <span class="kw">match </span><span class="kw-2">&amp;</span>found {
+<a href=#249 id=249 data-nosnippet>249</a>            <span class="prelude-val">Some</span>((other, first)) <span class="kw">if </span>other.name() != domain.name() =&gt; {
+<a href=#250 id=250 data-nosnippet>250</a>                <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="macro">format!</span>(
+<a href=#251 id=251 data-nosnippet>251</a>                    <span class="string">"DOCUMENT_INVALID: {first} is a type of {} and {name} of {}; \
+<a href=#252 id=252 data-nosnippet>252</a>                     a config has one domain"</span>,
+<a href=#253 id=253 data-nosnippet>253</a>                    other.name(),
+<a href=#254 id=254 data-nosnippet>254</a>                    domain.name(),
+<a href=#255 id=255 data-nosnippet>255</a>                ));
+<a href=#256 id=256 data-nosnippet>256</a>            }
+<a href=#257 id=257 data-nosnippet>257</a>            <span class="prelude-val">Some</span>(<span class="kw">_</span>) =&gt; {}
+<a href=#258 id=258 data-nosnippet>258</a>            <span class="prelude-val">None </span>=&gt; found = <span class="prelude-val">Some</span>((domain, name)),
+<a href=#259 id=259 data-nosnippet>259</a>        }
+<a href=#260 id=260 data-nosnippet>260</a>    }
+<a href=#261 id=261 data-nosnippet>261</a>    found.map(|(domain, <span class="kw">_</span>)| domain).ok_or_else(|| {
+<a href=#262 id=262 data-nosnippet>262</a>        <span class="kw">let </span>names: Vec&lt;<span class="kw">_</span>&gt; = domains.iter().map(Domain::name).collect();
+<a href=#263 id=263 data-nosnippet>263</a>        <span class="macro">format!</span>(
+<a href=#264 id=264 data-nosnippet>264</a>            <span class="string">"the config names no type that only one domain has; pass --domain ({})"</span>,
+<a href=#265 id=265 data-nosnippet>265</a>            names.join(<span class="string">", "</span>)
+<a href=#266 id=266 data-nosnippet>266</a>        )
+<a href=#267 id=267 data-nosnippet>267</a>    })
+<a href=#268 id=268 data-nosnippet>268</a>}
+<a href=#269 id=269 data-nosnippet>269</a>
+<a href=#270 id=270 data-nosnippet>270</a><span class="doccomment">/// Every type the document names, without the prefix. What is beside an
+<a href=#271 id=271 data-nosnippet>271</a>/// `@type` is that type's own config, where a second one is only text.
+<a href=#272 id=272 data-nosnippet>272</a></span><span class="kw">fn </span>types(document: <span class="kw-2">&amp;</span>Value) -&gt; BTreeSet&lt;String&gt; {
+<a href=#273 id=273 data-nosnippet>273</a>    <span class="kw">let </span><span class="kw-2">mut </span>found = BTreeSet::new();
+<a href=#274 id=274 data-nosnippet>274</a>    <span class="kw">let </span><span class="kw-2">mut </span>left = <span class="macro">vec!</span>[document];
+<a href=#275 id=275 data-nosnippet>275</a>    <span class="kw">while let </span><span class="prelude-val">Some</span>(value) = left.pop() {
+<a href=#276 id=276 data-nosnippet>276</a>        <span class="kw">match </span>value {
+<a href=#277 id=277 data-nosnippet>277</a>            Value::Object(fields) =&gt; {
+<a href=#278 id=278 data-nosnippet>278</a>                <span class="kw">if let </span><span class="prelude-val">Some</span>(Value::String(url)) = fields.get(<span class="string">"@type"</span>) {
+<a href=#279 id=279 data-nosnippet>279</a>                    found.extend(url.rsplit(<span class="string">'/'</span>).next().map(str::to_owned));
+<a href=#280 id=280 data-nosnippet>280</a>                } <span class="kw">else </span>{
+<a href=#281 id=281 data-nosnippet>281</a>                    left.extend(fields.values());
+<a href=#282 id=282 data-nosnippet>282</a>                }
+<a href=#283 id=283 data-nosnippet>283</a>            }
+<a href=#284 id=284 data-nosnippet>284</a>            Value::Array(items) =&gt; left.extend(items),
+<a href=#285 id=285 data-nosnippet>285</a>            <span class="kw">_ </span>=&gt; {}
+<a href=#286 id=286 data-nosnippet>286</a>        }
+<a href=#287 id=287 data-nosnippet>287</a>    }
+<a href=#288 id=288 data-nosnippet>288</a>    found
+<a href=#289 id=289 data-nosnippet>289</a>}
+<a href=#290 id=290 data-nosnippet>290</a>
+<a href=#291 id=291 data-nosnippet>291</a><span class="doccomment">/// `print!` would panic on a closed pipe.
+<a href=#292 id=292 data-nosnippet>292</a></span><span class="kw">fn </span>print(text: <span class="kw-2">&amp;</span>str) -&gt; <span class="prelude-ty">Result</span>&lt;ExitCode, String&gt; {
+<a href=#293 id=293 data-nosnippet>293</a>    std::io::stdout()
+<a href=#294 id=294 data-nosnippet>294</a>        .write_all(text.as_bytes())
+<a href=#295 id=295 data-nosnippet>295</a>        .map_err(|e| <span class="macro">format!</span>(<span class="string">"could not write to stdout: {e}"</span>))<span class="question-mark">?</span>;
+<a href=#296 id=296 data-nosnippet>296</a>    <span class="prelude-val">Ok</span>(ExitCode::SUCCESS)
+<a href=#297 id=297 data-nosnippet>297</a>}
+<a href=#298 id=298 data-nosnippet>298</a>
+<a href=#299 id=299 data-nosnippet>299</a><span class="doccomment">/// A line on stderr. If that is closed there is no one left to tell.
+<a href=#300 id=300 data-nosnippet>300</a></span><span class="kw">fn </span>tell(text: <span class="kw-2">&amp;</span>str) {
+<a href=#301 id=301 data-nosnippet>301</a>    <span class="kw">let _ </span>= <span class="macro">writeln!</span>(std::io::stderr(), <span class="string">"{text}"</span>);
+<a href=#302 id=302 data-nosnippet>302</a>}
+<a href=#303 id=303 data-nosnippet>303</a>
+<a href=#304 id=304 data-nosnippet>304</a><span class="kw">fn </span>tell_steps(steps: <span class="kw-2">&amp;</span>[TraceStep]) {
+<a href=#305 id=305 data-nosnippet>305</a>    <span class="kw">for </span>step <span class="kw">in </span>steps {
+<a href=#306 id=306 data-nosnippet>306</a>        tell(<span class="kw-2">&amp;</span><span class="macro">format!</span>(
+<a href=#307 id=307 data-nosnippet>307</a>            <span class="string">"rule {}: {}: {}"</span>,
+<a href=#308 id=308 data-nosnippet>308</a>            step.rule, step.result, step.detail
+<a href=#309 id=309 data-nosnippet>309</a>        ));
+<a href=#310 id=310 data-nosnippet>310</a>    }
+<a href=#311 id=311 data-nosnippet>311</a>}
 </code></pre></div></section></main></body></html>

@@ -1,0 +1,1 @@
+import{p as r}from"./CYFrPuOG.js";import{s as t}from"./CMYVFljx.js";const e={get error(){return r.error},get status(){return r.status},get url(){return r.url}};t.updated.check;const a=e;export{a as p};
