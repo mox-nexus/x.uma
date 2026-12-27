@@ -24,8 +24,8 @@
 //!   included.
 //! - **`matches` with a pattern that is not a literal.** Patterns are compiled
 //!   once, with the engine's own regex limits.
-//! - **A loop over a value computed from another loop.** Nested, such loops
-//!   double a value at every level, and no count of iterations sees it.
+//! - **A loop that builds a value, or runs over one just built.** Such loops
+//!   multiply a value, and no count of iterations sees it.
 //!
 //! At evaluation an expression may loop [`MAX_ITERATIONS`] times in all.
 

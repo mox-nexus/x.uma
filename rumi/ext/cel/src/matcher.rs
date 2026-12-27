@@ -20,7 +20,9 @@ pub const MAX_ITERATIONS: u64 = 1_000;
 
 /// One for the process: every matcher uses the same functions.
 static ENV: LazyLock<Arc<Env>> = LazyLock::new(|| {
-    let mut env = Env::stdlib();
+    // Optional syntax binds a value outside any loop, where `check` would not
+    // see it grow.
+    let mut env = Env::stdlib().with_optional_support(false);
     env.set_options(RuntimeOptions::default().with_max_iterations(MAX_ITERATIONS));
     Arc::new(env)
 });

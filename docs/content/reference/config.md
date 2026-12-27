@@ -347,8 +347,11 @@ Refused at load:
 - an expression over 8,192 bytes or 32 levels deep;
 - a function CEL here does not have, `timestamp` and `duration` included;
 - `matches` with a pattern that is not a string literal;
-- a loop over a value computed by or in another loop: write
+- building a value inside a loop: no `map`, no `+`, and no list or map that is
+  not all literals;
+- a loop over anything but a variable, a part of one, or a list of those: write
   `xs.exists(x, a && b)`, not `xs.filter(x, a).exists(x, b)`;
+- optional syntax, such as `payload.?claude_code`: use `has()`;
 - `exprMatch` given as a parsed or checked expression.
 
 An evaluation that loops more than 1,000 times is an error.

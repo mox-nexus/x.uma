@@ -72,12 +72,13 @@ it. Compiled program size grows as the product of nested repetition counts, so
 the twenty characters of `((a{100}){100}){100}` describe a very large program.
 `REGEX_SIZE_LIMIT` refuses it at compile time.
 
-**A CEL expression cannot grow a value.** Nested loops can double a string at
-every level in a few iterations, so a loop over a value computed by or in
-another loop is refused when the config loads. What one evaluation can cost is
-then at most its iterations, times the expression's length, times the size of
-the payload. That is a bound, not a promise of speed: a payload of megabytes
-read inside a loop is slow, so cap the payload.
+**A CEL expression cannot multiply a value.** Nothing inside a loop may build
+one: `map`, `+` and any list or map that is not all literals are refused there
+when the config loads, and a loop runs over a part of the payload, not over
+something computed. A value is then at most the expression's length times the
+payload's size, and an evaluation costs at most its iterations times that. That
+is a bound, not a promise of speed: a payload of megabytes read inside a loop
+is slow, so cap the payload.
 
 ### Known gaps
 

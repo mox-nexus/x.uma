@@ -22,8 +22,9 @@ in `scratch/` and gets summarized here.
    result that is not a boolean as well as for an error.
 3. Refused at load: more than `MAX_PATTERN_LENGTH` bytes or `MAX_DEPTH`
    levels; a function that does not exist; `matches` with a pattern that is
-   not a literal; a loop over a value computed by or in another loop; and a
-   parsed or checked expression in place of its text.
+   not a literal; building a value inside a loop; a loop over anything but a
+   variable, a part of one, or a list of those; optional syntax; and a parsed
+   or checked expression in place of its text.
 4. One evaluation of an expression loops at most 1,000 times.
 5. The `cel` crate is used with no features, where D-072 said `regex`. Its
    `matches` compiles on every call. Ours compiles each literal once, through
@@ -32,15 +33,20 @@ in `scratch/` and gets summarized here.
 
 **Why.** The crate bounds iterations if asked, and iterations are not the
 cost. `[x].map(x, x + x)`, nested, doubles a string per level: 26 levels in
-516 bytes built hundreds of megabytes in 26 iterations. With item 3's loop rule a
-loop variable is always part of a variable, or of something built outside
-every loop, so no value outgrows the expression times the payload. The
+516 bytes built hundreds of megabytes in 26 iterations. Refusing only a loop
+over what another loop built was tried first and was not enough: `optMap`
+doubled a value with no loop at all, and `xs.map(i, payload)` copied the payload
+once per item. With nothing built inside a loop, and loops only over parts of
+variables, no value outgrows the expression's length times the payload. A hook
+that runs out of memory dies without answering, which both agent hosts read as
+permission. The
 parser's own 96 levels overflowed a 512 KiB stack in an optimised build; 32
 levels did not. A misspelt function would otherwise be an error on
 every event, found only at the first one.
 
-**What it entails.** `xs.filter(x, a).exists(x, b)` is refused, and the
-message says to write `xs.exists(x, a && b)`. An unoptimised build can still
+**What it entails.** `map` is of no use in a rule and is refused wherever it
+runs, as is `+` inside a loop, integers included. `xs.filter(x, a).exists(x, b)`
+is refused, and the message says to write `xs.exists(x, a && b)`. An unoptimised build can still
 overflow a 2 MiB thread at about 10 levels. The wasm crust is 963 kB gzipped,
 where D-072 measured 834 kB for the same step.
 

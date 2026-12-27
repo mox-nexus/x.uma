@@ -46,6 +46,10 @@ fn true_matches_and_false_does_not() {
         "args.exists(a, args.exists(b, a != b))",
         "[tool, input.command].exists(x, x.contains('git'))",
         "size(args.filter(a, a != '/')) == 1",
+        "args.exists_one(a, a.startsWith('--'))",
+        "args.exists(a, a in ['--force', '-f'])",
+        "args.exists(a, ['--force', '-f'].exists(f, a == f))",
+        "has(input.list) ? input.list.exists(x, x == 1) : true",
         "input.command.matches('^git .*')",
         "matches(tool, 'Ba')",
         "has(input.command) && !has(input.path)",
@@ -132,19 +136,30 @@ fn nesting_is_bounded() {
     thread.spawn(deep).unwrap().join().unwrap();
 }
 
-/// Each of these doubles a value per level, so thirty levels of it would need
-/// gigabytes while making thirty iterations.
+/// Each of these built gigabytes from a few hundred bytes, or would have.
 #[test]
-fn a_loop_over_what_another_loop_built_is_refused() {
+fn an_expression_that_multiplies_a_value_is_refused() {
     let nest = |level: &str| (0..3).fold("tool".to_owned(), |x, _| level.replace('_', &x));
     for expression in [
         format!("size({}) > 0", nest("[_].map(x, x + x)[0]")),
         format!("{} == []", nest("[_].map(x, [x, x])")),
         "[tool].exists(a, [a + a].exists(b, [b + b].exists(c, c == '')))".to_owned(),
         "[tool].exists(a, [[a, a]].exists(b, b == []))".to_owned(),
+        "[tool].exists(a, [a, a].exists(b, [b, b].exists(c, c == '')))".to_owned(),
+        "[tool + tool].exists(a, a == '')".to_owned(),
+        "args.exists(a, size(a + a) > 9)".to_owned(),
+        "args.exists(a, {'k': a} == {})".to_owned(),
+        "size(args.map(a, input.command)) > 0".to_owned(),
         "args.filter(a, a != '/').exists(a, a == '--force')".to_owned(),
     ] {
         assert!(refusal(&expression).contains("loop"), "{expression}");
+    }
+    for optional in [
+        "[tool][?0].optFlatMap(v, [v + v][?0]).hasValue()",
+        "[tool][?0].optMap(v, v + v).hasValue()",
+        "input.?command.hasValue()",
+    ] {
+        refusal(optional);
     }
 }
 

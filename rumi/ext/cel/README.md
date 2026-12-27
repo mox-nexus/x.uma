@@ -27,6 +27,8 @@ them through.
   times in all.
 - The pattern of `matches` is a string literal. It counts against the engine's
   regex limits.
-- A loop cannot run over a value computed by or in another loop. Write
+- Nothing inside a loop builds a value: no `map`, no `+`, and no list or map
+  that is not all literals.
+- A loop runs over a variable or a part of one, or a list of those. Write
   `xs.exists(x, a && b)`, not `xs.filter(x, a).exists(x, b)`.
-- There is no `timestamp` or `duration`.
+- There is no `timestamp` or `duration`, and no optional syntax (`a.?b`).
