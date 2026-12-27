@@ -94,7 +94,7 @@ features:
 # and their API is documented by their stubs.
 [doc('Build and open the Rust API docs for the published crates')]
 doc:
-    cargo doc --manifest-path rumi/Cargo.toml --no-deps -p rumi-core -p rumi-config -p rumi-http -p rumi-agent -p rumi-cli --open
+    cargo doc --manifest-path rumi/Cargo.toml --no-deps -p rumi-core -p rumi-config -p rumi-http -p rumi-agent -p xuma --open
 
 # Rebuild on change
 watch:
@@ -199,7 +199,7 @@ docs-check: docs-install
 docs-test:
     cd docs/experience && bun test tests/
 
-# Check every `rumi ...` command in the docs and README matches `rumi --help`
+# Check every `xuma ...` command in the docs and README matches `xuma --help`
 docs-commands:
     node scripts/check-doc-commands.mjs
 
@@ -222,7 +222,7 @@ readme-agreement:
 # which include unpublished crates and omit rumi-config.
 [doc('Generate the Rust API docs for the published crates')]
 docs-rust:
-    cargo doc --manifest-path rumi/Cargo.toml --no-deps -p rumi-core -p rumi-config -p rumi-http -p rumi-agent -p rumi-cli
+    cargo doc --manifest-path rumi/Cargo.toml --no-deps -p rumi-core -p rumi-config -p rumi-http -p rumi-agent -p xuma
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # Benchmarks

@@ -93,8 +93,8 @@ export const DOCS: DocsEntry[] = [
 	{
 		slug: 'claude-hook',
 		file: 'how-to/claude-hook',
-		title: 'Gate a Claude Code tool call',
-		description: 'From a rule to a hook Claude Code actually runs, including the exit-code contract.',
+		title: 'Gate an agent\'s tool call',
+		description: 'From a rule to a hook that Claude Code or Antigravity runs, and what it does when it cannot decide.',
 		kind: 'how-to',
 		readMinutes: 5
 	},
@@ -127,7 +127,7 @@ export const DOCS: DocsEntry[] = [
 		slug: 'cli',
 		file: 'reference/cli',
 		title: 'CLI',
-		description: 'The rumi binary: evaluate, validate, and trace configs.',
+		description: 'The xuma command: match, check and trace configs, and answer agent hooks.',
 		kind: 'reference'
 	},
 	{

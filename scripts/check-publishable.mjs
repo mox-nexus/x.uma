@@ -72,7 +72,7 @@ console.log("check-publishable: no unpublishable edges, all metadata present");
 //
 // The set above is derived from Cargo. The workflow is a hand-maintained list.
 // The two must agree: a workflow that omits a publishable dependency of
-// rumi-cli would publish some crates, then fail on one that depends on a crate
+// xuma would publish some crates, then fail on one that depends on a crate
 // crates.io has not heard of, with the earlier ones already uploaded at a
 // version that can never be re-used.
 //
@@ -244,8 +244,8 @@ const REGISTRY = {
 };
 
 // `cargo install --path .` is a build-from-source instruction, not a registry
-// package, and `rumi` is the binary rumi-cli installs.
-const NOT_A_PACKAGE = new Set([".", "--path", "rumi"]);
+// package.
+const NOT_A_PACKAGE = new Set([".", "--path"]);
 
 const promises = new Map();
 for (const file of DOC_ROOTS) {

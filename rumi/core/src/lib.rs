@@ -66,7 +66,7 @@
 //!
 //! Domain-specific functionality:
 //!
-//! - [`claude`] — Claude Code hooks (feature = `"claude"`)
+//! - [`rumi-agent`](https://docs.rs/rumi-agent) — agent events (separate crate)
 //! - [`rumi-http`](https://docs.rs/rumi-http) — HTTP request matching (separate crate)
 //! - [`rumi-test`](https://docs.rs/rumi-test) — Test domain for conformance (internal)
 
@@ -81,9 +81,6 @@ mod predicate;
 mod radix_tree;
 mod string_match;
 mod trace;
-
-#[cfg(feature = "claude")]
-pub mod claude;
 
 #[cfg(feature = "registry")]
 mod ir;

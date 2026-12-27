@@ -20,7 +20,7 @@ export const branchProtection: Preset = {
   name: "Protect Main",
   mode: "kv",
   // As in simple-exact.ts: the rule shape, evaluated in the key-value domain.
-  // The real hook path registers xuma.claude.v1 inputs.
+  // The real hook path reads xuma.agent.v1.FieldInput.
   description:
     "The shape of a branch-protection hook rule — block writes on main — in the key-value domain the playground evaluates.",
   config: JSON.stringify(

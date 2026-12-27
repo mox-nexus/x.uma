@@ -19,7 +19,6 @@ categories = ["config", "data-structures"]
 default = ["registry"]
 serde = ["dep:serde"]
 registry = ["serde", "dep:serde_json"]
-claude = ["serde"]
 
 [dependencies]
 regex = "1"  # Linear-time regex (RE2 semantics, ReDoS-safe)

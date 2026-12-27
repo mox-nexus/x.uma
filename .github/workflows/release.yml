@@ -99,7 +99,4 @@ jobs:
             sleep 30
           done
 
-  # The bindings ship through release-crust.yml. `xuma` on PyPI and npm is the
-  # host-language package over the binding (DECISIONS.md D-051) and gets a job
-  # here when it exists; until then no document may tell a reader to install
-  # it, and scripts/check-publishable.mjs holds that.
+  # The Python and TypeScript packages ship through release-crust.yml.

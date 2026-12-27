@@ -1,33 +1,18 @@
-# rumi-cli
+# xuma
 
-CLI for the [rumi](https://crates.io/crates/rumi-core) matcher engine.
+Match JSON against [xDS](https://github.com/cncf/xds) matcher rules, and answer
+an agent host's hooks with them. The rules are data: the same file gives the
+same result here and in the `xuma` packages for Python and TypeScript.
 
 ## Install
 
 ```sh
-cargo install rumi-cli
+cargo install xuma
 ```
 
-This installs the `rumi` binary.
+## Use
 
-## Usage
-
-```sh
-# Run a config against key=value context
-rumi run config.yaml --context method=GET path=/api
-
-# Validate a config file
-rumi check config.yaml
-
-# List registered type URLs
-rumi info
-```
-
-## Config format
-
-Configs are YAML or JSON files, written as canonical protojson — protobuf's own
-JSON mapping of `xds.type.matcher.v3.Matcher`. See the
-[x.uma documentation](https://github.com/mox-nexus/x.uma) for the full schema.
+`rules.yaml`:
 
 ```yaml
 matcherList:
@@ -35,22 +20,32 @@ matcherList:
     - predicate:
         singlePredicate:
           input:
-            name: method
+            name: role
             typedConfig:
               "@type": type.googleapis.com/xuma.core.v1.MapInput
-              key: method
+              key: role
           valueMatch:
-            exact: GET
+            exact: admin
       onMatch:
         action:
-          name: route-get
+          name: let-in
           typedConfig:
             "@type": type.googleapis.com/xuma.core.v1.NamedAction
-            name: route-get
-onNoMatch:
-  action:
-    name: fallback
-    typedConfig:
-      "@type": type.googleapis.com/xuma.core.v1.NamedAction
-      name: fallback
+            name: allow
 ```
+
+```sh
+xuma check rules.yaml
+echo '{"role": "admin"}' | xuma match rules.yaml
+```
+
+`match` prints the result as one line of JSON. It exits 0 if that is an action,
+1 if it is not, and 2 if the rules could not be evaluated.
+
+To decide an agent's tool calls, write rules in the `agent` domain and install
+`xuma hook claude_code <config>` or `xuma hook antigravity <config>` as a hook.
+A hook that cannot decide refuses the call.
+
+`xuma skill` prints a guide to writing configs, for a coding agent to read.
+
+Full documentation: <https://mox-nexus.github.io/x.uma/>

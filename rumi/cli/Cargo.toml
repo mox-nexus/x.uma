@@ -1,6 +1,6 @@
 [package]
-name = "rumi-cli"
-description = "CLI for the rumi matcher engine"
+name = "xuma"
+description = "Match JSON against xDS matcher rules, and answer agent hooks with them"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -11,14 +11,12 @@ keywords = ["xds", "matcher", "envoy", "cli"]
 categories = ["command-line-utilities"]
 
 [[bin]]
-name = "rumi"
+name = "xuma"
 path = "src/main.rs"
 
 [dependencies]
-rumi-core = { workspace = true, features = ["registry", "claude"] }
-rumi-http = { workspace = true, default-features = false, features = ["registry"] }
-# The config format is protojson, so the CLI reads it through the same
-# resolver and conversion the control-plane path uses.
 rumi-config = { path = "../config", version = "0.0.2" }
+rumi-http = { workspace = true, features = ["registry"] }
+rumi-agent = { path = "../ext/agent", version = "0.0.2" }
 serde_json = { workspace = true }
 serde_yaml = { workspace = true }

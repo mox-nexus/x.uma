@@ -10,7 +10,7 @@ plus the pieces that make them useful:
 - **`convert`** — turns an xDS `Matcher` message into a rumi config, which is
   the path a control plane's config takes to become a matcher.
 - **`kv`** — the key-value domain: match on a `String -> String` map through
-  `xuma.core.v1.MapInput`. It is the simplest domain, and the one the CLI uses
+  `xuma.core.v1.MapInput`. It is the simplest domain, and the one a config in this crate alone uses
   by default.
 
 Generated code is committed rather than produced by a `build.rs`, so consuming

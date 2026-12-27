@@ -73,8 +73,10 @@ Rejected at load, rather than silently doing nothing:
   whatever the fallback says.
 - **`customMatch`.** Refused by name so the error does not read "no map set"
   for a config that plainly sets one.
-- **duplicate keys.** A map keeps the last writer, which would make one of two
-  configured rules vanish without a word.
+- **duplicate keys**, here and anywhere else in the document. A map keeps the
+  last writer, which would make one of two configured rules vanish without a
+  word. If you turn YAML into JSON before `from_config`, your YAML reader has
+  to refuse them: `yaml.safe_load` in Python does not. `xuma check` does.
 - **a non-string `input`.** It could never match anything.
 
 Tree entries count toward the 32-level depth limit, exactly as nested
@@ -238,17 +240,15 @@ would silently read one way and behave another.
 
 ## Type URL Reference
 
-### Core (all domains)
+### Core
 
-Registered by the CLI and by both bindings:
+In the `kv` and `http` domains:
 
 | Type URL | Type | Config |
 |----------|------|--------|
 | `xuma.core.v1.NamedAction` | action | `{ "name": "...", "metadata": {...} }` |
 
 ### Key-Value Domain
-
-The domain `rumi run` uses by default:
 
 | Type URL | Config | Extracts |
 |----------|--------|----------|
@@ -267,25 +267,22 @@ The domain `rumi run` uses by default:
 
 Every HTTP input also takes `required`, described below.
 
-### Claude Domain
+### Agent Domain
 
-| Type URL | Config | Extracts |
-|----------|--------|----------|
-| `xuma.claude.v1.EventTypeInput` | `{}` | Hook event name (e.g. `PreToolUse`) |
-| `xuma.claude.v1.ToolNameInput` | `{}` | Tool name (e.g. `Bash`) |
-| `xuma.claude.v1.ToolArgInput` | `{ "name": "command" }` | Tool argument by name |
-| `xuma.claude.v1.SessionIdInput` | `{}` | Session ID |
-| `xuma.claude.v1.CwdInput` | `{}` | Working directory |
-| `xuma.claude.v1.GitBranchInput` | `{}` | Git branch |
+| Type URL | Type | Config |
+|----------|------|--------|
+| `xuma.agent.v1.FieldInput` | input | `{ "path": ["payload", "claude_code", "tool_name"], "type": "string" }`. Reads the value at `path`, which starts at `host`, `event` or `payload`. |
+| `xuma.agent.v1.Decision` | action | `{ "verdict": "VERDICT_DENY", "reason": "..." }`. The verdict is `VERDICT_ALLOW`, `VERDICT_DENY` or `VERDICT_ASK`; a deny or ask must have a reason. |
+
+This domain's only action is `Decision`. `NamedAction` does not load in it.
 
 ### Required inputs
 
 Every input whose value can be missing takes `"required": true`: `MapInput`,
-all six HTTP inputs, `ToolArgInput` and `GitBranchInput`. By default a missing
+all six HTTP inputs and `FieldInput`. By default a missing
 value makes its predicate false (and `not` of it true). A required value that
-is missing leaves the whole evaluation **undecided** instead, as Envoy treats
-insufficient data. No later rule fires, `onNoMatch` does not fire, and the
-result reports `undecided: true` so the host can apply its own default.
+is missing leaves the whole evaluation **undecided** instead. No later rule fires, `onNoMatch` does not fire, and the
+result's kind is `undecided`, so the host can apply its own default.
 
 ## Full Examples
 
@@ -342,49 +339,27 @@ onNoMatch:
       name: not_found
 ```
 
-### Claude Code Hook Policy
+### Agent Hook
 
 ```yaml
 matcherList:
   matchers:
     - predicate:
-        andMatcher:
-          predicate:
-            - singlePredicate:
-                input:
-                  name: event
-                  typedConfig:
-                    "@type": type.googleapis.com/xuma.claude.v1.EventTypeInput
-                valueMatch:
-                  exact: PreToolUse
-            - singlePredicate:
-                input:
-                  name: tool
-                  typedConfig:
-                    "@type": type.googleapis.com/xuma.claude.v1.ToolNameInput
-                valueMatch:
-                  exact: Bash
-            - singlePredicate:
-                input:
-                  name: command
-                  typedConfig:
-                    "@type": type.googleapis.com/xuma.claude.v1.ToolArgInput
-                    name: command
-                valueMatch:
-                  contains: "rm -rf"
+        singlePredicate:
+          input:
+            name: command
+            typedConfig:
+              "@type": type.googleapis.com/xuma.agent.v1.FieldInput
+              path: [payload, claude_code, tool_input, command]
+          valueMatch:
+            contains: "git push --force"
       onMatch:
         action:
-          name: block
+          name: no-force-push
           typedConfig:
-            "@type": type.googleapis.com/xuma.core.v1.NamedAction
-            name: block
-
-onNoMatch:
-  action:
-    name: allow
-    typedConfig:
-      "@type": type.googleapis.com/xuma.core.v1.NamedAction
-      name: allow
+            "@type": type.googleapis.com/xuma.agent.v1.Decision
+            verdict: VERDICT_DENY
+            reason: force pushes rewrite shared history
 ```
 
 ### Key-Value Domain

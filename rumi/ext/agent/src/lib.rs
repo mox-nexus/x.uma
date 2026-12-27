@@ -2,14 +2,15 @@
 //!
 //! One context, [`AgentContext`]: one event of an agent host, as
 //! `{host, event, payload}`. Rules read it with `xuma.agent.v1.FieldInput`
-//! and answer with `xuma.agent.v1.Decision`. A [`HostAdapter`] turns an agent
-//! host's payload into the context and a result into that agent host's
-//! answer; this crate holds two, `claude_code` and `antigravity`.
+//! and answer with `xuma.agent.v1.Decision`. A
+//! [`HostAdapter`](rumi_config::domain::HostAdapter) turns an agent host's
+//! payload into the context and a result into that agent host's answer; the
+//! [`domain`] holds two, `claude_code` and `antigravity`.
 //!
 //! ```
-//! use rumi_agent::{host_adapter, load, Outcome};
+//! let agent = rumi_agent::domain();
 //!
-//! let rules = load(r#"{"matcherList": {"matchers": [{
+//! let rules = agent.load(r#"{"matcherList": {"matchers": [{
 //!   "predicate": {"singlePredicate": {
 //!     "input": {"name": "tool", "typedConfig": {
 //!       "@type": "type.googleapis.com/xuma.agent.v1.FieldInput",
@@ -19,11 +20,10 @@
 //!     "@type": "type.googleapis.com/xuma.agent.v1.Decision",
 //!     "verdict": "VERDICT_DENY", "reason": "no shell here"}}}}]}}"#).unwrap();
 //!
-//! let claude_code = host_adapter("claude_code").unwrap();
+//! let claude_code = agent.hosts().iter().find(|h| h.name() == "claude_code").unwrap();
 //! let payload = br#"{"hook_event_name": "PreToolUse", "tool_name": "Bash"}"#;
 //! let context = claude_code.context(payload).unwrap();
-//! let outcome = Outcome::new(rules.evaluate(&context), || unreachable!());
-//! let answer = claude_code.answer(&context, &outcome);
+//! let answer = claude_code.answer(payload, Ok(rules.evaluate(context).unwrap()));
 //!
 //! assert_eq!(answer.exit_code, 0);
 //! assert_eq!(
@@ -39,9 +39,6 @@ mod context;
 mod decision;
 mod input;
 
-pub use adapter::{host_adapter, Answer, HostAdapter, Outcome, PayloadError, HOSTS};
-pub use antigravity::Antigravity;
-pub use claude_code::ClaudeCode;
 pub use context::{AgentContext, ContextError, PORTABLE_EVENTS, TOOL_CALL};
 pub use decision::{Decision, Verdict};
 pub use input::{FieldInput, FieldType, MAX_PATH_SEGMENTS};
@@ -89,6 +86,8 @@ pub fn domain() -> Domain {
         register_types(AnyResolverBuilder::new()).build(),
         |context| Ok(AgentContext::from_value(context)?),
     )
+    .with_host(&claude_code::CLAUDE_CODE)
+    .with_host(&antigravity::ANTIGRAVITY)
 }
 
 /// Load a rule set from an `xds.type.matcher.v3.Matcher` in protojson.

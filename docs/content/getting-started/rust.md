@@ -93,10 +93,11 @@ for the full schema.
 ## Validate with the CLI
 
 ```bash
-$ rumi check http routes.yaml
-Config valid
-  rules:     2
+$ xuma check routes.yaml
+valid
+  domain:    http
   inputs:    xuma.http.v1.MethodInput, xuma.http.v1.PathInput
+  actions:   3
   fallback:  yes
 ```
 
@@ -104,15 +105,14 @@ Catches unknown type URLs, invalid regex patterns, and depth limit violations at
 
 ## Run with the CLI
 
+The context goes in on stdin as JSON, and the result comes out as one line of it:
+
 ```bash
-$ rumi run http routes.yaml --method GET --path /api/users
-api_read
+$ echo '{"headers": {":method": "GET", ":path": "/api/users"}}' | xuma match routes.yaml
+{"action":{"config":{"name":"api_read"},"index":0,"name":"api_read","type_url":"xuma.core.v1.NamedAction"},"fallback":false,"kind":"action"}
 
-$ rumi run http routes.yaml --method POST --path /api/items
-api_write
-
-$ rumi run http routes.yaml --method DELETE --path /api/users
-not_found
+$ echo '{"headers": {":method": "DELETE", ":path": "/api/users"}}' | xuma match routes.yaml
+{"action":{"config":{"name":"not_found"},"index":2,"name":"not_found","type_url":"xuma.core.v1.NamedAction"},"fallback":true,"kind":"action"}
 ```
 
 ## Load in Your App
@@ -217,63 +217,11 @@ rumi-http = { version = "0.0.2", features = ["registry", "gateway"] }
 The `ext-proc` feature is separate and pulls tonic, tokio and hyper. You want it
 only if you are writing an Envoy ext_proc filter.
 
-## Claude Code Hooks
+## Agent hooks
 
-rumi also matches Claude Code hook events. Create `hooks.yaml`:
-
-```yaml
-matcherList:
-  matchers:
-    - predicate:
-        andMatcher:
-          predicate:
-            - singlePredicate:
-                input:
-                  name: event
-                  typedConfig:
-                    "@type": type.googleapis.com/xuma.claude.v1.EventTypeInput
-                valueMatch:
-                  exact: PreToolUse
-            - singlePredicate:
-                input:
-                  name: tool
-                  typedConfig:
-                    "@type": type.googleapis.com/xuma.claude.v1.ToolNameInput
-                valueMatch:
-                  exact: Bash
-            - singlePredicate:
-                input:
-                  name: command
-                  typedConfig:
-                    "@type": type.googleapis.com/xuma.claude.v1.ToolArgInput
-                    name: command
-                valueMatch:
-                  contains: "rm -rf"
-      onMatch:
-        action:
-          name: block
-          typedConfig:
-            "@type": type.googleapis.com/xuma.core.v1.NamedAction
-            name: block
-
-onNoMatch:
-  action:
-    name: allow
-    typedConfig:
-      "@type": type.googleapis.com/xuma.core.v1.NamedAction
-      name: allow
-```
-
-```bash
-$ rumi check claude hooks.yaml
-Config valid
-
-$ rumi run claude hooks.yaml --event PreToolUse --tool Bash --arg command="rm -rf /"
-block
-
-$ rumi run claude hooks.yaml --event PreToolUse --tool Read
-allow
-```
+`xuma` also decides what a coding agent may do: rules in the `agent` domain
+answer the hooks of Claude Code and Antigravity. See
+[Gate an agent's tool call](../how-to/claude-hook.md).
 
 ## Safety
 

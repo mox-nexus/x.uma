@@ -20,13 +20,11 @@ export const blockDangerousCommands: Preset = {
   name: "Block rm -rf",
   mode: "kv",
   // The rule *shape* a hook uses, in the domain the playground evaluates.
-  // `rumi run claude` registers `xuma.claude.v1.*` inputs and rejects anything
-  // else, so this exact config fails to load in the real hook runner; the
-  // playground's engine registers `xuma.core.v1.MapInput`. The shape is the
-  // transferable part: AND of three conditions, deny on match, allow on
-  // no-match.
+  // A real hook reads its values with `xuma.agent.v1.FieldInput`, so this exact
+  // config does not load there. The shape is the transferable part: AND of
+  // three conditions, deny on match, allow on no-match.
   description:
-    "The shape of a Claude Code hook rule — AND three conditions, deny on match — in the key-value domain the playground evaluates. `rumi run claude` uses xuma.claude.v1 inputs.",
+    "The shape of a Claude Code hook rule — AND three conditions, deny on match — in the key-value domain the playground evaluates. A hook reads the same values with xuma.agent.v1.FieldInput.",
   config: JSON.stringify(
     {
       matcherList: {

@@ -31,7 +31,7 @@ use std::fmt;
 
 use rumi_core::{
     ActionMatchResult, ActionRegistry, ActionRegistryBuilder, EvalSteps, MatchResult, Matcher,
-    MatcherError, Registry,
+    MatcherError, PredicateTrace, Registry,
 };
 use serde_json::{json, Value};
 
@@ -52,6 +52,7 @@ pub struct Domain {
     inputs: Vec<String>,
     matchers: Vec<String>,
     actions: Vec<String>,
+    hosts: Vec<&'static dyn HostAdapter>,
     load: Loader,
 }
 
@@ -70,10 +71,25 @@ impl Domain {
             inputs: sorted(registry.input_type_urls()),
             matchers: sorted(registry.matcher_type_urls()),
             actions: sorted(actions.type_urls()),
+            hosts: Vec::new(),
             load: Box::new(move |document| {
                 load(&registry, &actions, &resolver, read, document).map_err(LoadError::from)
             }),
         }
+    }
+
+    /// Add an agent host whose hook the `xuma` command can answer with this
+    /// domain's rules.
+    #[must_use]
+    pub fn with_host(mut self, host: &'static dyn HostAdapter) -> Self {
+        self.hosts.push(host);
+        self
+    }
+
+    /// The agent hosts this domain answers, in the order they were added.
+    #[must_use]
+    pub fn hosts(&self) -> &[&'static dyn HostAdapter] {
+        &self.hosts
     }
 
     /// The name a host passes to pick this domain.
@@ -116,6 +132,39 @@ impl fmt::Debug for Domain {
             .field("name", &self.name)
             .finish_non_exhaustive()
     }
+}
+
+/// One agent host's side of a hook (D-075): its payload in, its answer out.
+///
+/// The name freezes. The bytes do not: they follow the agent host's own
+/// documented contract.
+pub trait HostAdapter: Sync {
+    /// The agent host's name, as a hook command gives it.
+    fn name(&self) -> &'static str;
+
+    /// The domain's context for a payload as the agent host sent it.
+    ///
+    /// # Errors
+    ///
+    /// [`ContextError`] if the bytes are not this agent host's payload.
+    fn context(&self, payload: &[u8]) -> Result<Value, ContextError>;
+
+    /// The agent host's answer to `payload`. `Err` holds why it could not be
+    /// evaluated: the config did not load, the payload was not readable, or
+    /// the program failed. `payload` is then whatever was read.
+    fn answer(&self, payload: &[u8], found: Result<DomainMatch<'_>, &str>) -> Answer;
+}
+
+/// What a hook command writes and how it exits.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Answer {
+    /// The one JSON object for stdout, or nothing. Agent hosts parse stdout
+    /// strictly, so nothing else may be written there.
+    pub stdout: Option<Value>,
+    /// Text for stderr.
+    pub stderr: Option<String>,
+    /// The process exit code.
+    pub exit_code: u8,
 }
 
 /// The domain called `name`.
@@ -367,21 +416,60 @@ fn trace_steps(steps: &EvalSteps<ActionIndex>) -> Vec<TraceStep> {
         EvalSteps::List(list) => list
             .iter()
             .map(|s| {
-                let result = match s.predicate_trace.result() {
-                    MatchResult::Matched => "matched",
-                    MatchResult::NoMatch => "no_match",
-                    MatchResult::Undecided => "undecided",
-                };
-                step(s.index, result, format!("{:?}", s.predicate_trace))
+                let predicate = &s.predicate_trace;
+                step(s.index, outcome(predicate.result()), describe(predicate))
             })
             .collect(),
         EvalSteps::Tree(lookup) if !lookup.attempts.is_empty() => lookup
             .attempts
             .iter()
             .enumerate()
-            .map(|(rule, attempt)| step(rule, "matched", format!("{attempt:?}")))
+            .map(|(rule, attempt)| {
+                let entry = &attempt.matched_key;
+                step(
+                    rule,
+                    "matched",
+                    format!("{} selects entry {entry:?}", lookup.input),
+                )
+            })
             .collect(),
+        EvalSteps::Tree(lookup) => {
+            let detail = match &lookup.key {
+                Some(key) => format!("{} = {key:?} selects no entry", lookup.input),
+                None => format!("{} is absent", lookup.input),
+            };
+            vec![step(0, "no_match", detail)]
+        }
         other => vec![step(0, "no_match", format!("{other:?}"))],
+    }
+}
+
+fn outcome(result: MatchResult) -> &'static str {
+    match result {
+        MatchResult::Matched => "matched",
+        MatchResult::NoMatch => "no_match",
+        MatchResult::Undecided => "undecided",
+    }
+}
+
+/// A predicate in one line: what each input read, and against what. The value
+/// read is the point, since a rule that never fires usually read nothing.
+fn describe(predicate: &PredicateTrace) -> String {
+    let all = |name: &str, children: &[PredicateTrace]| {
+        let children: Vec<_> = children.iter().map(describe).collect();
+        format!("{name}({})", children.join(", "))
+    };
+    match predicate {
+        PredicateTrace::Single {
+            result,
+            input,
+            data,
+            matcher,
+        } => format!("{input} = {data} vs {matcher}: {}", outcome(*result)),
+        PredicateTrace::And { children, .. } => all("and", children),
+        PredicateTrace::Or { children, .. } => all("or", children),
+        PredicateTrace::Not { inner, .. } => format!("not({})", describe(inner)),
+        other => format!("{other:?}"),
     }
 }
 

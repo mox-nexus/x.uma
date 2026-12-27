@@ -1,7 +1,8 @@
-# Gate a Claude Code tool call
+# Gate an agent's tool call
 
-The README shows a rule that blocks `rm -rf`. This is the path from that rule to
-a hook Claude Code actually runs.
+You want a rule to decide whether an agent may run a command. This is the path
+from the rule to a hook that Claude Code or Antigravity runs before each tool
+call.
 
 ## 1. Write the rule
 
@@ -17,40 +18,70 @@ matcherList:
                 input:
                   name: event
                   typedConfig:
-                    "@type": type.googleapis.com/xuma.claude.v1.EventTypeInput
+                    "@type": type.googleapis.com/xuma.agent.v1.FieldInput
+                    path: [event]
                 valueMatch:
-                  exact: PreToolUse
-            - singlePredicate:
-                input:
-                  name: tool
-                  typedConfig:
-                    "@type": type.googleapis.com/xuma.claude.v1.ToolNameInput
-                valueMatch:
-                  exact: Bash
+                  exact: tool_call
             - singlePredicate:
                 input:
                   name: command
                   typedConfig:
-                    "@type": type.googleapis.com/xuma.claude.v1.ToolArgInput
-                    name: command
+                    "@type": type.googleapis.com/xuma.agent.v1.FieldInput
+                    path: [payload, claude_code, tool_input, command]
                 valueMatch:
-                  contains: "rm -rf"
+                  contains: "git push --force"
       onMatch:
         action:
-          name: deny
+          name: no-force-push
           typedConfig:
-            "@type": type.googleapis.com/xuma.core.v1.NamedAction
-            name: deny
+            "@type": type.googleapis.com/xuma.agent.v1.Decision
+            verdict: VERDICT_DENY
+            reason: force pushes rewrite shared history
 ```
 
-Check it before wiring it up. `check` reports what it read, so you can see the
-rule count and the inputs it resolved rather than just `valid`:
+`FieldInput` reads one value by its path. `event` is `tool_call` on every agent
+host when a tool is about to run. Everything under `payload` is the agent
+host's own, unchanged, so read its documentation for the names. The same rule
+for Antigravity reads `[payload, antigravity, toolCall, args, CommandLine]`,
+and both rules can sit in one file.
+
+Check the file before you wire it up:
 
 ```bash
-rumi check claude hooks.yaml
+$ xuma check hooks.yaml
+valid
+  domain:    agent
+  inputs:    xuma.agent.v1.FieldInput
+  actions:   1
+  fallback:  none, so a context that matches no rule gets no action
 ```
 
-## 2. Wire it into `settings.json`
+## 2. Try it from a shell
+
+A hook is a program that reads a payload on stdin, so you can run it by hand:
+
+```bash
+$ echo '{"hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"git push --force"}}' | xuma hook claude_code hooks.yaml
+{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"force pushes rewrite shared history"}}
+```
+
+A command that no rule matches prints nothing, and Claude Code carries on as it
+would have without the hook.
+
+Now check that it fails closed, which is the property to see for yourself:
+
+```bash
+$ echo 'not json' | xuma hook claude_code hooks.yaml
+xuma: the payload is not JSON: expected ident at line 1 column 2
+$ echo $?
+2
+```
+
+Exit code 2 is how a Claude Code hook refuses.
+
+## 3. Install it
+
+For Claude Code, in `settings.json`:
 
 ```json
 {
@@ -61,7 +92,7 @@ rumi check claude hooks.yaml
         "hooks": [
           {
             "type": "command",
-            "command": "rumi run claude /absolute/path/to/hooks.yaml --stdin"
+            "command": "xuma hook claude_code /absolute/path/to/hooks.yaml"
           }
         ]
       }
@@ -70,57 +101,39 @@ rumi check claude hooks.yaml
 }
 ```
 
-`--stdin` is the part that matters. Without it the CLI expects
-`--event/--tool/--arg` flags, which is fine for experimenting from a shell and
-useless as a hook: Claude Code delivers a JSON payload on stdin and reads an
-exit code back.
+For Antigravity, install `xuma hook antigravity /absolute/path/to/hooks.yaml` as
+a `PreToolUse` hook, as its own documentation describes.
 
-Use an absolute path. Hooks do not run from your project directory.
+Use an absolute path for the config, since the hook may not run in your project
+directory.
 
-## 3. The exit-code contract
+## What each verdict does
 
-| Exit | What Claude Code does |
+| Verdict | Before a tool runs |
 |---|---|
-| `0` | allows the tool call |
-| `2` | **blocks** it, and shows stderr to the model |
-| anything else | reports an error to you — **and lets the call proceed** |
+| `VERDICT_ALLOW` | The call is approved |
+| `VERDICT_DENY` | The call is refused, and the agent is told the `reason` |
+| `VERDICT_ASK` | A person is asked to approve it |
 
-`rumi` exits `2` when the matched action is `deny` or `block`, and `0`
-otherwise. Use `--deny-action NAME` to nominate a different action name.
+A deny or an ask must have a `reason`, and a config without one does not load.
 
-**Every failure exits `2`.** A malformed payload, an unreadable config, an
-unknown event — all of them block. That is deliberate, and it follows from the
-third row above: any other error code would let the call through. If `rumi`
-cannot tell whether a call is safe, the only honest answer to "should this run?"
-is no.
+**No match is not an allow.** It says your rules have no opinion. Claude Code
+then asks its own permission rules. Antigravity has no way to say "no opinion",
+and treats that answer as an allow.
 
-## 4. Try it without Claude Code
+**A failure refuses the tool call.** A config that does not load, a payload
+that cannot be read and a crash all refuse it. On an event that cannot be
+refused, or where refusing would keep the agent running, such as `Stop`, `xuma`
+reports the failure and lets the agent carry on.
 
-The hook is an ordinary program reading stdin, so you can drive it by hand:
+`xuma` cannot answer for a hook that never reaches it. If the command is not
+installed or times out, both agent hosts let the call through by default. If the
+agent host's name is misspelled, Claude Code refuses the call and Antigravity
+lets it through. Run step 2 with the exact command you install.
 
-```bash
-echo '{"hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"rm -rf /"}}' \
-  | rumi run claude hooks.yaml --stdin
-echo $?    # 2 — blocked
-```
+## Write an allowlist
 
-```bash
-echo '{"hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"ls -la"}}' \
-  | rumi run claude hooks.yaml --stdin
-echo $?    # 0 — allowed
-```
-
-And confirm it fails closed, which is the property worth checking yourself:
-
-```bash
-echo 'not json' | rumi run claude hooks.yaml --stdin
-echo $?    # 2 — blocked, because it could not decide
-```
-
-## Writing an allowlist
-
-Match what is *allowed* and set the fallback to deny. Do not try to express it
-by inverting the default:
+Match what is allowed, and refuse the rest with `onNoMatch`:
 
 ```yaml
 matcherList:
@@ -130,54 +143,46 @@ matcherList:
           input:
             name: tool
             typedConfig:
-              "@type": type.googleapis.com/xuma.claude.v1.ToolNameInput
+              "@type": type.googleapis.com/xuma.agent.v1.FieldInput
+              path: [payload, claude_code, tool_name]
           valueMatch:
             exact: Read
       onMatch:
         action:
-          name: allow
+          name: reading
           typedConfig:
-            "@type": type.googleapis.com/xuma.core.v1.NamedAction
-            name: allow
+            "@type": type.googleapis.com/xuma.agent.v1.Decision
+            verdict: VERDICT_ALLOW
 onNoMatch:
   action:
-    name: deny
+    name: the-rest
     typedConfig:
-      "@type": type.googleapis.com/xuma.core.v1.NamedAction
-      name: deny
+      "@type": type.googleapis.com/xuma.agent.v1.Decision
+      verdict: VERDICT_DENY
+      reason: only reading is allowed here
 ```
 
-An empty `matcherList.matchers` list matches **nothing**, and falls through to
-`onNoMatch`. xDS is explicit — *"if no matcher above matched and this field is
-not populated, the match will be considered unsuccessful"* — and an empty
-Gateway API route list is an error, not a catch-all. So a config with no rules
-leaves you with your fallback, not with open access. `rumi check` reports
-whether a fallback is set, and says so explicitly when there are zero rules.
+## An absent value does not match
 
-## The rule that catches people
+If an input finds no value, its predicate is false. That is not an error. A
+rule about a command does not fire for a tool call that has no command, and a
+rule that never fires usually has a mistake in its path. `--trace` shows it as
+`absent`:
 
-**If an input finds no value, its predicate is false. That is not an error.**
+```bash
+xuma hook claude_code hooks.yaml --trace
+```
 
-A rule matching on `typedConfig: { name: "command" }` simply does not fire for a
-tool call that has no `command` argument. It does not error, and it does not match.
-For a deny rule that is usually what you want; for an allow rule in an
-allowlist, it means the call falls through to `on_no_match`.
-
-`rumi run claude ... --trace` shows this directly — a missing input renders as
-`= absent`, which is the difference between a rule that fired and lost and a rule
-that never fired at all.
-
-The false flips under `notMatcher`: "deny unless the command is `ls`" denies a
-call with no `command`, and "allow unless the command is `rm`" allows one. When
-a missing argument must not decide anything, declare it `required`:
+Under `notMatcher` that false becomes true. "Allow unless the command is a
+push" would allow a call that has no command. When an absent value must not
+decide anything, mark the input `required`:
 
 ```yaml
 typedConfig:
-  "@type": type.googleapis.com/xuma.claude.v1.ToolArgInput
-  name: command
+  "@type": type.googleapis.com/xuma.agent.v1.FieldInput
+  path: [payload, claude_code, tool_input, command]
   required: true
 ```
 
-A required argument that is missing leaves the evaluation undecided: no rule
-fires and `onNoMatch` does not either. `rumi run claude` then blocks with
-exit 2, as it does whenever it cannot decide.
+If a required value is absent the result is undecided. No rule fires, neither
+does `onNoMatch`, and `xuma hook` refuses the call.

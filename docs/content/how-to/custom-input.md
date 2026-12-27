@@ -9,7 +9,7 @@ the engine.
 A `DataInput` extracts one value from your context and returns it as
 `Option<MatchingData>`: the erased type every matcher understands, or `None`
 when the context has no such value. That erasure is what
-lets one `ExactMatcher` work across HTTP, Claude hooks, and your own domain
+lets one `ExactMatcher` work across HTTP, agent hooks, and your own domain
 without knowing anything about them.
 
 ```rust

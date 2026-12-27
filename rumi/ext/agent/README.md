@@ -26,9 +26,9 @@ Rules are an xDS `Matcher` in protojson. `xuma.agent.v1.FieldInput` reads one
 value of the context by path, and `xuma.agent.v1.Decision` is the answer:
 
 ```rust
-use rumi_agent::{host_adapter, load, Outcome};
+let agent = rumi_agent::domain();
 
-let rules = load(r#"{"matcherList": {"matchers": [{
+let rules = agent.load(r#"{"matcherList": {"matchers": [{
   "predicate": {"singlePredicate": {
     "input": {"name": "tool", "typedConfig": {
       "@type": "type.googleapis.com/xuma.agent.v1.FieldInput",
@@ -38,12 +38,11 @@ let rules = load(r#"{"matcherList": {"matchers": [{
     "@type": "type.googleapis.com/xuma.agent.v1.Decision",
     "verdict": "VERDICT_DENY", "reason": "no shell here"}}}}]}}"#).unwrap();
 
-let antigravity = host_adapter("antigravity").unwrap();
+let antigravity = agent.hosts().iter().find(|h| h.name() == "antigravity").unwrap();
 let payload = br#"{"hookEventName": "PreToolUse", "toolCall": {"name": "run_command"}}"#;
 
 let context = antigravity.context(payload).unwrap();
-let outcome = Outcome::new(rules.evaluate(&context), || "a required input was absent".into());
-let answer = antigravity.answer(&context, &outcome);
+let answer = antigravity.answer(payload, Ok(rules.evaluate(context).unwrap()));
 
 assert_eq!(answer.exit_code, 0);
 assert_eq!(

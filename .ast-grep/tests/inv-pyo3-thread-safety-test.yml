@@ -21,4 +21,4 @@ invalid:
     pub struct Matcher {}
   - |
     #[pyclass(from_py_object)]
-    pub struct PyHookMatch {}
+    pub struct PyMatcher {}

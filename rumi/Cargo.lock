@@ -1178,17 +1178,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "rumi-cli"
-version = "0.0.2"
-dependencies = [
- "rumi-config",
- "rumi-core",
- "rumi-http",
- "serde_json",
- "serde_yaml",
-]
-
-[[package]]
 name = "rumi-config"
 version = "0.0.2"
 dependencies = [
@@ -1818,6 +1807,17 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ae137229bcbd6cdf0f7b80a31df61766145077ddf49416a728b02cb3921ff3fc"
 dependencies = [
  "windows-link",
+]
+
+[[package]]
+name = "xuma"
+version = "0.0.2"
+dependencies = [
+ "rumi-agent",
+ "rumi-config",
+ "rumi-http",
+ "serde_json",
+ "serde_yaml",
 ]
 
 [[package]]

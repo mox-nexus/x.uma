@@ -21,8 +21,8 @@ That means the attack surface is narrow and specific:
 - **Config is untrusted input.** It may arrive from a control plane, so it must
   be treated as adversarial even though it looks like local configuration.
 - **Matched data is untrusted input.** Headers, paths, tool arguments.
-- **The engine can gate agent actions.** `rumi run claude` decides whether a
-  Claude Code tool call proceeds, so a matcher that fails open is an agent
+- **The engine can gate agent actions.** `xuma hook` decides whether an
+  agent's tool call proceeds, so a matcher that fails open is an agent
   safety problem, not only a correctness one.
 
 ## The resource-limit model
@@ -47,7 +47,7 @@ an 8 MB pattern against an 8 KB limit.
 | `MAX_DOCUMENT_PREDICATES` | 65,536 | predicates in one document, across nesting and tree entries | the registry as it loads |
 | `MAX_REGEXES` | 64 | compiled regexes in one document | the registry as it loads |
 | `REGEX_SIZE_LIMIT`, `REGEX_DFA_SIZE_LIMIT` | 1 MiB each | one regex's program and its per-thread DFA cache | `RegexBuilder`, so regex memory is count × 2 MiB |
-| `MAX_DOCUMENT_BYTES` | 1 MiB | a config document, before parsing | every reader: the CLI and both bindings |
+| `MAX_DOCUMENT_BYTES` | 1 MiB | a config document, before parsing | every reader: the `xuma` command and both bindings |
 | config nesting | 128 | JSON/YAML object depth before a matcher exists | both parsers, and the protojson walk |
 
 The two width limits are not enforced in the config loader alone: every
@@ -91,17 +91,20 @@ Named so they are not removed by someone who does not know what they hold up.
    stack exhaustion. Changing deserializer, or calling
    `disable_recursion_limit()`, removes it silently.
 2. `serde_yaml` rejects YAML alias bombs. Whatever replaces it must be re-tested
-   for this; the crate is archived upstream and a migration is planned.
+   for this; the crate is archived upstream and a migration is planned. It
+   takes seconds to refuse YAML nested tens of thousands deep, within the size
+   limit. Only the `xuma` command reads YAML, from a file its user names.
 3. `REGEX_SIZE_LIMIT` and `REGEX_DFA_SIZE_LIMIT`, set on `RegexBuilder` — the
    only caps on a single compiled regex.
 4. `AnyResolver` is a closed-world allowlist with decoders monomorphised at
    registration. There is no reflective type lookup, so the classic
    polymorphic-deserialization attack is absent by construction.
-6. `#[serde(deny_unknown_fields)]` on `HookMatch` and `ArgumentMatch`. Without
-   it, a typo'd field in a deny rule silently produces a catch-all.
+6. The loader refuses a field the schema does not define. Without that, a
+   typo'd field in a deny rule would load and never fire.
 7. Zero `unsafe` in the entire tree.
 8. No `panic = "abort"` in any profile, so PyO3's `catch_unwind` works and Rust
-   panics surface as `PanicException` rather than unwinding into CPython.
+   panics surface as `PanicException` rather than unwinding into CPython. `xuma
+   hook` catches a panic too, and answers it as the agent host's refusal.
 
 ## Scope
 

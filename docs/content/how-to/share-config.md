@@ -6,7 +6,7 @@ plane, a Python service, and a TypeScript worker.
 ## The config is the contract
 
 A matcher config is data. Nothing in it is language-specific. The same file loads
-in the CLI and in both bindings, and one engine reads it in all three:
+in the `xuma` command and in both bindings, and one engine reads it in all three:
 
 ```yaml
 matcherList:
@@ -35,8 +35,8 @@ onNoMatch:
 ```
 
 ```bash
-$ rumi run routes.yaml --context method=GET
-read-handler
+$ echo '{"method": "GET"}' | xuma match routes.yaml
+{"action":{"config":{"name":"read-handler"},"index":0,"name":"read-handler","type_url":"xuma.core.v1.NamedAction"},"fallback":false,"kind":"action"}
 ```
 
 <!-- doc-sample: fragment -->
