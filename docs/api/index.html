@@ -4,29 +4,29 @@
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<link rel="icon" href="../../favicon.svg" />
-		<link href="../../_app/immutable/entry/start.Ejbi0HYM.js" rel="modulepreload">
-		<link href="../../_app/immutable/chunks/B6apYqFS.js" rel="modulepreload">
+		<link href="../../_app/immutable/entry/start.B9lBkAN2.js" rel="modulepreload">
+		<link href="../../_app/immutable/chunks/CBmeTneN.js" rel="modulepreload">
 		<link href="../../_app/immutable/chunks/Bpu2n9uS.js" rel="modulepreload">
-		<link href="../../_app/immutable/chunks/BIeTB0Cv.js" rel="modulepreload">
+		<link href="../../_app/immutable/chunks/CRR2oKpj.js" rel="modulepreload">
 		<link href="../../_app/immutable/chunks/-UyI9lYi.js" rel="modulepreload">
-		<link href="../../_app/immutable/entry/app.D3y3m74q.js" rel="modulepreload">
+		<link href="../../_app/immutable/entry/app.D_haKoMR.js" rel="modulepreload">
 		<link href="../../_app/immutable/chunks/UvLSSn0x.js" rel="modulepreload">
 		<link href="../../_app/immutable/chunks/B_VMSjsS.js" rel="modulepreload">
 		<link href="../../_app/immutable/chunks/DZ5l5Npp.js" rel="modulepreload">
 		<link href="../../_app/immutable/chunks/D4XOtMCO.js" rel="modulepreload">
 		<link href="../../_app/immutable/chunks/BjssrpAp.js" rel="modulepreload">
-		<link href="../../_app/immutable/nodes/0.DE_AfzJ-.js" rel="modulepreload">
+		<link href="../../_app/immutable/nodes/0.-LuwCCkl.js" rel="modulepreload">
 		<link href="../../_app/immutable/chunks/BlsrwPw9.js" rel="modulepreload">
 		<link href="../../_app/immutable/chunks/B6fv0Rl3.js" rel="modulepreload">
-		<link href="../../_app/immutable/chunks/BbaVvW2r.js" rel="modulepreload">
+		<link href="../../_app/immutable/chunks/4cZxV5fK.js" rel="modulepreload">
 		<link href="../../_app/immutable/chunks/D05jWaDr.js" rel="modulepreload">
-		<link href="../../_app/immutable/nodes/4.Co3U2Zgo.js" rel="modulepreload">
+		<link href="../../_app/immutable/nodes/4.BB8Q4Yd9.js" rel="modulepreload">
 		<link href="../../_app/immutable/chunks/Cmb1_t-t.js" rel="modulepreload">
-		<link href="../../_app/immutable/chunks/DHlD4PsT.js" rel="modulepreload">
-		<link href="../../_app/immutable/chunks/UeFBSxDe.js" rel="modulepreload">
+		<link href="../../_app/immutable/chunks/BbhVPqMf.js" rel="modulepreload">
+		<link href="../../_app/immutable/chunks/DVWgaoqS.js" rel="modulepreload">
 		<!--11o795e--><meta name="description" content="Generated API documentation per language."/><!----><title>API — x.uma</title>
 		<link href="../../_app/immutable/assets/0.Bd28AARH.css" rel="stylesheet">
-		<link href="../../_app/immutable/assets/Matcher.D7oT7suN.css" rel="stylesheet">
+		<link href="../../_app/immutable/assets/Matcher.DyCrlm2j.css" rel="stylesheet">
 		<link href="../../_app/immutable/assets/4.DeyElEb2.css" rel="stylesheet">
 	</head>
 	<body data-sveltekit-preload-data="hover">
@@ -36,18 +36,16 @@
 <!--]--><!--[1--><!--[0--><!--[1--><!----><a href="https://mox-nexus.github.io/x.uma/api/rust"><!--[--><!--[2-->mox-nexus.github.io/x.uma/api/rust<!--]--><!--]--><!----></a><!----><!--]--><!--]--><!--]--><!--[2-->,
 built and deployed with the rest of this site. To build them locally:<!--]--><!--]--><!----></p><!----><!--]--><!--]--><!--]--><!--[2-->
 <!--]--><!--[0--><!--[--><!--[1--><!--[0--><!--[1--><!----><pre class="shiki github-dark" style="background-color:#24292e;color:#e1e4e8" tabindex="0"><!--[--><!--[1--><!--[0--><!--[1--><!----><code><!--[--><!--[1--><!--[0--><!--[1--><!----><span class="line"><!--[--><!--[1--><!--[0--><!--[1--><!----><span style="color:#B392F0"><!--[--><!--[2-->just<!--]--><!--]--><!----></span><!----><!--]--><!--]--><!--]--><!--[1--><!--[0--><!--[1--><!----><span style="color:#9ECBFF"><!--[--><!--[2--> doc<!--]--><!--]--><!----></span><!----><!--]--><!--]--><!--]--><!--]--><!----></span><!----><!--]--><!--]--><!--]--><!--]--><!----></code><!----><!--]--><!--]--><!--]--><!--]--><!----></pre><!----><!--]--><!--]--><!--]--><!--]--><!--]--><!--[2-->
-<!--]--><!--[1--><!--[0--><!--[1--><!----><p><!--[--><!--[2-->That runs <!--]--><!--[1--><!--[0--><!--[1--><!----><code><!--[--><!--[2-->cargo doc<!--]--><!--]--><!----></code><!----><!--]--><!--]--><!--]--><!--[2--> over the published crates by name. <!--]--><!--[1--><!--[0--><!--[1--><!----><code><!--[--><!--[2-->--workspace<!--]--><!--]--><!----></code><!----><!--]--><!--]--><!--]--><!--[2--> does not
-work here: the two crusts both produce a library called <!--]--><!--[1--><!--[0--><!--[1--><!----><code><!--[--><!--[2-->xuma_crust<!--]--><!--]--><!----></code><!----><!--]--><!--]--><!--]--><!--[2-->, and
-rustdoc refuses to write two crates to the same path.<!--]--><!--]--><!----></p><!----><!--]--><!--]--><!--]--><!--[2-->
-<!--]--><!--[1--><!--[0--><!--[1--><!----><p><!--[--><!--[1--><!--[0--><!--[1--><!----><strong><!--[--><!--[2-->Python<!--]--><!--]--><!----></strong><!----><!--]--><!--]--><!--]--><!--[2--> — the binding's classes carry their documentation from the Rust
-source. After <!--]--><!--[1--><!--[0--><!--[1--><!----><code><!--[--><!--[2-->just crust-py-check<!--]--><!--]--><!----></code><!----><!--]--><!--]--><!--]--><!--[2-->:<!--]--><!--]--><!----></p><!----><!--]--><!--]--><!--]--><!--[2-->
-<!--]--><!--[0--><!--[--><!--[1--><!--[0--><!--[1--><!----><pre class="shiki github-dark" style="background-color:#24292e;color:#e1e4e8" tabindex="0"><!--[--><!--[1--><!--[0--><!--[1--><!----><code><!--[--><!--[1--><!--[0--><!--[1--><!----><span class="line"><!--[--><!--[1--><!--[0--><!--[1--><!----><span style="color:#79B8FF"><!--[--><!--[2-->cd<!--]--><!--]--><!----></span><!----><!--]--><!--]--><!--]--><!--[1--><!--[0--><!--[1--><!----><span style="color:#9ECBFF"><!--[--><!--[2--> rumi/crusts/python<!--]--><!--]--><!----></span><!----><!--]--><!--]--><!--]--><!--[1--><!--[0--><!--[1--><!----><span style="color:#E1E4E8"><!--[--><!--[2--> &amp;&amp; <!--]--><!--]--><!----></span><!----><!--]--><!--]--><!--]--><!--[1--><!--[0--><!--[1--><!----><span style="color:#B392F0"><!--[--><!--[2-->uv<!--]--><!--]--><!----></span><!----><!--]--><!--]--><!--]--><!--[1--><!--[0--><!--[1--><!----><span style="color:#9ECBFF"><!--[--><!--[2--> run<!--]--><!--]--><!----></span><!----><!--]--><!--]--><!--]--><!--[1--><!--[0--><!--[1--><!----><span style="color:#9ECBFF"><!--[--><!--[2--> python<!--]--><!--]--><!----></span><!----><!--]--><!--]--><!--]--><!--[1--><!--[0--><!--[1--><!----><span style="color:#79B8FF"><!--[--><!--[2--> -m<!--]--><!--]--><!----></span><!----><!--]--><!--]--><!--]--><!--[1--><!--[0--><!--[1--><!----><span style="color:#9ECBFF"><!--[--><!--[2--> pydoc<!--]--><!--]--><!----></span><!----><!--]--><!--]--><!--]--><!--[1--><!--[0--><!--[1--><!----><span style="color:#9ECBFF"><!--[--><!--[2--> xuma_crust<!--]--><!--]--><!----></span><!----><!--]--><!--]--><!--]--><!--]--><!----></span><!----><!--]--><!--]--><!--]--><!--]--><!----></code><!----><!--]--><!--]--><!--]--><!--]--><!----></pre><!----><!--]--><!--]--><!--]--><!--]--><!--]--><!--[2-->
+<!--]--><!--[1--><!--[0--><!--[1--><!----><p><!--[--><!--[2-->That runs <!--]--><!--[1--><!--[0--><!--[1--><!----><code><!--[--><!--[2-->cargo doc<!--]--><!--]--><!----></code><!----><!--]--><!--]--><!--]--><!--[2--> over the published crates by name.<!--]--><!--]--><!----></p><!----><!--]--><!--]--><!--]--><!--[2-->
+<!--]--><!--[1--><!--[0--><!--[1--><!----><p><!--[--><!--[1--><!--[0--><!--[1--><!----><strong><!--[--><!--[2-->Python<!--]--><!--]--><!----></strong><!----><!--]--><!--]--><!--]--><!--[2--> — the package ships its type stubs, <!--]--><!--[1--><!--[0--><!--[1--><!----><code><!--[--><!--[2-->xuma.pyi<!--]--><!--]--><!----></code><!----><!--]--><!--]--><!--]--><!--[2-->, where every class and
+method is documented. An editor shows them, or read them in the source:<!--]--><!--]--><!----></p><!----><!--]--><!--]--><!--]--><!--[2-->
+<!--]--><!--[0--><!--[--><!--[1--><!--[0--><!--[1--><!----><pre class="shiki github-dark" style="background-color:#24292e;color:#e1e4e8" tabindex="0"><!--[--><!--[1--><!--[0--><!--[1--><!----><code><!--[--><!--[1--><!--[0--><!--[1--><!----><span class="line"><!--[--><!--[1--><!--[0--><!--[1--><!----><span style="color:#B392F0"><!--[--><!--[2-->less<!--]--><!--]--><!----></span><!----><!--]--><!--]--><!--]--><!--[1--><!--[0--><!--[1--><!----><span style="color:#9ECBFF"><!--[--><!--[2--> rumi/crusts/python/xuma.pyi<!--]--><!--]--><!----></span><!----><!--]--><!--]--><!--]--><!--]--><!----></span><!----><!--]--><!--]--><!--]--><!--]--><!----></code><!----><!--]--><!--]--><!--]--><!--]--><!----></pre><!----><!--]--><!--]--><!--]--><!--]--><!--]--><!--[2-->
 <!--]--><!--[1--><!--[0--><!--[1--><!----><p><!--[--><!--[1--><!--[0--><!--[1--><!----><strong><!--[--><!--[2-->TypeScript<!--]--><!--]--><!----></strong><!----><!--]--><!--]--><!--]--><!--[2--> — <!--]--><!--[1--><!--[0--><!--[1--><!----><code><!--[--><!--[2-->just crust-wasm-build<!--]--><!--]--><!----></code><!----><!--]--><!--]--><!--]--><!--[2--> writes the typed surface to
-<!--]--><!--[1--><!--[0--><!--[1--><!----><code><!--[--><!--[2-->rumi/crusts/wasm/pkg/xuma_crust.d.ts<!--]--><!--]--><!----></code><!----><!--]--><!--]--><!--]--><!--[2-->.<!--]--><!--]--><!----></p><!----><!--]--><!--]--><!--]--><!--]--><!--]--><!----></div> <!--[0--><nav class="svelte-11o795e"><!--[0--><a class="prev svelte-11o795e" href="../../docs/cli"><span class="svelte-11o795e">Previous</span>CLI</a><!--]--> <!--[-1--><!--]--></nav><!--]--></article><!--]--><!----></main></div> <footer class="svelte-12qhfyh"><span>MIT OR Apache-2.0</span> <span>Alpha 0.0.2 — not yet published to registries</span></footer></div><!--]--><!--]--> <!--[-1--><!--]--><!--]-->
+<!--]--><!--[1--><!--[0--><!--[1--><!----><code><!--[--><!--[2-->rumi/crusts/wasm/pkg/xuma.d.ts<!--]--><!--]--><!----></code><!----><!--]--><!--]--><!--]--><!--[2-->.<!--]--><!--]--><!----></p><!----><!--]--><!--]--><!--]--><!--]--><!--]--><!----></div> <!--[0--><nav class="svelte-11o795e"><!--[0--><a class="prev svelte-11o795e" href="../../docs/cli"><span class="svelte-11o795e">Previous</span>CLI</a><!--]--> <!--[-1--><!--]--></nav><!--]--></article><!--]--><!----></main></div> <footer class="svelte-12qhfyh"><span>MIT OR Apache-2.0</span> <span>Alpha 0.0.2 — not yet published to registries</span></footer></div><!--]--><!--]--> <!--[-1--><!--]--><!--]-->
 			
 			<script>
 				{
-					__sveltekit_f9u835 = {
+					__sveltekit_1gwo6kf = {
 						base: new URL("../..", location).pathname.slice(0, -1),
 						assets: "/x.uma"
 					};
@@ -55,8 +53,8 @@ source. After <!--]--><!--[1--><!--[0--><!--[1--><!----><code><!--[--><!--[2-->j
 					const element = document.currentScript.parentElement;
 
 					Promise.all([
-						import("../../_app/immutable/entry/start.Ejbi0HYM.js"),
-						import("../../_app/immutable/entry/app.D3y3m74q.js")
+						import("../../_app/immutable/entry/start.B9lBkAN2.js"),
+						import("../../_app/immutable/entry/app.D_haKoMR.js")
 					]).then(([kit, app]) => {
 						kit.start(app, element, {
 							node_ids: [0, 4],
