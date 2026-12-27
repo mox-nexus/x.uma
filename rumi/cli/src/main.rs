@@ -32,7 +32,7 @@ Options:
   --trace           For match and hook: what each rule did, on stderr
   --version         Print the version
 
-A config is an xDS Matcher in YAML or JSON.
+A config is an xDS Matcher or the short form, in YAML or JSON.
 
 match exits 0 if the result is an action, 1 if it is not, and 2 if it could
 not evaluate. hook exits as the agent host's contract says.
@@ -142,12 +142,13 @@ fn check(args: &[OsString]) -> Result<ExitCode, String> {
     let domain = domain_of(&document, args.domain.as_deref(), &domains)?;
     let rules = load(domain, &document)?;
 
+    let fallback = ["onNoMatch", "on_no_match", "otherwise"]
+        .iter()
+        .any(|key| document.get(key).is_some());
+    let document = domain.to_xds(document).map_err(|e| e.to_string())?;
     let mut inputs = types(&document);
     inputs.retain(|name| domain.inputs().contains(name));
     let inputs: Vec<_> = inputs.into_iter().collect();
-    let fallback = ["onNoMatch", "on_no_match"]
-        .iter()
-        .any(|key| document.get(key).is_some());
     print(&format!(
         "valid\n  domain:    {}\n  inputs:    {}\n  actions:   {}\n  fallback:  {}\n",
         domain.name(),
@@ -235,6 +236,9 @@ fn domain_of<'a>(
     domains: &'a [Domain],
 ) -> Result<&'a Domain, String> {
     if let Some(name) = named {
+        return find(domains, name).map_err(|e| format!("{}: {e}", e.reason().as_str()));
+    }
+    if let Some(name) = document.get("domain").and_then(Value::as_str) {
         return find(domains, name).map_err(|e| format!("{}: {e}", e.reason().as_str()));
     }
     let mut found: Option<(&Domain, String)> = None;

@@ -62,7 +62,7 @@ class ActionMatchResult:
 
     @property
     def fallback(self) -> bool:
-        """Whether the action came from the root `onNoMatch`."""
+        """Whether the action came from an `onNoMatch`, at any level."""
 
 @final
 class Action:
@@ -94,7 +94,11 @@ class Trace:
 
     @property
     def steps(self) -> list[TraceStep]:
-        """One step per rule tried, in order."""
+        """One step per rule tried, in order.
+
+        Where a tree tried one entry and it holds a matcher, these are that
+        matcher's steps.
+        """
 
 @final
 class TraceStep:
@@ -102,7 +106,7 @@ class TraceStep:
 
     @property
     def rule(self) -> int:
-        """The rule's position in the root list, or the attempt's in a tree."""
+        """The rule's position in its list, or the attempt's in a tree."""
 
     @property
     def result(self) -> Literal["matched", "no_match", "undecided"]: ...

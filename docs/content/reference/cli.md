@@ -50,7 +50,7 @@ The result is one line of JSON, the same object that `match` returns in the
 |---|---|
 | `kind` | `action`, `no_match`, or `undecided` when a value the rules require is absent |
 | `action` | The action's `index`, `name`, `type_url` and `config`, or null |
-| `fallback` | Whether the action came from `onNoMatch` |
+| `fallback` | Whether the action came from an `onNoMatch`, at any level, or `otherwise` |
 
 | Exit code | Meaning |
 |---|---|
@@ -70,7 +70,8 @@ xuma hook claude_code /absolute/path/to/hooks.yaml
 `hook` reads the payload that the agent host sends its hooks, and answers in
 that agent host's own output and exit codes. The agent hosts are `claude_code`
 and `antigravity`. The name is required, because a guess that was wrong would
-answer in words the agent host does not understand.
+answer in words the agent host does not understand. If the config names a
+different `host`, every tool call is refused.
 
 If a tool call cannot be decided, for want of a config included, the answer is
 that agent host's refusal. [Gate an agent's tool call](../how-to/claude-hook.md) shows how to

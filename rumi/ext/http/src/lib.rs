@@ -16,6 +16,8 @@
 
 // Path and query string parsing, used by the one context.
 mod context;
+#[cfg(feature = "registry")]
+mod form;
 mod inputs;
 mod message;
 
@@ -108,6 +110,7 @@ pub fn domain() -> rumi_config::domain::Domain {
             .build(),
         read_context,
     )
+    .with_form(form::FORM)
 }
 
 #[cfg(feature = "registry")]

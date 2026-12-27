@@ -171,8 +171,8 @@ revisiting anything below.
 
 **The 0.1.0 surface** (D-070 to D-078): one `Matcher.from_config(domain,
 config).match(context)` in Python and TypeScript, the `xuma` command, and the
-domains `kv`, `http` and `agent`. Still to land: the
-authoring form (D-074).
+domains `kv`, `http` and `agent`. A config is an xDS `Matcher` or the authoring
+form (D-081), which compiles to one.
 
 **Publish status — nothing is published yet.** Names are *chosen, not reserved*.
 There are **six** crates: `rumi-core` (library `rumi_core`), `rumi-config`,

@@ -19,7 +19,7 @@ export type ActionMatchResult =
   | {
       readonly kind: "action";
       readonly action: Action;
-      /** Whether the action came from the root `onNoMatch`. */
+      /** Whether the action came from an `onNoMatch`, at any level. */
       readonly fallback: boolean;
     }
   | {
@@ -30,7 +30,7 @@ export type ActionMatchResult =
 
 /** What one rule did. */
 export interface TraceStep {
-  /** The rule's position in the root list, or the attempt's in a tree. */
+  /** The rule's position in its list, or the attempt's in a tree. */
   readonly rule: number;
   readonly result: "matched" | "no_match" | "undecided";
   /** Text for a person. Its wording may change in any version. */
@@ -41,7 +41,10 @@ export interface TraceStep {
 export interface Trace {
   /** What `match` returns for the same context. */
   readonly result: ActionMatchResult;
-  /** One step per rule tried, in order. */
+  /**
+   * One step per rule tried, in order. Where a tree tried one entry and it
+   * holds a matcher, these are that matcher's steps.
+   */
   readonly steps: readonly TraceStep[];
 }
 

@@ -157,12 +157,22 @@ Context → DataInput → MatchingData → InputMatcher → bool
 | **Agent** | Any field of a hook payload | What Claude Code and Antigravity may do |
 | **Key-value** | Strings, numbers, booleans | Anything else you have as a flat object |
 
-**Agent hooks**: one rule file decides whether a tool call runs, and `xuma` answers in the words of the agent that asked:
+**Agent hooks**: a rule file decides whether a tool call runs, and `xuma` answers in the words of the agent that asked. This one is in the [short form](docs/content/reference/config.md#the-short-form), which `http` configs can use too:
+```yaml
+domain: agent
+host: claude_code
+event: tool_call
+rules:
+  - name: no-force-push
+    when:
+      payload: { tool_name: Bash, tool_input.command: { contains: git push --force } }
+    deny: force pushes rewrite shared history
+```
 ```bash
 $ echo '{"hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"git push --force"}}' | xuma hook claude_code hooks.yaml
 {"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"force pushes rewrite shared history"}}
 ```
-[Gate an agent's tool call](docs/content/how-to/claude-hook.md) has the rule.
+[Gate an agent's tool call](docs/content/how-to/claude-hook.md) has a stricter rule and shows how to install it.
 
 ## Guarantees
 

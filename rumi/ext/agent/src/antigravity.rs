@@ -11,11 +11,13 @@ use crate::adapter::{json as answer, telling, Host, Row};
 use rumi_config::domain::Answer;
 use serde_json::json;
 
+pub(crate) const NAME: &str = "antigravity";
+
 const EVENT_FIELD: &str = "hookEventName";
 const TOOL_GATE: &str = "PreToolUse";
 
 pub(crate) static ANTIGRAVITY: Host = Host {
-    name: "antigravity",
+    name: NAME,
     event_field: EVENT_FIELD,
     tool_gate: TOOL_GATE,
     render,

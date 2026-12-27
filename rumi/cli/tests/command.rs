@@ -188,6 +188,49 @@ fn a_type_named_in_metadata_does_not_choose_the_domain() {
     assert!(got.stdout.contains("domain:    kv"), "{}", got.stderr);
 }
 
+/// Antigravity takes "no match" as permission, and rules for another agent
+/// host never match.
+#[test]
+fn a_hook_refuses_rules_for_another_agent_host() {
+    let rules = config(
+        "domain: agent\nhost: claude_code\nevent: tool_call\n\
+         rules: [ { name: r, when: { payload: { tool_name: Bash } }, deny: no shell } ]",
+    );
+    let own = xuma(&["hook", "claude_code", &rules], &claude_code("ls"));
+    assert_eq!(
+        own.json()["hookSpecificOutput"]["permissionDecisionReason"],
+        "no shell"
+    );
+    let other = xuma(&["hook", "antigravity", &rules], &antigravity("ls"));
+    assert_eq!(other.code, 0);
+    assert_eq!(other.json()["decision"], "deny");
+}
+
+/// A default inside one rule does not answer a context that matches no rule.
+#[test]
+fn check_reports_only_a_fallback_that_answers_everything() {
+    let action = json!({"action": {"name": "a", "typedConfig": {
+        "@type": "type.googleapis.com/xuma.core.v1.NamedAction", "name": "a"}}});
+    let list = |on_match: &Value| {
+        json!({"matcherList": {"matchers": [{
+            "predicate": {"singlePredicate": {
+                "input": {"name": "k", "typedConfig": {
+                    "@type": "type.googleapis.com/xuma.core.v1.MapInput", "key": "k"}},
+                "valueMatch": {"exact": "v"}}},
+            "onMatch": on_match}]}})
+    };
+    let mut nested = list(&action);
+    nested["onNoMatch"] = action.clone();
+    let outer = list(&json!({"matcher": nested}));
+    let got = xuma(&["check", &config(&outer.to_string())], "");
+    assert!(got.stdout.contains("fallback:  none"), "{}", got.stdout);
+
+    let form = "domain: http\nrules: [ { name: r, when: { path: /a }, action: x } ]\n\
+                otherwise: { action: y }";
+    let got = xuma(&["check", &config(form)], "");
+    assert!(got.stdout.contains("fallback:  yes"), "{}", got.stdout);
+}
+
 #[test]
 fn info_lists_every_domain_or_the_one_named() {
     let all = xuma(&["info"], "").stdout;
@@ -321,7 +364,7 @@ fn the_configs_in_the_skill_load() {
         .skip(1)
         .map(|block| block.split("```").next().unwrap())
         .collect();
-    assert_eq!(configs.len(), 2);
+    assert_eq!(configs.len(), 3);
     for text in configs {
         let got = xuma(&["check", &config(text)], "");
         assert_eq!(got.code, 0, "{}\n{text}", got.stderr);

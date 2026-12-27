@@ -8,6 +8,92 @@ in `scratch/` and gets summarized here.
 
 ---
 
+## 2026-12-27 · The authoring form
+
+### D-081 · The authoring form: a header, rules in the domain's words, one compiler
+
+**Vocabulary (D-067).** A **word** is a key of `when` that a domain defines.
+The **header** is the document's keys that every rule sits under.
+
+**Decided.** The shape D-074 left open, for `http` and `agent`. Two independent
+reviews, one from the design canon and one from another vendor's model, read
+the draft; where they differ the choice is marked.
+
+1. The document is `domain`, the domain's header, `rules` and `otherwise`. A
+   rule is `name`, `when` and one action key. First match wins. `otherwise` is
+   also its action's name, so no rule may take it.
+2. `agent`'s header is `host` and `event`, both required. They scope
+   `otherwise` too. `event` is `tool_call`, the one portable event.
+3. `when` holds only the domain's words. The agent host's field names go one
+   level down, under `payload`, and header and query names under `header` and
+   `query`. A new word is then additive, and a misspelt one is refused.
+4. A bare value is text; `true`, `5` and null are refused. A boolean is
+   `{ bool: true }`. `exact` takes a list, meaning any.
+5. The order of keys means nothing. A conjunction checks what always decides,
+   then `required` reads, then `cel`, and ties by key.
+6. `required` is false unless written, whatever the action. Under `not` it must
+   be written.
+7. Reads that can never match are refused: an unknown event, an object of the
+   payload, a payload path that repeats the agent host's name, an index into a
+   list, a control character or a block scalar's newline in a pattern, a path
+   with a query, a lower-case method, the `host` header. The list is what we
+   know of, and a misspelt payload field is not on it: payloads are the agent
+   host's to change.
+8. `xuma hook` refuses rules whose `host` is not its own.
+9. What a document compiles to is not contract. Its results are: `kind`, the
+   action's `index`, `name` and `config`, `fallback`, and each step's `rule`
+   and `result`. A later release may not count more predicates for a document
+   than this one, or a document that loads would stop loading.
+10. A domain supplies its words as data, `Domain::with_form(Form)`. The types
+    are provider surface and carry no promise (D-074 item 3).
+
+**Why.** Both reviews found documents that load and protect less than they
+read, and most of the refusals above each close one that was run. Two decided
+the shape. A Claude Code file installed on Antigravity answered `{}` to every
+call, `otherwise: deny` included, and Antigravity reads that as permission; a
+file that names its host can be refused. And `and` stops at the first child
+that is not a match, so with the command `required` and read before the tool's
+name, a rule about Bash refused every file read. A reader does not keep the
+order of keys, so the compiler has to choose it.
+
+A default that is wrong under `not` is wrong silently: with a typo in the field
+name, "allow unless the command is a pipe" allowed everything. A refusal can be
+relaxed later and a default cannot be turned into one.
+
+**Where the reviews differed.** `event` per rule or in the header: the header,
+because a rule that omits it also answers `PermissionRequest` and `Stop`, and
+`otherwise` has nowhere else to say it. Lists: kept, since `exact` with a list
+takes `required` beside it, which was the objection. `cel`: kept, because it is
+the only way to read every item of a list. A command that prints the xDS form:
+left out, because nothing needs it yet and it can be added.
+
+**What it entails.** Paired fixtures in `08_client/surface.json`, run by the
+engine and both bindings. The machine-readable schema D-074 asks for follows in
+its own change, generated from the same tables. No format can stop an `allow`
+on the start of a shell command from allowing what follows a `;`, or a broad
+`allow` above a `deny`; the docs say so.
+
+**Revisit if.** Rules for real hooks mostly need other events, or mostly leave
+the form. Both change the shape before the freeze, not after.
+
+### D-082 · `fallback` and the trace look through a tree to the matcher it selects
+
+**Decided.** Revises D-056's flag and D-070 item 2.
+
+1. `fallback` is true when the action came from an `on_no_match` at any level,
+   not only the root's.
+2. Where a tree tried one entry and that entry holds a matcher, the trace's
+   steps are that matcher's. A tree that selected nothing, tried several
+   prefixes, or selected an action reports its entries as before.
+
+**Why.** Rules for one agent host sit under a tree on `host` (D-075), so every
+such document traced as one step, "selects entry claude_code", and its default
+answered with `fallback: false`. The trace is how someone finds a rule that
+never fires, and both fields are client contract, so this changes now or not
+at all.
+
+---
+
 ## 2026-12-27 · Parity with the xDS matchers
 
 ### D-080 · What a CEL expression may cost, and where one is read
