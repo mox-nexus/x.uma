@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"constant":["FILE_DESCRIPTOR_SET"],"enum":["Verdict"],"struct":["Decision","FieldInput"]};
+window.SIDEBAR_ITEMS = {"constant":["FILE_DESCRIPTOR_SET"],"enum":["Verdict"],"struct":["CelInput","Decision","FieldInput"]};
