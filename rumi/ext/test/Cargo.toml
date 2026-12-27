@@ -21,11 +21,11 @@ http = ["dep:rumi-http", "rumi-http/gateway", "serde"]
 rumi-core.workspace = true
 # The protojson fixtures cover the HTTP domain through the config path; the
 # `05_http` dialect covers it through the compiler.
-rumi-http = { path = "../http", version = "0.0.2", default-features = false, features = ["registry"], optional = true }
+rumi-http = { workspace = true, features = ["registry"], optional = true }
 serde = { workspace = true, optional = true }
 serde_json = { workspace = true, optional = true }
 serde_yaml = { workspace = true, optional = true }
-rumi-config = { path = "../../config", version = "0.0.2", optional = true }
+rumi-config = { workspace = true, optional = true }
 
 [dev-dependencies]
 # The client surface fixtures run every domain a host ships.

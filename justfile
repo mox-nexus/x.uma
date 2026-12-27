@@ -8,7 +8,7 @@ default:
 # CI differs only in how it installs tools, and in building the docs under the
 # deployed base path.
 [doc('Run every check CI runs')]
-ci: fmt-check lint-strict test test-full test-protojson test-http-conformance test-fixture-coverage lint-proto gen-check crust-compiles crust-check crust-pack bench-smoke features publishable proto-field-types harness structure docs-commands docs-links docs-check docs-test docs-build docs-samples readme-agreement audit
+ci: fmt-check lint-strict test test-full test-protojson test-http-conformance test-fixture-coverage lint-proto gen-check crust-compiles crust-check crust-pack bench-smoke features publishable publish-dry proto-field-types harness structure docs-commands docs-links docs-check docs-test docs-build docs-samples readme-agreement audit
 
 # Check every tool this repository needs is installed
 doctor:
@@ -306,7 +306,6 @@ verify-clean-clone:
 audit:
     cargo audit --file rumi/Cargo.lock
 
-# Dry-run publishing rumi-core and rumi-http
+# Package every published crate and build each from the packaged others
 publish-dry:
-    cargo publish --manifest-path rumi/core/Cargo.toml --dry-run
-    cargo publish --manifest-path rumi/ext/http/Cargo.toml --dry-run
+    cargo publish --workspace --dry-run --allow-dirty --manifest-path rumi/Cargo.toml

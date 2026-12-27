@@ -73,6 +73,11 @@ jobs:
       - name: Feature combinations
         run: ./scripts/check-features.sh
 
+      # Each crate is built from the packaged copies of the others, which finds
+      # a missing file, version or dependency before a release does.
+      - name: Crates can be published
+        run: cargo publish --workspace --dry-run --manifest-path rumi/Cargo.toml
+
       - name: Publishable
         run: node scripts/check-publishable.mjs
 

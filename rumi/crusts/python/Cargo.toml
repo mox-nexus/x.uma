@@ -21,7 +21,7 @@ bench = []
 [dependencies]
 # abi3: one wheel per platform serves Python 3.12 and every later version.
 pyo3 = { version = "0.29", features = ["extension-module", "abi3-py312"] }
-rumi-config = { path = "../../config", version = "0.0.2" }
-rumi-http = { path = "../../ext/http", default-features = false, features = ["registry"] }
-rumi-agent = { path = "../../ext/agent" }
+rumi-config.workspace = true
+rumi-http = { workspace = true, features = ["registry"] }
+rumi-agent.workspace = true
 serde_json = { workspace = true }

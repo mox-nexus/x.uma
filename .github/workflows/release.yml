@@ -1,102 +1,276 @@
 name: Release
 
+# One version, every registry. Everything is built and tried before anything is
+# uploaded, because no registry lets a version be uploaded twice. The tag and
+# the GitHub release come last, so a tag means the version is out.
+#
+# If an upload fails, use "Re-run failed jobs": the jobs that uploaded are not
+# run again.
+
 on:
   workflow_dispatch:
     inputs:
-      dry-run:
-        description: "Dry run (skip actual publish)"
+      publish:
+        description: "Upload to crates.io, PyPI and npm. Off builds and checks everything, and uploads nothing."
         type: boolean
         default: false
 
 permissions:
-  contents: write  # needed to create tag
+  contents: read
 
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+
+# rust-toolchain.toml pins the compiler, and rustup installs it on first use.
 jobs:
-  # ── Read version + create tag ─────────────────────────────────────
-  tag:
-    name: Create release tag
+  version:
+    name: Version
     runs-on: ubuntu-latest
     outputs:
-      version: ${{ steps.version.outputs.version }}
+      version: ${{ steps.read.outputs.version }}
+      npm-tag: ${{ steps.read.outputs.npm-tag }}
+      prerelease: ${{ steps.read.outputs.prerelease }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
-      - name: Read version from Cargo workspace
-        id: version
+      - name: Publish from main only
+        if: inputs.publish && github.ref != 'refs/heads/main'
         run: |
-          VERSION=$(grep '^version' rumi/Cargo.toml | head -1 | sed 's/.*"\(.*\)".*/\1/')
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          echo "Detected version: $VERSION"
+          echo "::error::Run this from main to publish."
+          exit 1
 
-      - name: Check tag doesn't already exist
-        env:
-          VERSION: ${{ steps.version.outputs.version }}
+      - name: Read the workspace version
+        id: read
         run: |
-          if git rev-parse "v$VERSION" >/dev/null 2>&1; then
-            echo "::error::Tag v$VERSION already exists."
+          VERSION=$(grep -m1 '^version' rumi/Cargo.toml | cut -d'"' -f2)
+          if git rev-parse -q --verify "refs/tags/v$VERSION" >/dev/null; then
+            echo "::error::v$VERSION is already released."
             exit 1
           fi
+          # npm installs `latest` unless told otherwise, so a prerelease goes
+          # under its own tag: 0.1.0-alpha.1 under `alpha`.
+          case "$VERSION" in
+            *-*) TAG=${VERSION#*-}; TAG=${TAG%%.*}; PRE=true ;;
+            *) TAG=latest; PRE=false ;;
+          esac
+          {
+            echo "version=$VERSION"
+            echo "npm-tag=$TAG"
+            echo "prerelease=$PRE"
+          } | tee -a "$GITHUB_OUTPUT"
 
-      - name: Create and push tag
-        if: inputs.dry-run == false
-        env:
-          VERSION: ${{ steps.version.outputs.version }}
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git tag -a "v$VERSION" -m "Release v$VERSION"
-          git push origin "v$VERSION"
-
-  # ── Rust → crates.io ──────────────────────────────────────────────
-  rust:
-    name: Publish Rust crates
-    needs: tag
+  # ── Build and try ─────────────────────────────────────────────────
+  crates:
+    name: Crates
     runs-on: ubuntu-latest
-    env:
-      # Publish order — dependencies first. `cargo publish` runs a verification
-      # build that resolves from crates.io, so a crate cannot go up before the
-      # crates it depends on, and a half-finished release cannot be retried:
-      # a version, once uploaded, can never be re-used.
-      #
-      # This list is the single source of that order. It is not trusted on its
-      # own — `scripts/check-publishable.mjs` asserts on every PR that it holds
-      # every publishable workspace crate and that the order is topological.
-      CRATES: rumi/core rumi/config rumi/ext/http rumi/ext/agent rumi/cli
     steps:
       - uses: actions/checkout@v4
-
-      - uses: dtolnay/rust-toolchain@stable
-
-      - name: Cache cargo
-        uses: actions/cache@v4
+      - uses: Swatinem/rust-cache@v2
         with:
-          path: |
-            ~/.cargo/registry/
-            ~/.cargo/git/
-            rumi/target/
-          key: ${{ runner.os }}-cargo-release-${{ hashFiles('**/Cargo.lock') }}
+          workspaces: rumi
+      # Builds each crate from the packaged copies of the ones it depends on.
+      - run: cargo publish --workspace --dry-run --manifest-path rumi/Cargo.toml
 
-      - name: Dry run all crates
-        if: inputs.dry-run == true
+  command:
+    name: Command (${{ matrix.target }})
+    needs: version
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-latest, target: aarch64-apple-darwin }
+          - { os: macos-15-intel, target: x86_64-apple-darwin }
+          # musl, so the binary runs on any Linux whatever its libc.
+          - { os: ubuntu-latest, target: x86_64-unknown-linux-musl }
+          - { os: ubuntu-24.04-arm, target: aarch64-unknown-linux-musl }
+          - { os: windows-latest, target: x86_64-pc-windows-msvc }
+    defaults:
+      run:
+        shell: bash
+    env:
+      NAME: xuma-${{ matrix.target }}-v${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup target add ${{ matrix.target }}
+        working-directory: rumi
+      - run: cargo build --release --locked -p xuma --target ${{ matrix.target }} --manifest-path rumi/Cargo.toml
+      - name: Pack
         run: |
-          for CRATE in $CRATES; do
-            echo "::group::dry-run $CRATE"
-            cargo publish --manifest-path "$CRATE/Cargo.toml" --dry-run
-            echo "::endgroup::"
-          done
+          mkdir "$NAME"
+          EXE=xuma${{ runner.os == 'Windows' && '.exe' || '' }}
+          cp "rumi/target/${{ matrix.target }}/release/$EXE" "$NAME"/
+          cp rumi/cli/README.md LICENSE-MIT LICENSE-APACHE "$NAME"/
+          tar -czf "$NAME.tar.gz" "$NAME"
+      - name: Try the packed command
+        run: |
+          mkdir try && tar -xzf "$NAME.tar.gz" -C try
+          try/"$NAME"/xuma --version | grep -F "${{ needs.version.outputs.version }}"
+          try/"$NAME"/xuma info agent | grep claude_code
+      - uses: actions/upload-artifact@v4
+        with:
+          name: command-${{ matrix.target }}
+          path: ${{ env.NAME }}.tar.gz
+          if-no-files-found: error
 
-      - name: Publish all crates
-        if: inputs.dry-run == false
+  wheel:
+    name: Wheel (${{ matrix.target }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-latest, target: aarch64-apple-darwin }
+          - { os: macos-15-intel, target: x86_64-apple-darwin }
+          - { os: ubuntu-latest, target: x86_64-unknown-linux-gnu }
+          - { os: ubuntu-24.04-arm, target: aarch64-unknown-linux-gnu }
+          - { os: windows-latest, target: x86_64-pc-windows-msvc }
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: PyO3/maturin-action@v1
+        with:
+          target: ${{ matrix.target }}
+          args: --release --locked --out dist
+          manylinux: auto
+          working-directory: rumi/crusts/python
+      - name: Try the wheel
+        working-directory: rumi/crusts/python/dist
+        run: |
+          pip install --no-index --find-links . --pre xuma
+          python -c "import xuma; assert set(xuma.domains()) == {'kv', 'http', 'agent'}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: python-${{ matrix.target }}
+          path: rumi/crusts/python/dist/*.whl
+          if-no-files-found: error
+
+  sdist:
+    name: Python source
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: PyO3/maturin-action@v1
+        with:
+          command: sdist
+          args: --out dist
+          working-directory: rumi/crusts/python
+      - name: Build from it, as pip does where no wheel fits
+        working-directory: rumi/crusts/python/dist
+        run: |
+          pip install ./*.tar.gz
+          python -c "import xuma; assert set(xuma.domains()) == {'kv', 'http', 'agent'}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: python-sdist
+          path: rumi/crusts/python/dist/*.tar.gz
+          if-no-files-found: error
+
+  npm-package:
+    name: npm package
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - run: cargo install wasm-pack --locked --version 0.15.0
+      - working-directory: rumi/crusts/wasm
+        run: wasm-pack build --target web --out-name xuma
+      # Names the package, adds the licences, and fails unless the tarball
+      # holds exactly the files it should.
+      - run: node scripts/pack-wasm-crust.mjs
+      - working-directory: rumi/crusts/wasm/pkg
+        run: npm pack
+      - uses: actions/upload-artifact@v4
+        with:
+          name: npm
+          path: rumi/crusts/wasm/pkg/*.tgz
+          if-no-files-found: error
+
+  # ── Upload ────────────────────────────────────────────────────────
+  publish-crates:
+    name: crates.io
+    if: inputs.publish
+    needs: [version, crates, command, wheel, sdist, npm-package]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # Uploads in dependency order and waits for each crate to be available.
+      - run: cargo publish --workspace --manifest-path rumi/Cargo.toml
         env:
           CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
-        run: |
-          for CRATE in $CRATES; do
-            echo "::group::publish $CRATE"
-            cargo publish --manifest-path "$CRATE/Cargo.toml"
-            echo "::endgroup::"
-            # crates.io indexes asynchronously; the next crate's verification
-            # build resolves this one from the index, not from the local path.
-            sleep 30
-          done
 
-  # The Python and TypeScript packages ship through release-crust.yml.
+  publish-pypi:
+    name: PyPI
+    if: inputs.publish
+    needs: [version, crates, command, wheel, sdist, npm-package]
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write # PyPI trusted publisher
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: python-*
+          path: dist
+          merge-multiple: true
+      - uses: pypa/gh-action-pypi-publish@release/v1
+
+  publish-npm:
+    name: npm
+    if: inputs.publish
+    needs: [version, crates, command, wheel, sdist, npm-package]
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write # npm trusted publisher
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          registry-url: "https://registry.npmjs.org"
+      - uses: actions/download-artifact@v4
+        with:
+          name: npm
+          path: npm
+      # npm tries the trusted publisher first and the token second. A trusted
+      # publisher is set on an existing package, so the first upload needs the
+      # token.
+      - run: npm publish ./npm/*.tgz --access public --tag "${{ needs.version.outputs.npm-tag }}"
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+  release:
+    name: Tag and GitHub release
+    needs: [version, publish-crates, publish-pypi, publish-npm]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: command-*
+          path: dist
+          merge-multiple: true
+      - run: |
+          (cd dist && sha256sum ./*.tar.gz > SHA256SUMS)
+          gh release create "v$VERSION" dist/* --target "$GITHUB_SHA" \
+            --title "v$VERSION" --generate-notes --prerelease="$PRERELEASE"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.version.outputs.version }}
+          PRERELEASE: ${{ needs.version.outputs.prerelease }}
