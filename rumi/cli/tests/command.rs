@@ -127,6 +127,7 @@ fn what_cannot_be_evaluated_exits_two_and_prints_no_result() {
         "agent.v1.Decision, verdict: VERDICT_ALLOW",
     ));
     let shared = config(r#"{"matcherList": {"matchers": []}}"#);
+    let twice = config(&format!("{KV}{KV}"));
     for (args, stdin, says) in [
         (vec!["match", &good], "not json", "CONTEXT_INVALID"),
         (vec!["match", &good], "[]", "CONTEXT_INVALID"),
@@ -143,6 +144,12 @@ fn what_cannot_be_evaluated_exits_two_and_prints_no_result() {
         ),
         (vec!["match", &shared], "{}", "--domain"),
         (vec!["match", "/no/such/file"], "{}", "could not read"),
+        (
+            vec!["match", env!("CARGO_TARGET_TMPDIR")],
+            "{}",
+            "not a file",
+        ),
+        (vec!["check", &twice], "", "duplicate key"),
         (vec!["match", &good, "--stdin"], "{}", "--stdin"),
         (vec!["match"], "{}", "required"),
         (vec!["check", &mixed], "", "one domain"),
@@ -168,6 +175,17 @@ fn check_says_what_a_config_reads() {
     ] {
         assert!(got.stdout.contains(says), "{says}: {}", got.stdout);
     }
+}
+
+/// Metadata is the author's own text, whatever its keys look like.
+#[test]
+fn a_type_named_in_metadata_does_not_choose_the_domain() {
+    let config = config(&KV.replace(
+        "name: allow }",
+        "name: allow, metadata: { \"@type\": x/xuma.http.v1.PathInput } }",
+    ));
+    let got = xuma(&["check", &config], "");
+    assert!(got.stdout.contains("domain:    kv"), "{}", got.stderr);
 }
 
 #[test]
@@ -249,9 +267,11 @@ fn a_hook_that_cannot_evaluate_refuses_on_both() {
     let gate = gate();
     let broken = config("matcherList: { matchers: [ { nonsense: 1 } ] }");
     let kv = config(KV);
+    let twice = config(&format!("{KV}{KV}"));
     for (args, payload_is_readable) in [
         (vec![broken.as_str()], true),
         (vec![kv.as_str()], true),
+        (vec![twice.as_str()], true),
         (vec!["/no/such/file"], true),
         (vec![], true),
         (vec![gate.as_str(), "extra"], true),

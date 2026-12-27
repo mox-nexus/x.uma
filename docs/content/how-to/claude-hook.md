@@ -121,10 +121,15 @@ A deny or an ask must have a `reason`, and a config without one does not load.
 then asks its own permission rules. Antigravity has no way to say "no opinion",
 and treats that answer as an allow.
 
-**Every failure is a refusal.** A config that does not load, a payload that
-cannot be read and a crash all refuse the call. There is one failure `xuma`
-cannot answer for: if the command is not installed or times out, both agent
-hosts let the call through.
+**A failure refuses the tool call.** A config that does not load, a payload
+that cannot be read and a crash all refuse it. On an event that cannot be
+refused, or where refusing would keep the agent running, such as `Stop`, `xuma`
+reports the failure and lets the agent carry on.
+
+`xuma` cannot answer for a hook that never reaches it. If the command is not
+installed or times out, both agent hosts let the call through by default. If the
+agent host's name is misspelled, Claude Code refuses the call and Antigravity
+lets it through. Run step 2 with the exact command you install.
 
 ## Write an allowlist
 

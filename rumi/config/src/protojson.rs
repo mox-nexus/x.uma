@@ -38,6 +38,9 @@
 
 use crate::any_resolver::AnyResolver;
 use rumi_core::MatcherError;
+use std::fmt;
+
+use serde::de::{Deserialize, Deserializer, Error as _, MapAccess, SeqAccess, Visitor};
 use serde_json::{Map, Value};
 
 /// The key canonical protojson uses to name an `Any` payload's type.
@@ -243,10 +246,79 @@ pub fn parse_matcher_str(
     document: &str,
 ) -> Result<crate::xds::r#type::matcher::v3::Matcher, MatcherError> {
     check_document_size(document)?;
-    let value: Value = serde_json::from_str(document).map_err(|e| MatcherError::InvalidConfig {
-        source: format!("config is not valid JSON: {e}"),
-    })?;
+    let UniqueKeys(value) =
+        serde_json::from_str(document).map_err(|e| MatcherError::InvalidConfig {
+            source: format!("config is not valid JSON: {e}"),
+        })?;
     parse_matcher(resolver, value)
+}
+
+/// A JSON value read from text in which no object repeats a key.
+///
+/// [`Value`] keeps the last of two equal keys, so a second `matcherList` or a
+/// second map entry would remove a rule without a word. Read a config into
+/// this, from JSON or YAML, before anything else sees it.
+#[derive(Debug)]
+pub struct UniqueKeys(pub Value);
+
+impl<'de> Deserialize<'de> for UniqueKeys {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        deserializer.deserialize_any(UniqueKeysVisitor).map(Self)
+    }
+}
+
+struct UniqueKeysVisitor;
+
+impl<'de> Visitor<'de> for UniqueKeysVisitor {
+    type Value = Value;
+
+    fn expecting(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("a JSON value")
+    }
+
+    fn visit_unit<E>(self) -> Result<Value, E> {
+        Ok(Value::Null)
+    }
+
+    fn visit_bool<E>(self, v: bool) -> Result<Value, E> {
+        Ok(v.into())
+    }
+
+    fn visit_i64<E>(self, v: i64) -> Result<Value, E> {
+        Ok(v.into())
+    }
+
+    fn visit_u64<E>(self, v: u64) -> Result<Value, E> {
+        Ok(v.into())
+    }
+
+    fn visit_f64<E>(self, v: f64) -> Result<Value, E> {
+        Ok(v.into())
+    }
+
+    fn visit_str<E>(self, v: &str) -> Result<Value, E> {
+        Ok(v.into())
+    }
+
+    fn visit_seq<A: SeqAccess<'de>>(self, mut seq: A) -> Result<Value, A::Error> {
+        let mut items = Vec::new();
+        while let Some(UniqueKeys(item)) = seq.next_element()? {
+            items.push(item);
+        }
+        Ok(items.into())
+    }
+
+    fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> Result<Value, A::Error> {
+        let mut fields = Map::new();
+        while let Some(key) = map.next_key::<String>()? {
+            if fields.contains_key(&key) {
+                return Err(A::Error::custom(format!("duplicate key \"{key}\"")));
+            }
+            let UniqueKeys(value) = map.next_value()?;
+            fields.insert(key, value);
+        }
+        Ok(fields.into())
+    }
 }
 
 #[cfg(test)]
@@ -265,6 +337,18 @@ mod tests {
             "{err:?}"
         );
         assert!(check_document_size(&"y".repeat(MAX_DOCUMENT_BYTES)).is_ok());
+    }
+
+    #[test]
+    fn a_repeated_key_is_refused_at_any_depth() {
+        for document in [
+            r#"{"matcherList": {"matchers": []}, "matcherList": {"matchers": []}}"#,
+            r#"{"matcherTree": {"exactMatchMap": {"map": {"Bash": {}, "Bash": {}}}}}"#,
+            r#"{"matcherList": {"matchers": [{"onMatch": {}, "onMatch": {}}]}}"#,
+        ] {
+            let err = parse_matcher_str(&resolver(), document).unwrap_err();
+            assert!(err.to_string().contains("duplicate key"), "{err}");
+        }
     }
 
     fn resolver() -> AnyResolver {

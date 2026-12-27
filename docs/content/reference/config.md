@@ -73,8 +73,10 @@ Rejected at load, rather than silently doing nothing:
   whatever the fallback says.
 - **`customMatch`.** Refused by name so the error does not read "no map set"
   for a config that plainly sets one.
-- **duplicate keys.** A map keeps the last writer, which would make one of two
-  configured rules vanish without a word.
+- **duplicate keys**, here and anywhere else in the document. A map keeps the
+  last writer, which would make one of two configured rules vanish without a
+  word. If you turn YAML into JSON before `from_config`, your YAML reader has
+  to refuse them: `yaml.safe_load` in Python does not. `xuma check` does.
 - **a non-string `input`.** It could never match anything.
 
 Tree entries count toward the 32-level depth limit, exactly as nested
