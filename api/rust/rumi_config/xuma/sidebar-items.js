@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"mod":["agent","claude","core","http"]};
+window.SIDEBAR_ITEMS = {"mod":["agent","core","http"]};
