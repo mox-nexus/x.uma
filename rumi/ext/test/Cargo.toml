@@ -32,6 +32,7 @@ rumi-config = { workspace = true, optional = true }
 rumi-config = { path = "../../config" }
 rumi-http = { path = "../http", features = ["registry"] }
 rumi-agent = { path = "../agent" }
+boon = "0.6"
 serde.workspace = true
 serde_json.workspace = true
 serde_yaml.workspace = true

@@ -60,6 +60,10 @@ decided is checked first, then what holds a `required` field, then what holds a
 `cel`. So write `tool_name` in the same block as a `required` argument, and the
 rule does not refuse other tools for lacking it.
 
+`xuma schema agent` prints these tables as a JSON Schema, for an editor or for a
+model that writes rules. It cannot say everything, so `xuma check` has the last
+word.
+
 A key that is not in these tables is refused, and the error says where it is.
 Integers, items of a list and nested matchers need the xDS form, except that
 `cel` can read all of them for `agent`.

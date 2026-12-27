@@ -59,7 +59,8 @@ otherwise: { action: not_found }             # optional
   text }`, with `ignoreCase: true` or `required: true` beside it. Quote numbers.
 - `any: [...]`, `all: [...]` and `not: {...}` hold more `when` blocks. A field
   under `not` must say `required: true` or `required: false`.
-- An unknown key is an error that says where it is.
+- An unknown key is an error that says where it is. `xuma schema http` prints the
+  whole form as a JSON Schema.
 
 ## Config: the xDS form
 

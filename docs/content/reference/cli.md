@@ -109,6 +109,17 @@ kv
     xuma.core.v1.NamedAction
 ```
 
+## schema
+
+```bash
+xuma schema agent > agent.schema.json
+```
+
+`schema` prints a JSON Schema for a domain's
+[short form](config.md#the-short-form). Every config that loads is valid against
+it. Some that are valid do not load, such as one with a bad pattern, so run
+`check` as well. `kv` has no short form.
+
 ## Options
 
 | Option | For | Meaning |

@@ -92,6 +92,21 @@ answered with `fallback: false`. The trace is how someone finds a rule that
 never fires, and both fields are client contract, so this changes now or not
 at all.
 
+### D-083 · `xuma schema <domain>` prints the form as a JSON Schema
+
+**Decided.** The machine-readable schema of D-074 is JSON Schema 2020-12,
+generated from the tables the compiler reads, and printed by a command. Every
+document that loads is valid against it; the reverse is not promised. A command
+and not a file on the docs site, so the schema is always the one of the version
+that will load the rules.
+
+**Why.** An editor or a model that writes rules needs the shape before it
+writes. A second description kept by hand would drift, so a test runs a
+validator over every short-form fixture and names each refusal the schema
+cannot express.
+
+**Revisit if.** Editors need a URL to point at.
+
 ---
 
 ## 2026-12-27 · Parity with the xDS matchers

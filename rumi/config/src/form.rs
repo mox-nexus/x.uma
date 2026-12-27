@@ -14,6 +14,9 @@
 //! every domain and lives here. These types are how a domain in this
 //! repository plugs in, and are not part of what 0.1.0 promises (D-074).
 
+mod schema;
+pub(crate) use schema::schema;
+
 use crate::domain::LoadError;
 use serde_json::{json, Map, Value};
 

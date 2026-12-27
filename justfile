@@ -306,6 +306,8 @@ verify-clean-clone:
 audit:
     cargo audit --file rumi/Cargo.lock
 
-# Package every published crate and build each from the packaged others
+# Cargo caches an unpacked crate by version and target directory, so with a
+# fixed one a changed crate is built against the last run's copy of another.
+[doc('Package every published crate and build each from the packaged others')]
 publish-dry:
-    cargo publish --workspace --dry-run --allow-dirty --manifest-path rumi/Cargo.toml
+    cargo publish --workspace --dry-run --allow-dirty --manifest-path rumi/Cargo.toml --target-dir "$(mktemp -d)"
