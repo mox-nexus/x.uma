@@ -345,6 +345,104 @@
       "bad_contexts": []
     },
     {
+      "name": "kv_integer",
+      "domain": "kv",
+      "config": {
+        "matcherList": {
+          "matchers": [
+            {
+              "predicate": {
+                "singlePredicate": {
+                  "input": {
+                    "name": "count",
+                    "typedConfig": {
+                      "@type": "type.googleapis.com/xuma.core.v1.MapInput",
+                      "key": "count",
+                      "type": "int"
+                    }
+                  },
+                  "customMatch": {
+                    "name": "above-zero",
+                    "typedConfig": {
+                      "@type": "type.googleapis.com/xuma.core.v1.Int64Matcher",
+                      "greaterThan": "0"
+                    }
+                  }
+                }
+              },
+              "onMatch": {
+                "action": {
+                  "name": "allow-some",
+                  "typedConfig": {
+                    "@type": "type.googleapis.com/xuma.core.v1.NamedAction",
+                    "name": "allow"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      },
+      "cases": [
+        {
+          "context": {
+            "count": 10
+          },
+          "result": {
+            "kind": "action",
+            "action": {
+              "index": 0,
+              "name": "allow-some",
+              "type_url": "xuma.core.v1.NamedAction",
+              "config": {
+                "name": "allow"
+              }
+            },
+            "fallback": false
+          },
+          "steps": [
+            [
+              0,
+              "matched"
+            ]
+          ]
+        },
+        {
+          "context": {
+            "count": 0
+          },
+          "result": {
+            "kind": "no_match",
+            "action": null,
+            "fallback": false
+          },
+          "steps": [
+            [
+              0,
+              "no_match"
+            ]
+          ]
+        },
+        {
+          "context": {
+            "count": 0.5
+          },
+          "result": {
+            "kind": "no_match",
+            "action": null,
+            "fallback": false
+          },
+          "steps": [
+            [
+              0,
+              "no_match"
+            ]
+          ]
+        }
+      ],
+      "bad_contexts": []
+    },
+    {
       "name": "kv_number_is_not_text",
       "domain": "kv",
       "config": {

@@ -97,32 +97,34 @@ Registered inputs:
   xuma.core.v1.MapInput
 
 Registered matchers:
-  xuma.core.v1.StringMatcher
   xuma.core.v1.BoolMatcher
+  xuma.core.v1.Int64Matcher
 
 $ rumi info http
 Registered inputs:
-  xuma.http.v1.PathInput
-  xuma.http.v1.MethodInput
+  xuma.http.v1.AuthorityInput
   xuma.http.v1.HeaderInput
+  xuma.http.v1.MethodInput
+  xuma.http.v1.PathInput
   xuma.http.v1.QueryParamInput
+  xuma.http.v1.SchemeInput
 
 Registered matchers:
-  xuma.core.v1.StringMatcher
   xuma.core.v1.BoolMatcher
+  xuma.core.v1.Int64Matcher
 
 $ rumi info claude
 Registered inputs:
-  xuma.claude.v1.EventTypeInput
-  xuma.claude.v1.ToolNameInput
-  xuma.claude.v1.ToolArgInput
-  xuma.claude.v1.SessionIdInput
   xuma.claude.v1.CwdInput
+  xuma.claude.v1.EventTypeInput
   xuma.claude.v1.GitBranchInput
+  xuma.claude.v1.SessionIdInput
+  xuma.claude.v1.ToolArgInput
+  xuma.claude.v1.ToolNameInput
 
 Registered matchers:
-  xuma.core.v1.StringMatcher
   xuma.core.v1.BoolMatcher
+  xuma.core.v1.Int64Matcher
 ```
 
 ### help

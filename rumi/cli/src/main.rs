@@ -590,6 +590,7 @@ fn build_resolver() -> AnyResolver {
         .register::<xuma::claude::v1::CwdInput>("xuma.claude.v1.CwdInput")
         .register::<xuma::claude::v1::GitBranchInput>("xuma.claude.v1.GitBranchInput")
         .register::<xuma::core::v1::BoolMatcher>("xuma.core.v1.BoolMatcher")
+        .register::<xuma::core::v1::Int64Matcher>("xuma.core.v1.Int64Matcher")
         .register::<xuma::core::v1::NamedAction>("xuma.core.v1.NamedAction")
         .build()
 }

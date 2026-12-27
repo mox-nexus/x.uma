@@ -2,6 +2,8 @@ syntax = "proto3";
 
 package xuma.core.v1;
 
+import "xds/type/v3/range.proto";
+
 option java_package = "io.xuma.core.v1";
 option java_outer_classname = "MatchersProto";
 option java_multiple_files = true;
@@ -11,12 +13,29 @@ option java_multiple_files = true;
 // Reachable through a `customMatch`, which is the seam for comparisons xDS's
 // own `StringMatcher` cannot express — and a boolean is one, since `valueMatch`
 // only compares strings.
-//
-// No input x.uma ships produces a boolean; this exists for a custom domain
-// whose `DataInput` returns `MatchingData::Bool`. It was registered under this
-// type URL for months with no message behind it, so `rumi info` advertised it
-// and every config naming it failed to load.
 message BoolMatcher {
   // The boolean value to match against.
   bool expected = 1;
+}
+
+// Matches an integer. Reachable through a `customMatch`, like `BoolMatcher`.
+//
+// xDS has the ranges but no matcher that tests one on a single predicate, so
+// this follows Envoy's `DoubleMatcher` (a half-open range, or an exact value)
+// and adds the two open-ended comparisons a proto3 range cannot say, because
+// an `end` left out reads as 0.
+//
+// A comparison no integer satisfies is refused when the config loads.
+message Int64Matcher {
+  // Required: a matcher that names no comparison is refused at load.
+  oneof match_pattern {
+    // The value is in `[start, end)`. An omitted bound is 0.
+    xds.type.v3.Int64Range range = 1;
+    // The value equals this.
+    int64 exact = 2;
+    // The value is strictly greater than this.
+    int64 greater_than = 3;
+    // The value is strictly less than this.
+    int64 less_than = 4;
+  }
 }

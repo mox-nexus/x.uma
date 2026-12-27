@@ -80,7 +80,7 @@ The core engine, `rumi`, provides:
 - **Predicate** — Boolean tree (Single, And, Or, Not) with short-circuit evaluation
 - **SinglePredicate** — pairs a `DataInput` with an `InputMatcher`
 - **MatchingData** — the type-erased bridge (`string | int | bool | bytes`); absence is `None`, never a value
-- **InputMatcher** — five string matchers plus `BoolMatcher`
+- **InputMatcher** — five string matchers, `BoolMatcher` and `Int64Matcher`
 - **OnMatch** — action XOR nested matcher (illegal states unrepresentable)
 - **Depth, width and budget limits** — MAX_DEPTH=32, MAX_PREDICATES_PER_EVALUATION=256 on the worst path, MAX_DOCUMENT_PREDICATES=65,536 and MAX_REGEXES=64 per document
 - **Registry** — immutable type registry for config-driven construction

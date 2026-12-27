@@ -75,6 +75,7 @@ pub fn register_types(builder: AnyResolverBuilder) -> AnyResolverBuilder {
         .register::<xuma::agent::v1::FieldInput>(FIELD_INPUT)
         .register::<xuma::agent::v1::Decision>(DECISION)
         .register::<xuma::core::v1::BoolMatcher>("xuma.core.v1.BoolMatcher")
+        .register::<xuma::core::v1::Int64Matcher>("xuma.core.v1.Int64Matcher")
 }
 
 /// The `agent` domain. Its context is `{host, event, payload}`, the shape

@@ -8,6 +8,42 @@ in `scratch/` and gets summarized here.
 
 ---
 
+## 2026-12-25 · Matching numbers
+
+### D-078 · Integers match through `Int64Matcher`, shaped like Envoy's `DoubleMatcher`
+
+**Vocabulary (D-067).** An **integer matcher** tests one integer on one
+predicate, through `customMatch`. A **range tree** is xDS's
+`Int64RangeMatcher`: it picks an `OnMatch` by the range a number is in, through
+`matcherTree.customMatch`. They answer different questions, and both are wanted.
+
+**Decided.** `xuma.core.v1.Int64Matcher` is the integer matcher. It holds one
+of `range` (xDS `Int64Range`, start in and end out), `exact`, `greater_than`
+or `less_than`. A comparison no integer satisfies, such as an empty range, is
+refused when the config loads. Fills in D-064, which chose the ranges and not
+the message.
+
+**Why.** xDS defines the ranges and the range tree, and no message for a
+number on a single predicate. Envoy fills the same gap with `DoubleMatcher`,
+whose two patterns are `range` and `exact`, so those two keep its names and
+field numbers. The open-ended pair is ours: `count > 0` as a range needs an
+`end`, and proto3 reads a missing `end` as 0, so `{start: 1}` would be a rule
+that never fires. At least and at most need no field, because on integers they
+are `greater_than` and `less_than` one step over.
+
+**What it entails.** `int64` leaves the banned list in
+`check-proto-field-types.mjs`, with the fixture that replaces the proof. No
+`DoubleMatcher`: `MatchingData` has no float, so no input could feed one.
+
+**Next.** `matcherTree.customMatch` with the range tree, then
+`ListStringMatcher`. `IPMatcher` and `ServerNameMatcher` follow with an input
+that reads an address or a server name, which no domain has today.
+
+**Revisit if.** xDS or Envoy publishes an integer matcher for a single
+predicate; then its type URL is accepted too.
+
+---
+
 ## 2026-12-20 · The package names
 
 ### D-077 · One package per registry, named `xuma`; no separate `xuma-crust`
@@ -1078,7 +1114,8 @@ asks.
 
 ### D-064 · Core completeness: ranges and lists first; CEL, IP and SNI deferred
 
-*The deferral of CEL is revised by D-071 and D-072.*
+*The deferral of CEL is revised by D-071 and D-072. D-078 gives the integer
+matcher its message.*
 
 **Decided.** The comparators added next are numeric ranges (xDS `Int64Range`,
 `DoubleRange`) and list-of-string (`ListStringMatcher`). Deferred, with

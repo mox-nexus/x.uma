@@ -13,7 +13,7 @@
  *
  * Types outside that set are not identity:
  *
- *   int64 / uint64 / fixed64   protojson encodes them as JSON *strings*
+ *   uint64 / fixed64           protojson encodes them as JSON *strings*
  *   enum from another file     encoded as the value's *name*
  *   float / double             NaN and infinities become strings
  *   optional                   explicit presence, which the round trip erases
@@ -24,6 +24,10 @@
  * round-trips as itself and a number comes back as its name, which is the one
  * value both spell. `rumi-agent`'s `a_verdict_survives_the_config_path` is the
  * round-trip fixture that replaced the ban.
+ *
+ * int64 is a string too, and is allowed along with xDS's Int64Range (D-078):
+ * the factory that reads one accepts a string or a number, and
+ * `70_int64_matcher.yaml` holds the round trip, past what a double can carry.
  *
  * None of those is unusable — they just make the round trip a transform rather
  * than an identity, and the day one appears the reasoning above has to be
@@ -38,8 +42,8 @@ import { join } from "node:path";
 const ROOT = new URL("..", import.meta.url).pathname.replace(/\/$/, "");
 const PROTO_DIR = join(ROOT, "proto", "xuma");
 
-/** Scalar types whose protojson form is the identity of their JSON form. */
-const ALLOWED_SCALARS = new Set(["string", "bool", "bytes"]);
+/** Types that round-trip as the identity, or with a fixture that proves them. */
+const ALLOWED_TYPES = new Set(["string", "bool", "bytes", "int64", "xds.type.v3.Int64Range"]);
 
 function protoFiles(dir) {
 	return readdirSync(dir).flatMap((entry) => {
@@ -101,10 +105,10 @@ for (const file of protoFiles(PROTO_DIR)) {
 			return;
 		}
 
-		if (ALLOWED_SCALARS.has(type) || localMessages.has(type)) return;
+		if (ALLOWED_TYPES.has(type) || localMessages.has(type)) return;
 		if (localEnums.has(type) && modifier !== "repeated") return;
 
-		problems.push(`${at}  \`${type} ${name}\` — not a string, bool, bytes, map<string,string>, or a message or enum in this file`);
+		problems.push(`${at}  \`${type} ${name}\` — not a string, bool, bytes, int64, Int64Range, map<string,string>, or a message or enum in this file`);
 	});
 }
 
@@ -119,4 +123,4 @@ and add a round-trip fixture that proves the new one behaves.`);
 	process.exit(1);
 }
 
-console.log("check-proto-field-types: every xuma field round-trips as the identity");
+console.log("check-proto-field-types: every xuma field type is one the config path carries intact");
