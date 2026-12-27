@@ -31,20 +31,21 @@ use std::fmt;
 
 use rumi_core::{
     ActionMatchResult, ActionRegistry, ActionRegistryBuilder, EvalSteps, MatchResult, Matcher,
-    MatcherError, PredicateTrace, Registry,
+    MatcherError, OnMatchTrace, PredicateTrace, Registry, TreeLookupTrace,
 };
 use serde_json::{json, Value};
 
 use crate::any_resolver::{AnyResolver, AnyResolverBuilder, STRING_LIST};
 use crate::convert::convert_matcher;
+use crate::form::{self, Form};
 use crate::index::{index_actions, ActionIndex};
-use crate::protojson::parse_matcher_str;
+use crate::protojson::{parse_document, parse_matcher};
 
 /// How deep a context nests at most: `serde_json`'s limit when it parses text.
 /// A binding that builds the value itself holds to the same one.
 pub const MAX_CONTEXT_DEPTH: usize = 128;
 
-type Loader = Box<dyn Fn(&str) -> Result<DomainMatcher, LoadError> + Send + Sync>;
+type Loader = Box<dyn Fn(Value) -> Result<DomainMatcher, LoadError> + Send + Sync>;
 
 /// One domain: its name, the types a config may name in it, and its loader.
 pub struct Domain {
@@ -54,6 +55,7 @@ pub struct Domain {
     trees: Vec<String>,
     actions: Vec<String>,
     hosts: Vec<&'static dyn HostAdapter>,
+    form: Option<Form>,
     load: Loader,
 }
 
@@ -77,6 +79,7 @@ impl Domain {
             trees: sorted(registry.tree_type_urls()),
             actions: sorted(actions.type_urls()),
             hosts: Vec::new(),
+            form: None,
             load: Box::new(move |document| {
                 load(&registry, &actions, &resolver, read, document).map_err(LoadError::from)
             }),
@@ -88,6 +91,13 @@ impl Domain {
     #[must_use]
     pub fn with_host(mut self, host: &'static dyn HostAdapter) -> Self {
         self.hosts.push(host);
+        self
+    }
+
+    /// Let a config of this domain be written in the authoring form (D-081).
+    #[must_use]
+    pub fn with_form(mut self, form: Form) -> Self {
+        self.form = Some(form);
         self
     }
 
@@ -127,13 +137,29 @@ impl Domain {
         &self.actions
     }
 
-    /// Load an `xds.type.matcher.v3.Matcher` written in protojson.
+    /// Load an `xds.type.matcher.v3.Matcher` written in protojson, or a config
+    /// in the authoring form, where the domain has one.
     ///
     /// # Errors
     ///
     /// [`LoadError`], whose `reason` says what is wrong with the document.
     pub fn load(&self, document: &str) -> Result<DomainMatcher, LoadError> {
-        (self.load)(document)
+        (self.load)(self.to_xds(parse_document(document)?)?)
+    }
+
+    /// `document` in the xDS form: what an authoring form compiles to, or the
+    /// document itself. What it compiles to can change between releases; what
+    /// that means cannot.
+    ///
+    /// # Errors
+    ///
+    /// [`LoadError`] if it is an authoring form that breaks a rule of the form.
+    pub fn to_xds(&self, document: Value) -> Result<Value, LoadError> {
+        if form::is_form(&document) {
+            form::compile(self.name, self.form.as_ref(), &document)
+        } else {
+            Ok(document)
+        }
     }
 }
 
@@ -208,9 +234,9 @@ fn load<Ctx: Send + Sync + 'static, A: Clone + Send + Sync + 'static>(
     accepted: &ActionRegistry<A>,
     resolver: &AnyResolver,
     read: fn(Value) -> Result<Ctx, ContextError>,
-    document: &str,
+    document: Value,
 ) -> Result<DomainMatcher, MatcherError> {
-    let proto = parse_matcher_str(resolver, document)?;
+    let proto = parse_matcher(resolver, document)?;
     let indexed = index_actions(convert_matcher(&proto, resolver)?);
 
     let mut actions = Vec::with_capacity(indexed.table.len());
@@ -233,7 +259,7 @@ fn load<Ctx: Send + Sync + 'static, A: Clone + Send + Sync + 'static>(
     matcher.validate()?;
     Ok(DomainMatcher {
         actions,
-        fallback_start: indexed.fallback_start,
+        fallback: indexed.fallback,
         rules: Box::new(Rules { matcher, read }),
     })
 }
@@ -267,7 +293,7 @@ impl<Ctx: Send + Sync + 'static> Evaluate for Rules<Ctx> {
 /// A loaded rule set of one domain. Immutable, and safe to share.
 pub struct DomainMatcher {
     actions: Vec<MatchedAction>,
-    fallback_start: Option<ActionIndex>,
+    fallback: Vec<bool>,
     rules: Box<dyn Evaluate>,
 }
 
@@ -304,7 +330,7 @@ impl DomainMatcher {
         match result {
             ActionMatchResult::Action(index) => DomainMatch::Action {
                 action: &self.actions[index.0 as usize],
-                fallback: self.fallback_start.is_some_and(|start| *index >= start),
+                fallback: self.fallback[index.0 as usize],
             },
             ActionMatchResult::NoMatch => DomainMatch::NoMatch,
             ActionMatchResult::Undecided => DomainMatch::Undecided,
@@ -338,11 +364,11 @@ pub struct MatchedAction {
 #[derive(Debug, Clone, Copy, PartialEq)]
 #[non_exhaustive]
 pub enum DomainMatch<'a> {
-    /// A rule, or the root `on_no_match`, gave an action.
+    /// A rule, or an `on_no_match`, gave an action.
     Action {
         /// The action.
         action: &'a MatchedAction,
-        /// Whether it came from the root `on_no_match`.
+        /// Whether it came from an `on_no_match`, at any level.
         fallback: bool,
     },
     /// No rule matched and there was no fallback.
@@ -371,7 +397,7 @@ impl<'a> DomainMatch<'a> {
         }
     }
 
-    /// Whether the action came from the root `on_no_match`.
+    /// Whether the action came from an `on_no_match`, at any level.
     #[must_use]
     pub fn fallback(&self) -> bool {
         matches!(self, Self::Action { fallback: true, .. })
@@ -399,7 +425,9 @@ impl<'a> DomainMatch<'a> {
 pub struct Trace<'a> {
     /// Equal to what [`DomainMatcher::evaluate`] returns.
     pub result: DomainMatch<'a>,
-    /// One step per rule tried, in order. For a tree, one per entry tried.
+    /// One step per rule tried, in order. For a tree, one per entry tried,
+    /// unless it tried one and that entry holds a matcher: then the steps are
+    /// that matcher's.
     pub steps: Vec<TraceStep>,
 }
 
@@ -407,7 +435,7 @@ pub struct Trace<'a> {
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct TraceStep {
-    /// The rule's position in the root list, or the attempt's in a tree.
+    /// The rule's position in its list, or the attempt's in a tree.
     pub rule: usize,
     /// `"matched"`, `"no_match"` or `"undecided"`.
     pub result: &'static str,
@@ -431,6 +459,9 @@ fn trace_steps(steps: &EvalSteps<ActionIndex>) -> Vec<TraceStep> {
                 step(s.index, outcome(predicate.result()), describe(predicate))
             })
             .collect(),
+        EvalSteps::Tree(lookup) if nested(lookup).is_some() => {
+            nested(lookup).map(trace_steps).unwrap_or_default()
+        }
         EvalSteps::Tree(lookup) if !lookup.attempts.is_empty() => lookup
             .attempts
             .iter()
@@ -452,6 +483,17 @@ fn trace_steps(steps: &EvalSteps<ActionIndex>) -> Vec<TraceStep> {
             vec![step(0, "no_match", detail)]
         }
         other => vec![step(0, "no_match", format!("{other:?}"))],
+    }
+}
+
+/// What happened under the one entry a lookup tried, if it holds a matcher.
+fn nested(lookup: &TreeLookupTrace<ActionIndex>) -> Option<&EvalSteps<ActionIndex>> {
+    match &lookup.attempts[..] {
+        [attempt] => match &attempt.on_match {
+            OnMatchTrace::Nested(trace) => Some(&trace.steps),
+            _ => None,
+        },
+        _ => None,
     }
 }
 
@@ -539,6 +581,17 @@ impl LoadError {
     #[must_use]
     pub fn metadata(&self) -> &BTreeMap<&'static str, Value> {
         &self.metadata
+    }
+}
+
+impl LoadError {
+    /// A document that breaks a rule of its form, at `at`.
+    pub(crate) fn at(at: &str, why: &str) -> Self {
+        Self {
+            reason: LoadReason::DocumentInvalid,
+            message: format!("{at}: {why}"),
+            metadata: metadata([("at", json!(at)), ("detail", json!(why))]),
+        }
     }
 }
 

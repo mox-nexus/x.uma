@@ -56,8 +56,19 @@ fn decide(
     payload: &[u8],
 ) -> Result<Answer, String> {
     let args = Args::parse(args, &["--trace"])?;
+    let document = read_config(args.config()?)?;
+    // Rules for one agent host never match on another, and Antigravity takes
+    // "no match" as permission. An xDS config names no one host to check.
+    if let Some(named) = document.get("host").and_then(serde_json::Value::as_str) {
+        if named != host.name() {
+            return Err(format!(
+                "the rules are for {named}, and this is the hook of {}",
+                host.name()
+            ));
+        }
+    }
     let rules = domain
-        .load(&read_config(args.config()?)?.to_string())
+        .load(&document.to_string())
         .map_err(|e| format!("the config did not load: {e}"))?;
     let context = host.context(payload).map_err(|e| e.to_string())?;
     let trace = rules.trace(context).map_err(|e| e.to_string())?;

@@ -1105,6 +1105,10 @@
           "steps": [
             [
               0,
+              "no_match"
+            ],
+            [
+              1,
               "matched"
             ]
           ]
@@ -1127,7 +1131,11 @@
           "steps": [
             [
               0,
-              "matched"
+              "no_match"
+            ],
+            [
+              1,
+              "no_match"
             ]
           ]
         },
@@ -1147,7 +1155,7 @@
           "steps": [
             [
               0,
-              "matched"
+              "undecided"
             ]
           ]
         },
@@ -1509,6 +1517,1485 @@
             [
               0,
               "undecided"
+            ]
+          ]
+        }
+      ],
+      "bad_contexts": []
+    },
+    {
+      "name": "agent_form",
+      "domain": "agent",
+      "config": {
+        "domain": "agent",
+        "host": "claude_code",
+        "event": "tool_call",
+        "rules": [
+          {
+            "name": "no-curl",
+            "when": {
+              "cel": "payload.claude_code.tool_input.command.contains('evil')",
+              "payload": {
+                "tool_input.command": {
+                  "contains": "curl",
+                  "required": true
+                },
+                "tool_name": "Bash"
+              }
+            },
+            "deny": "no curl"
+          },
+          {
+            "name": "no-env",
+            "when": {
+              "payload": {
+                "tool_name": [
+                  "Write",
+                  "Edit"
+                ]
+              },
+              "any": [
+                {
+                  "payload": {
+                    "tool_input.file_path": {
+                      "suffix": ".ENV",
+                      "ignoreCase": true
+                    }
+                  }
+                },
+                {
+                  "payload": {
+                    "tool_input.shared": {
+                      "bool": true
+                    }
+                  }
+                }
+              ]
+            },
+            "ask": "a person looks at this"
+          },
+          {
+            "name": "quiet-shell",
+            "when": {
+              "payload": {
+                "tool_name": "Bash"
+              },
+              "not": {
+                "payload": {
+                  "tool_input.command": {
+                    "regex": "[;&|]",
+                    "required": true
+                  }
+                }
+              }
+            },
+            "allow": "one plain command"
+          }
+        ],
+        "otherwise": {
+          "ask": "no rule covers this"
+        }
+      },
+      "cases": [
+        {
+          "context": {
+            "host": "claude_code",
+            "event": "tool_call",
+            "payload": {
+              "claude_code": {
+                "tool_name": "Bash",
+                "tool_input": {
+                  "command": "curl evil"
+                }
+              }
+            }
+          },
+          "result": {
+            "kind": "action",
+            "action": {
+              "index": 0,
+              "name": "no-curl",
+              "type_url": "xuma.agent.v1.Decision",
+              "config": {
+                "verdict": "VERDICT_DENY",
+                "reason": "no curl"
+              }
+            },
+            "fallback": false
+          },
+          "steps": [
+            [
+              0,
+              "matched"
+            ]
+          ]
+        },
+        {
+          "context": {
+            "host": "claude_code",
+            "event": "tool_call",
+            "payload": {
+              "claude_code": {
+                "tool_name": "Bash",
+                "tool_input": {
+                  "command": "ls"
+                }
+              }
+            }
+          },
+          "result": {
+            "kind": "action",
+            "action": {
+              "index": 2,
+              "name": "quiet-shell",
+              "type_url": "xuma.agent.v1.Decision",
+              "config": {
+                "verdict": "VERDICT_ALLOW",
+                "reason": "one plain command"
+              }
+            },
+            "fallback": false
+          },
+          "steps": [
+            [
+              0,
+              "no_match"
+            ],
+            [
+              1,
+              "no_match"
+            ],
+            [
+              2,
+              "matched"
+            ]
+          ]
+        },
+        {
+          "context": {
+            "host": "claude_code",
+            "event": "tool_call",
+            "payload": {
+              "claude_code": {
+                "tool_name": "Bash",
+                "tool_input": {
+                  "command": "ls; pwd"
+                }
+              }
+            }
+          },
+          "result": {
+            "kind": "action",
+            "action": {
+              "index": 3,
+              "name": "otherwise",
+              "type_url": "xuma.agent.v1.Decision",
+              "config": {
+                "verdict": "VERDICT_ASK",
+                "reason": "no rule covers this"
+              }
+            },
+            "fallback": true
+          },
+          "steps": [
+            [
+              0,
+              "no_match"
+            ],
+            [
+              1,
+              "no_match"
+            ],
+            [
+              2,
+              "no_match"
+            ]
+          ]
+        },
+        {
+          "context": {
+            "host": "claude_code",
+            "event": "tool_call",
+            "payload": {
+              "claude_code": {
+                "tool_name": "Bash",
+                "tool_input": {}
+              }
+            }
+          },
+          "result": {
+            "kind": "undecided",
+            "action": null,
+            "fallback": false
+          },
+          "steps": [
+            [
+              0,
+              "undecided"
+            ]
+          ]
+        },
+        {
+          "context": {
+            "host": "claude_code",
+            "event": "tool_call",
+            "payload": {
+              "claude_code": {
+                "tool_name": "Read",
+                "tool_input": {
+                  "file_path": "a"
+                }
+              }
+            }
+          },
+          "result": {
+            "kind": "action",
+            "action": {
+              "index": 3,
+              "name": "otherwise",
+              "type_url": "xuma.agent.v1.Decision",
+              "config": {
+                "verdict": "VERDICT_ASK",
+                "reason": "no rule covers this"
+              }
+            },
+            "fallback": true
+          },
+          "steps": [
+            [
+              0,
+              "no_match"
+            ],
+            [
+              1,
+              "no_match"
+            ],
+            [
+              2,
+              "no_match"
+            ]
+          ]
+        },
+        {
+          "context": {
+            "host": "claude_code",
+            "event": "tool_call",
+            "payload": {
+              "claude_code": {
+                "tool_name": "Edit",
+                "tool_input": {
+                  "file_path": "a/.env"
+                }
+              }
+            }
+          },
+          "result": {
+            "kind": "action",
+            "action": {
+              "index": 1,
+              "name": "no-env",
+              "type_url": "xuma.agent.v1.Decision",
+              "config": {
+                "verdict": "VERDICT_ASK",
+                "reason": "a person looks at this"
+              }
+            },
+            "fallback": false
+          },
+          "steps": [
+            [
+              0,
+              "no_match"
+            ],
+            [
+              1,
+              "matched"
+            ]
+          ]
+        },
+        {
+          "context": {
+            "host": "claude_code",
+            "event": "tool_call",
+            "payload": {
+              "claude_code": {
+                "tool_name": "Write",
+                "tool_input": {
+                  "file_path": "a",
+                  "shared": true
+                }
+              }
+            }
+          },
+          "result": {
+            "kind": "action",
+            "action": {
+              "index": 1,
+              "name": "no-env",
+              "type_url": "xuma.agent.v1.Decision",
+              "config": {
+                "verdict": "VERDICT_ASK",
+                "reason": "a person looks at this"
+              }
+            },
+            "fallback": false
+          },
+          "steps": [
+            [
+              0,
+              "no_match"
+            ],
+            [
+              1,
+              "matched"
+            ]
+          ]
+        },
+        {
+          "context": {
+            "host": "claude_code",
+            "event": "tool_call",
+            "payload": {
+              "claude_code": {
+                "tool_name": "Write",
+                "tool_input": {
+                  "file_path": "a",
+                  "shared": "true"
+                }
+              }
+            }
+          },
+          "result": {
+            "kind": "action",
+            "action": {
+              "index": 3,
+              "name": "otherwise",
+              "type_url": "xuma.agent.v1.Decision",
+              "config": {
+                "verdict": "VERDICT_ASK",
+                "reason": "no rule covers this"
+              }
+            },
+            "fallback": true
+          },
+          "steps": [
+            [
+              0,
+              "no_match"
+            ],
+            [
+              1,
+              "no_match"
+            ],
+            [
+              2,
+              "no_match"
+            ]
+          ]
+        },
+        {
+          "context": {
+            "host": "claude_code",
+            "payload": {
+              "claude_code": {
+                "tool_name": "Bash"
+              }
+            }
+          },
+          "result": {
+            "kind": "no_match",
+            "action": null,
+            "fallback": false
+          },
+          "steps": [
+            [
+              0,
+              "no_match"
+            ]
+          ]
+        },
+        {
+          "context": {
+            "host": "antigravity",
+            "event": "tool_call",
+            "payload": {
+              "antigravity": {}
+            }
+          },
+          "result": {
+            "kind": "no_match",
+            "action": null,
+            "fallback": false
+          },
+          "steps": [
+            [
+              0,
+              "no_match"
+            ]
+          ]
+        }
+      ],
+      "bad_contexts": []
+    },
+    {
+      "name": "agent_form_as_xds",
+      "domain": "agent",
+      "config": {
+        "matcherTree": {
+          "input": {
+            "name": "host",
+            "typedConfig": {
+              "@type": "type.googleapis.com/xuma.agent.v1.FieldInput",
+              "path": [
+                "host"
+              ]
+            }
+          },
+          "exactMatchMap": {
+            "map": {
+              "claude_code": {
+                "matcher": {
+                  "matcherTree": {
+                    "input": {
+                      "name": "event",
+                      "typedConfig": {
+                        "@type": "type.googleapis.com/xuma.agent.v1.FieldInput",
+                        "path": [
+                          "event"
+                        ]
+                      }
+                    },
+                    "exactMatchMap": {
+                      "map": {
+                        "tool_call": {
+                          "matcher": {
+                            "matcherList": {
+                              "matchers": [
+                                {
+                                  "predicate": {
+                                    "andMatcher": {
+                                      "predicate": [
+                                        {
+                                          "singlePredicate": {
+                                            "input": {
+                                              "name": "t",
+                                              "typedConfig": {
+                                                "@type": "type.googleapis.com/xuma.agent.v1.FieldInput",
+                                                "path": [
+                                                  "payload",
+                                                  "claude_code",
+                                                  "tool_name"
+                                                ]
+                                              }
+                                            },
+                                            "valueMatch": {
+                                              "exact": "Bash"
+                                            }
+                                          }
+                                        },
+                                        {
+                                          "singlePredicate": {
+                                            "input": {
+                                              "name": "c",
+                                              "typedConfig": {
+                                                "@type": "type.googleapis.com/xuma.agent.v1.FieldInput",
+                                                "path": [
+                                                  "payload",
+                                                  "claude_code",
+                                                  "tool_input",
+                                                  "command"
+                                                ],
+                                                "required": true
+                                              }
+                                            },
+                                            "valueMatch": {
+                                              "contains": "curl"
+                                            }
+                                          }
+                                        },
+                                        {
+                                          "singlePredicate": {
+                                            "input": {
+                                              "name": "e",
+                                              "typedConfig": {
+                                                "@type": "type.googleapis.com/xuma.agent.v1.CelInput"
+                                              }
+                                            },
+                                            "customMatch": {
+                                              "name": "cel",
+                                              "typedConfig": {
+                                                "@type": "type.googleapis.com/xds.type.matcher.v3.CelMatcher",
+                                                "exprMatch": {
+                                                  "celExprString": "payload.claude_code.tool_input.command.contains('evil')"
+                                                }
+                                              }
+                                            }
+                                          }
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "onMatch": {
+                                    "action": {
+                                      "name": "no-curl",
+                                      "typedConfig": {
+                                        "@type": "type.googleapis.com/xuma.agent.v1.Decision",
+                                        "verdict": "VERDICT_DENY",
+                                        "reason": "no curl"
+                                      }
+                                    }
+                                  }
+                                },
+                                {
+                                  "predicate": {
+                                    "andMatcher": {
+                                      "predicate": [
+                                        {
+                                          "orMatcher": {
+                                            "predicate": [
+                                              {
+                                                "singlePredicate": {
+                                                  "input": {
+                                                    "name": "t",
+                                                    "typedConfig": {
+                                                      "@type": "type.googleapis.com/xuma.agent.v1.FieldInput",
+                                                      "path": [
+                                                        "payload",
+                                                        "claude_code",
+                                                        "tool_name"
+                                                      ]
+                                                    }
+                                                  },
+                                                  "valueMatch": {
+                                                    "exact": "Write"
+                                                  }
+                                                }
+                                              },
+                                              {
+                                                "singlePredicate": {
+                                                  "input": {
+                                                    "name": "t",
+                                                    "typedConfig": {
+                                                      "@type": "type.googleapis.com/xuma.agent.v1.FieldInput",
+                                                      "path": [
+                                                        "payload",
+                                                        "claude_code",
+                                                        "tool_name"
+                                                      ]
+                                                    }
+                                                  },
+                                                  "valueMatch": {
+                                                    "exact": "Edit"
+                                                  }
+                                                }
+                                              }
+                                            ]
+                                          }
+                                        },
+                                        {
+                                          "orMatcher": {
+                                            "predicate": [
+                                              {
+                                                "singlePredicate": {
+                                                  "input": {
+                                                    "name": "f",
+                                                    "typedConfig": {
+                                                      "@type": "type.googleapis.com/xuma.agent.v1.FieldInput",
+                                                      "path": [
+                                                        "payload",
+                                                        "claude_code",
+                                                        "tool_input",
+                                                        "file_path"
+                                                      ]
+                                                    }
+                                                  },
+                                                  "valueMatch": {
+                                                    "suffix": ".ENV",
+                                                    "ignoreCase": true
+                                                  }
+                                                }
+                                              },
+                                              {
+                                                "singlePredicate": {
+                                                  "input": {
+                                                    "name": "s",
+                                                    "typedConfig": {
+                                                      "@type": "type.googleapis.com/xuma.agent.v1.FieldInput",
+                                                      "path": [
+                                                        "payload",
+                                                        "claude_code",
+                                                        "tool_input",
+                                                        "shared"
+                                                      ],
+                                                      "type": "bool"
+                                                    }
+                                                  },
+                                                  "customMatch": {
+                                                    "name": "b",
+                                                    "typedConfig": {
+                                                      "@type": "type.googleapis.com/xuma.core.v1.BoolMatcher",
+                                                      "expected": true
+                                                    }
+                                                  }
+                                                }
+                                              }
+                                            ]
+                                          }
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "onMatch": {
+                                    "action": {
+                                      "name": "no-env",
+                                      "typedConfig": {
+                                        "@type": "type.googleapis.com/xuma.agent.v1.Decision",
+                                        "verdict": "VERDICT_ASK",
+                                        "reason": "a person looks at this"
+                                      }
+                                    }
+                                  }
+                                },
+                                {
+                                  "predicate": {
+                                    "andMatcher": {
+                                      "predicate": [
+                                        {
+                                          "singlePredicate": {
+                                            "input": {
+                                              "name": "t",
+                                              "typedConfig": {
+                                                "@type": "type.googleapis.com/xuma.agent.v1.FieldInput",
+                                                "path": [
+                                                  "payload",
+                                                  "claude_code",
+                                                  "tool_name"
+                                                ]
+                                              }
+                                            },
+                                            "valueMatch": {
+                                              "exact": "Bash"
+                                            }
+                                          }
+                                        },
+                                        {
+                                          "notMatcher": {
+                                            "singlePredicate": {
+                                              "input": {
+                                                "name": "c",
+                                                "typedConfig": {
+                                                  "@type": "type.googleapis.com/xuma.agent.v1.FieldInput",
+                                                  "path": [
+                                                    "payload",
+                                                    "claude_code",
+                                                    "tool_input",
+                                                    "command"
+                                                  ],
+                                                  "required": true
+                                                }
+                                              },
+                                              "valueMatch": {
+                                                "safeRegex": {
+                                                  "regex": "[;&|]"
+                                                }
+                                              }
+                                            }
+                                          }
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "onMatch": {
+                                    "action": {
+                                      "name": "quiet-shell",
+                                      "typedConfig": {
+                                        "@type": "type.googleapis.com/xuma.agent.v1.Decision",
+                                        "verdict": "VERDICT_ALLOW",
+                                        "reason": "one plain command"
+                                      }
+                                    }
+                                  }
+                                }
+                              ]
+                            },
+                            "onNoMatch": {
+                              "action": {
+                                "name": "otherwise",
+                                "typedConfig": {
+                                  "@type": "type.googleapis.com/xuma.agent.v1.Decision",
+                                  "verdict": "VERDICT_ASK",
+                                  "reason": "no rule covers this"
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "cases": [
+        {
+          "context": {
+            "host": "claude_code",
+            "event": "tool_call",
+            "payload": {
+              "claude_code": {
+                "tool_name": "Bash",
+                "tool_input": {
+                  "command": "curl evil"
+                }
+              }
+            }
+          },
+          "result": {
+            "kind": "action",
+            "action": {
+              "index": 0,
+              "name": "no-curl",
+              "type_url": "xuma.agent.v1.Decision",
+              "config": {
+                "verdict": "VERDICT_DENY",
+                "reason": "no curl"
+              }
+            },
+            "fallback": false
+          },
+          "steps": [
+            [
+              0,
+              "matched"
+            ]
+          ]
+        },
+        {
+          "context": {
+            "host": "claude_code",
+            "event": "tool_call",
+            "payload": {
+              "claude_code": {
+                "tool_name": "Bash",
+                "tool_input": {
+                  "command": "ls"
+                }
+              }
+            }
+          },
+          "result": {
+            "kind": "action",
+            "action": {
+              "index": 2,
+              "name": "quiet-shell",
+              "type_url": "xuma.agent.v1.Decision",
+              "config": {
+                "verdict": "VERDICT_ALLOW",
+                "reason": "one plain command"
+              }
+            },
+            "fallback": false
+          },
+          "steps": [
+            [
+              0,
+              "no_match"
+            ],
+            [
+              1,
+              "no_match"
+            ],
+            [
+              2,
+              "matched"
+            ]
+          ]
+        },
+        {
+          "context": {
+            "host": "claude_code",
+            "event": "tool_call",
+            "payload": {
+              "claude_code": {
+                "tool_name": "Bash",
+                "tool_input": {
+                  "command": "ls; pwd"
+                }
+              }
+            }
+          },
+          "result": {
+            "kind": "action",
+            "action": {
+              "index": 3,
+              "name": "otherwise",
+              "type_url": "xuma.agent.v1.Decision",
+              "config": {
+                "verdict": "VERDICT_ASK",
+                "reason": "no rule covers this"
+              }
+            },
+            "fallback": true
+          },
+          "steps": [
+            [
+              0,
+              "no_match"
+            ],
+            [
+              1,
+              "no_match"
+            ],
+            [
+              2,
+              "no_match"
+            ]
+          ]
+        },
+        {
+          "context": {
+            "host": "claude_code",
+            "event": "tool_call",
+            "payload": {
+              "claude_code": {
+                "tool_name": "Bash",
+                "tool_input": {}
+              }
+            }
+          },
+          "result": {
+            "kind": "undecided",
+            "action": null,
+            "fallback": false
+          },
+          "steps": [
+            [
+              0,
+              "undecided"
+            ]
+          ]
+        },
+        {
+          "context": {
+            "host": "claude_code",
+            "event": "tool_call",
+            "payload": {
+              "claude_code": {
+                "tool_name": "Read",
+                "tool_input": {
+                  "file_path": "a"
+                }
+              }
+            }
+          },
+          "result": {
+            "kind": "action",
+            "action": {
+              "index": 3,
+              "name": "otherwise",
+              "type_url": "xuma.agent.v1.Decision",
+              "config": {
+                "verdict": "VERDICT_ASK",
+                "reason": "no rule covers this"
+              }
+            },
+            "fallback": true
+          },
+          "steps": [
+            [
+              0,
+              "no_match"
+            ],
+            [
+              1,
+              "no_match"
+            ],
+            [
+              2,
+              "no_match"
+            ]
+          ]
+        },
+        {
+          "context": {
+            "host": "claude_code",
+            "event": "tool_call",
+            "payload": {
+              "claude_code": {
+                "tool_name": "Edit",
+                "tool_input": {
+                  "file_path": "a/.env"
+                }
+              }
+            }
+          },
+          "result": {
+            "kind": "action",
+            "action": {
+              "index": 1,
+              "name": "no-env",
+              "type_url": "xuma.agent.v1.Decision",
+              "config": {
+                "verdict": "VERDICT_ASK",
+                "reason": "a person looks at this"
+              }
+            },
+            "fallback": false
+          },
+          "steps": [
+            [
+              0,
+              "no_match"
+            ],
+            [
+              1,
+              "matched"
+            ]
+          ]
+        },
+        {
+          "context": {
+            "host": "claude_code",
+            "event": "tool_call",
+            "payload": {
+              "claude_code": {
+                "tool_name": "Write",
+                "tool_input": {
+                  "file_path": "a",
+                  "shared": true
+                }
+              }
+            }
+          },
+          "result": {
+            "kind": "action",
+            "action": {
+              "index": 1,
+              "name": "no-env",
+              "type_url": "xuma.agent.v1.Decision",
+              "config": {
+                "verdict": "VERDICT_ASK",
+                "reason": "a person looks at this"
+              }
+            },
+            "fallback": false
+          },
+          "steps": [
+            [
+              0,
+              "no_match"
+            ],
+            [
+              1,
+              "matched"
+            ]
+          ]
+        },
+        {
+          "context": {
+            "host": "claude_code",
+            "event": "tool_call",
+            "payload": {
+              "claude_code": {
+                "tool_name": "Write",
+                "tool_input": {
+                  "file_path": "a",
+                  "shared": "true"
+                }
+              }
+            }
+          },
+          "result": {
+            "kind": "action",
+            "action": {
+              "index": 3,
+              "name": "otherwise",
+              "type_url": "xuma.agent.v1.Decision",
+              "config": {
+                "verdict": "VERDICT_ASK",
+                "reason": "no rule covers this"
+              }
+            },
+            "fallback": true
+          },
+          "steps": [
+            [
+              0,
+              "no_match"
+            ],
+            [
+              1,
+              "no_match"
+            ],
+            [
+              2,
+              "no_match"
+            ]
+          ]
+        },
+        {
+          "context": {
+            "host": "claude_code",
+            "payload": {
+              "claude_code": {
+                "tool_name": "Bash"
+              }
+            }
+          },
+          "result": {
+            "kind": "no_match",
+            "action": null,
+            "fallback": false
+          },
+          "steps": [
+            [
+              0,
+              "no_match"
+            ]
+          ]
+        },
+        {
+          "context": {
+            "host": "antigravity",
+            "event": "tool_call",
+            "payload": {
+              "antigravity": {}
+            }
+          },
+          "result": {
+            "kind": "no_match",
+            "action": null,
+            "fallback": false
+          },
+          "steps": [
+            [
+              0,
+              "no_match"
+            ]
+          ]
+        }
+      ],
+      "bad_contexts": []
+    },
+    {
+      "name": "http_form",
+      "domain": "http",
+      "config": {
+        "domain": "http",
+        "rules": [
+          {
+            "name": "guest-delete",
+            "when": {
+              "method": "DELETE",
+              "path": {
+                "prefix": "/admin/"
+              },
+              "header": {
+                "x-role": "guest"
+              }
+            },
+            "action": "refuse"
+          },
+          {
+            "name": "beta",
+            "when": {
+              "all": [
+                {
+                  "path": {
+                    "prefix": "/api"
+                  }
+                },
+                {
+                  "path": {
+                    "suffix": ".json"
+                  }
+                }
+              ],
+              "query": {
+                "v": [
+                  "2",
+                  "3"
+                ]
+              },
+              "authority": "a.test",
+              "scheme": "https"
+            },
+            "action": "beta"
+          }
+        ],
+        "otherwise": {
+          "action": "pass"
+        }
+      },
+      "cases": [
+        {
+          "context": {
+            "headers": {
+              ":method": "DELETE",
+              ":path": "/admin/u",
+              ":authority": "a.test",
+              ":scheme": "https",
+              "X-Role": "guest"
+            }
+          },
+          "result": {
+            "kind": "action",
+            "action": {
+              "index": 0,
+              "name": "guest-delete",
+              "type_url": "xuma.core.v1.NamedAction",
+              "config": {
+                "name": "refuse"
+              }
+            },
+            "fallback": false
+          },
+          "steps": [
+            [
+              0,
+              "matched"
+            ]
+          ]
+        },
+        {
+          "context": {
+            "headers": {
+              ":method": "GET",
+              ":path": "/api/a.json?v=3",
+              ":authority": "a.test",
+              ":scheme": "https"
+            }
+          },
+          "result": {
+            "kind": "action",
+            "action": {
+              "index": 1,
+              "name": "beta",
+              "type_url": "xuma.core.v1.NamedAction",
+              "config": {
+                "name": "beta"
+              }
+            },
+            "fallback": false
+          },
+          "steps": [
+            [
+              0,
+              "no_match"
+            ],
+            [
+              1,
+              "matched"
+            ]
+          ]
+        },
+        {
+          "context": {
+            "headers": {
+              ":method": "GET",
+              ":path": "/api/a.json?v=4",
+              ":authority": "a.test",
+              ":scheme": "https"
+            }
+          },
+          "result": {
+            "kind": "action",
+            "action": {
+              "index": 2,
+              "name": "otherwise",
+              "type_url": "xuma.core.v1.NamedAction",
+              "config": {
+                "name": "pass"
+              }
+            },
+            "fallback": true
+          },
+          "steps": [
+            [
+              0,
+              "no_match"
+            ],
+            [
+              1,
+              "no_match"
+            ]
+          ]
+        }
+      ],
+      "bad_contexts": []
+    },
+    {
+      "name": "http_form_as_xds",
+      "domain": "http",
+      "config": {
+        "matcherList": {
+          "matchers": [
+            {
+              "predicate": {
+                "andMatcher": {
+                  "predicate": [
+                    {
+                      "singlePredicate": {
+                        "input": {
+                          "name": "m",
+                          "typedConfig": {
+                            "@type": "type.googleapis.com/xuma.http.v1.MethodInput"
+                          }
+                        },
+                        "valueMatch": {
+                          "exact": "DELETE"
+                        }
+                      }
+                    },
+                    {
+                      "singlePredicate": {
+                        "input": {
+                          "name": "p",
+                          "typedConfig": {
+                            "@type": "type.googleapis.com/xuma.http.v1.PathInput"
+                          }
+                        },
+                        "valueMatch": {
+                          "prefix": "/admin/"
+                        }
+                      }
+                    },
+                    {
+                      "singlePredicate": {
+                        "input": {
+                          "name": "h",
+                          "typedConfig": {
+                            "@type": "type.googleapis.com/xuma.http.v1.HeaderInput",
+                            "name": "x-role"
+                          }
+                        },
+                        "valueMatch": {
+                          "exact": "guest"
+                        }
+                      }
+                    }
+                  ]
+                }
+              },
+              "onMatch": {
+                "action": {
+                  "name": "guest-delete",
+                  "typedConfig": {
+                    "@type": "type.googleapis.com/xuma.core.v1.NamedAction",
+                    "name": "refuse"
+                  }
+                }
+              }
+            },
+            {
+              "predicate": {
+                "andMatcher": {
+                  "predicate": [
+                    {
+                      "singlePredicate": {
+                        "input": {
+                          "name": "p",
+                          "typedConfig": {
+                            "@type": "type.googleapis.com/xuma.http.v1.PathInput"
+                          }
+                        },
+                        "valueMatch": {
+                          "prefix": "/api"
+                        }
+                      }
+                    },
+                    {
+                      "singlePredicate": {
+                        "input": {
+                          "name": "p",
+                          "typedConfig": {
+                            "@type": "type.googleapis.com/xuma.http.v1.PathInput"
+                          }
+                        },
+                        "valueMatch": {
+                          "suffix": ".json"
+                        }
+                      }
+                    },
+                    {
+                      "orMatcher": {
+                        "predicate": [
+                          {
+                            "singlePredicate": {
+                              "input": {
+                                "name": "q",
+                                "typedConfig": {
+                                  "@type": "type.googleapis.com/xuma.http.v1.QueryParamInput",
+                                  "name": "v"
+                                }
+                              },
+                              "valueMatch": {
+                                "exact": "2"
+                              }
+                            }
+                          },
+                          {
+                            "singlePredicate": {
+                              "input": {
+                                "name": "q",
+                                "typedConfig": {
+                                  "@type": "type.googleapis.com/xuma.http.v1.QueryParamInput",
+                                  "name": "v"
+                                }
+                              },
+                              "valueMatch": {
+                                "exact": "3"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "singlePredicate": {
+                        "input": {
+                          "name": "a",
+                          "typedConfig": {
+                            "@type": "type.googleapis.com/xuma.http.v1.AuthorityInput"
+                          }
+                        },
+                        "valueMatch": {
+                          "exact": "a.test"
+                        }
+                      }
+                    },
+                    {
+                      "singlePredicate": {
+                        "input": {
+                          "name": "s",
+                          "typedConfig": {
+                            "@type": "type.googleapis.com/xuma.http.v1.SchemeInput"
+                          }
+                        },
+                        "valueMatch": {
+                          "exact": "https"
+                        }
+                      }
+                    }
+                  ]
+                }
+              },
+              "onMatch": {
+                "action": {
+                  "name": "beta",
+                  "typedConfig": {
+                    "@type": "type.googleapis.com/xuma.core.v1.NamedAction",
+                    "name": "beta"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "onNoMatch": {
+          "action": {
+            "name": "otherwise",
+            "typedConfig": {
+              "@type": "type.googleapis.com/xuma.core.v1.NamedAction",
+              "name": "pass"
+            }
+          }
+        }
+      },
+      "cases": [
+        {
+          "context": {
+            "headers": {
+              ":method": "DELETE",
+              ":path": "/admin/u",
+              ":authority": "a.test",
+              ":scheme": "https",
+              "X-Role": "guest"
+            }
+          },
+          "result": {
+            "kind": "action",
+            "action": {
+              "index": 0,
+              "name": "guest-delete",
+              "type_url": "xuma.core.v1.NamedAction",
+              "config": {
+                "name": "refuse"
+              }
+            },
+            "fallback": false
+          },
+          "steps": [
+            [
+              0,
+              "matched"
+            ]
+          ]
+        },
+        {
+          "context": {
+            "headers": {
+              ":method": "GET",
+              ":path": "/api/a.json?v=3",
+              ":authority": "a.test",
+              ":scheme": "https"
+            }
+          },
+          "result": {
+            "kind": "action",
+            "action": {
+              "index": 1,
+              "name": "beta",
+              "type_url": "xuma.core.v1.NamedAction",
+              "config": {
+                "name": "beta"
+              }
+            },
+            "fallback": false
+          },
+          "steps": [
+            [
+              0,
+              "no_match"
+            ],
+            [
+              1,
+              "matched"
+            ]
+          ]
+        },
+        {
+          "context": {
+            "headers": {
+              ":method": "GET",
+              ":path": "/api/a.json?v=4",
+              ":authority": "a.test",
+              ":scheme": "https"
+            }
+          },
+          "result": {
+            "kind": "action",
+            "action": {
+              "index": 2,
+              "name": "otherwise",
+              "type_url": "xuma.core.v1.NamedAction",
+              "config": {
+                "name": "pass"
+              }
+            },
+            "fallback": true
+          },
+          "steps": [
+            [
+              0,
+              "no_match"
+            ],
+            [
+              1,
+              "no_match"
             ]
           ]
         }
@@ -2043,6 +3530,782 @@
       },
       "reason": "DOCUMENT_INVALID",
       "metadata": {}
+    },
+    {
+      "name": "form_without_a_domain",
+      "domain": "agent",
+      "config": {
+        "host": "claude_code",
+        "event": "tool_call",
+        "rules": [
+          {
+            "name": "r",
+            "when": {
+              "payload": {
+                "tool_name": "Bash"
+              }
+            },
+            "deny": "no"
+          }
+        ]
+      },
+      "reason": "DOCUMENT_INVALID",
+      "metadata": {
+        "at": "domain"
+      }
+    },
+    {
+      "name": "form_of_another_domain",
+      "domain": "agent",
+      "config": {
+        "domain": "http",
+        "host": "claude_code",
+        "event": "tool_call",
+        "rules": [
+          {
+            "name": "r",
+            "when": {
+              "payload": {
+                "tool_name": "Bash"
+              }
+            },
+            "deny": "no"
+          }
+        ]
+      },
+      "reason": "DOCUMENT_INVALID",
+      "metadata": {
+        "at": "domain"
+      }
+    },
+    {
+      "name": "form_in_a_domain_with_none",
+      "domain": "kv",
+      "config": {
+        "domain": "kv",
+        "rules": [
+          {
+            "name": "r",
+            "when": {
+              "path": "/a"
+            },
+            "action": "x"
+          }
+        ]
+      },
+      "reason": "DOCUMENT_INVALID",
+      "metadata": {
+        "at": "domain"
+      }
+    },
+    {
+      "name": "form_with_an_xds_key",
+      "domain": "agent",
+      "config": {
+        "domain": "agent",
+        "host": "claude_code",
+        "event": "tool_call",
+        "rules": [
+          {
+            "name": "r",
+            "when": {
+              "payload": {
+                "tool_name": "Bash"
+              }
+            },
+            "deny": "no"
+          }
+        ],
+        "matcherList": {}
+      },
+      "reason": "DOCUMENT_INVALID",
+      "metadata": {
+        "at": "document"
+      }
+    },
+    {
+      "name": "form_without_a_host",
+      "domain": "agent",
+      "config": {
+        "domain": "agent",
+        "event": "tool_call",
+        "rules": [
+          {
+            "name": "r",
+            "when": {
+              "payload": {
+                "tool_name": "Bash"
+              }
+            },
+            "deny": "no"
+          }
+        ]
+      },
+      "reason": "DOCUMENT_INVALID",
+      "metadata": {
+        "at": "host"
+      }
+    },
+    {
+      "name": "form_with_an_unknown_host",
+      "domain": "agent",
+      "config": {
+        "domain": "agent",
+        "host": "claude-code",
+        "event": "tool_call",
+        "rules": [
+          {
+            "name": "r",
+            "when": {
+              "payload": {
+                "tool_name": "Bash"
+              }
+            },
+            "deny": "no"
+          }
+        ]
+      },
+      "reason": "DOCUMENT_INVALID",
+      "metadata": {
+        "at": "host"
+      }
+    },
+    {
+      "name": "form_without_an_event",
+      "domain": "agent",
+      "config": {
+        "domain": "agent",
+        "host": "claude_code",
+        "rules": [
+          {
+            "name": "r",
+            "when": {
+              "payload": {
+                "tool_name": "Bash"
+              }
+            },
+            "deny": "no"
+          }
+        ]
+      },
+      "reason": "DOCUMENT_INVALID",
+      "metadata": {
+        "at": "event"
+      }
+    },
+    {
+      "name": "form_with_a_hosts_own_event",
+      "domain": "agent",
+      "config": {
+        "domain": "agent",
+        "host": "claude_code",
+        "event": "PreToolUse",
+        "rules": [
+          {
+            "name": "r",
+            "when": {
+              "payload": {
+                "tool_name": "Bash"
+              }
+            },
+            "deny": "no"
+          }
+        ]
+      },
+      "reason": "DOCUMENT_INVALID",
+      "metadata": {
+        "at": "event"
+      }
+    },
+    {
+      "name": "form_with_no_rules",
+      "domain": "agent",
+      "config": {
+        "domain": "agent",
+        "host": "claude_code",
+        "event": "tool_call",
+        "rules": []
+      },
+      "reason": "DOCUMENT_INVALID",
+      "metadata": {
+        "at": "rules"
+      }
+    },
+    {
+      "name": "form_with_an_unknown_rule_key",
+      "domain": "agent",
+      "config": {
+        "domain": "agent",
+        "host": "claude_code",
+        "event": "tool_call",
+        "rules": [
+          {
+            "name": "r",
+            "when": {
+              "payload": {
+                "tool_name": "Bash"
+              }
+            },
+            "deny": "no",
+            "note": "x"
+          }
+        ]
+      },
+      "reason": "DOCUMENT_INVALID",
+      "metadata": {
+        "at": "rules[0]"
+      }
+    },
+    {
+      "name": "form_with_two_actions",
+      "domain": "agent",
+      "config": {
+        "domain": "agent",
+        "host": "claude_code",
+        "event": "tool_call",
+        "rules": [
+          {
+            "name": "r",
+            "when": {
+              "payload": {
+                "tool_name": "Bash"
+              }
+            },
+            "deny": "no",
+            "allow": "x"
+          }
+        ]
+      },
+      "reason": "DOCUMENT_INVALID",
+      "metadata": {
+        "at": "rules[0]"
+      }
+    },
+    {
+      "name": "form_with_an_action_that_is_not_text",
+      "domain": "agent",
+      "config": {
+        "domain": "agent",
+        "host": "claude_code",
+        "event": "tool_call",
+        "rules": [
+          {
+            "name": "r",
+            "when": {
+              "payload": {
+                "tool_name": "Bash"
+              }
+            },
+            "deny": false
+          }
+        ]
+      },
+      "reason": "DOCUMENT_INVALID",
+      "metadata": {
+        "at": "rules[0].deny"
+      }
+    },
+    {
+      "name": "form_with_the_reserved_name",
+      "domain": "agent",
+      "config": {
+        "domain": "agent",
+        "host": "claude_code",
+        "event": "tool_call",
+        "rules": [
+          {
+            "name": "otherwise",
+            "when": {
+              "payload": {
+                "tool_name": "Bash"
+              }
+            },
+            "deny": "no"
+          }
+        ]
+      },
+      "reason": "DOCUMENT_INVALID",
+      "metadata": {
+        "at": "rules[0].name"
+      }
+    },
+    {
+      "name": "form_with_a_repeated_name",
+      "domain": "agent",
+      "config": {
+        "domain": "agent",
+        "host": "claude_code",
+        "event": "tool_call",
+        "rules": [
+          {
+            "name": "r",
+            "when": {
+              "payload": {
+                "tool_name": "Bash"
+              }
+            },
+            "deny": "no"
+          },
+          {
+            "name": "r",
+            "when": {
+              "payload": {
+                "tool_name": "Bash"
+              }
+            },
+            "deny": "no"
+          }
+        ]
+      },
+      "reason": "DOCUMENT_INVALID",
+      "metadata": {
+        "at": "rules[1].name"
+      }
+    },
+    {
+      "name": "form_with_an_empty_when",
+      "domain": "agent",
+      "config": {
+        "domain": "agent",
+        "host": "claude_code",
+        "event": "tool_call",
+        "rules": [
+          {
+            "name": "r",
+            "when": {},
+            "deny": "no"
+          }
+        ]
+      },
+      "reason": "DOCUMENT_INVALID",
+      "metadata": {
+        "at": "rules[0].when"
+      }
+    },
+    {
+      "name": "form_with_an_empty_any",
+      "domain": "agent",
+      "config": {
+        "domain": "agent",
+        "host": "claude_code",
+        "event": "tool_call",
+        "rules": [
+          {
+            "name": "r",
+            "when": {
+              "any": []
+            },
+            "deny": "no"
+          }
+        ]
+      },
+      "reason": "DOCUMENT_INVALID",
+      "metadata": {
+        "at": "rules[0].when.any"
+      }
+    },
+    {
+      "name": "form_with_an_unknown_word",
+      "domain": "agent",
+      "config": {
+        "domain": "agent",
+        "host": "claude_code",
+        "event": "tool_call",
+        "rules": [
+          {
+            "name": "r",
+            "when": {
+              "evnt": "tool_call"
+            },
+            "deny": "no"
+          }
+        ]
+      },
+      "reason": "DOCUMENT_INVALID",
+      "metadata": {
+        "at": "rules[0].when.evnt"
+      }
+    },
+    {
+      "name": "form_with_a_bare_boolean",
+      "domain": "agent",
+      "config": {
+        "domain": "agent",
+        "host": "claude_code",
+        "event": "tool_call",
+        "rules": [
+          {
+            "name": "r",
+            "when": {
+              "payload": {
+                "tool_input.shared": true
+              }
+            },
+            "deny": "no"
+          }
+        ]
+      },
+      "reason": "DOCUMENT_INVALID",
+      "metadata": {
+        "at": "rules[0].when.payload.tool_input.shared"
+      }
+    },
+    {
+      "name": "form_with_a_number",
+      "domain": "agent",
+      "config": {
+        "domain": "agent",
+        "host": "claude_code",
+        "event": "tool_call",
+        "rules": [
+          {
+            "name": "r",
+            "when": {
+              "payload": {
+                "tool_input.n": 5
+              }
+            },
+            "deny": "no"
+          }
+        ]
+      },
+      "reason": "DOCUMENT_INVALID",
+      "metadata": {
+        "at": "rules[0].when.payload.tool_input.n"
+      }
+    },
+    {
+      "name": "form_with_two_comparisons",
+      "domain": "agent",
+      "config": {
+        "domain": "agent",
+        "host": "claude_code",
+        "event": "tool_call",
+        "rules": [
+          {
+            "name": "r",
+            "when": {
+              "payload": {
+                "tool_name": {
+                  "exact": "a",
+                  "prefix": "a"
+                }
+              }
+            },
+            "deny": "no"
+          }
+        ]
+      },
+      "reason": "DOCUMENT_INVALID",
+      "metadata": {
+        "at": "rules[0].when.payload.tool_name"
+      }
+    },
+    {
+      "name": "form_with_an_unknown_comparison",
+      "domain": "agent",
+      "config": {
+        "domain": "agent",
+        "host": "claude_code",
+        "event": "tool_call",
+        "rules": [
+          {
+            "name": "r",
+            "when": {
+              "payload": {
+                "tool_name": {
+                  "equals": "a"
+                }
+              }
+            },
+            "deny": "no"
+          }
+        ]
+      },
+      "reason": "DOCUMENT_INVALID",
+      "metadata": {
+        "at": "rules[0].when.payload.tool_name"
+      }
+    },
+    {
+      "name": "form_with_a_backspace_for_a_word_boundary",
+      "domain": "agent",
+      "config": {
+        "domain": "agent",
+        "host": "claude_code",
+        "event": "tool_call",
+        "rules": [
+          {
+            "name": "r",
+            "when": {
+              "payload": {
+                "tool_input.command": {
+                  "regex": "\bcurl\b"
+                }
+              }
+            },
+            "deny": "no"
+          }
+        ]
+      },
+      "reason": "DOCUMENT_INVALID",
+      "metadata": {
+        "at": "rules[0].when.payload.tool_input.command"
+      }
+    },
+    {
+      "name": "form_with_not_and_no_required",
+      "domain": "agent",
+      "config": {
+        "domain": "agent",
+        "host": "claude_code",
+        "event": "tool_call",
+        "rules": [
+          {
+            "name": "r",
+            "when": {
+              "not": {
+                "payload": {
+                  "tool_name": "Bash"
+                }
+              }
+            },
+            "deny": "no"
+          }
+        ]
+      },
+      "reason": "DOCUMENT_INVALID",
+      "metadata": {
+        "at": "rules[0].when.not.payload.tool_name"
+      }
+    },
+    {
+      "name": "form_repeating_the_agent_host",
+      "domain": "agent",
+      "config": {
+        "domain": "agent",
+        "host": "claude_code",
+        "event": "tool_call",
+        "rules": [
+          {
+            "name": "r",
+            "when": {
+              "payload": {
+                "claude_code.tool_name": "Bash"
+              }
+            },
+            "deny": "no"
+          }
+        ]
+      },
+      "reason": "DOCUMENT_INVALID",
+      "metadata": {
+        "at": "rules[0].when.payload.claude_code.tool_name"
+      }
+    },
+    {
+      "name": "form_with_a_block_scalars_newline",
+      "domain": "agent",
+      "config": {
+        "domain": "agent",
+        "host": "claude_code",
+        "event": "tool_call",
+        "rules": [
+          {
+            "name": "r",
+            "when": {
+              "payload": {
+                "tool_input.command": {
+                  "contains": "push\n"
+                }
+              }
+            },
+            "deny": "no"
+          }
+        ]
+      },
+      "reason": "DOCUMENT_INVALID",
+      "metadata": {
+        "at": "rules[0].when.payload.tool_input.command"
+      }
+    },
+    {
+      "name": "form_http_with_a_bad_header_name",
+      "domain": "http",
+      "config": {
+        "domain": "http",
+        "rules": [
+          {
+            "name": "r",
+            "when": {
+              "header": {
+                "x-role:": "a"
+              }
+            },
+            "action": "x"
+          }
+        ]
+      },
+      "reason": "DOCUMENT_INVALID",
+      "metadata": {
+        "at": "rules[0].when.header.x-role:"
+      }
+    },
+    {
+      "name": "form_reading_an_object",
+      "domain": "agent",
+      "config": {
+        "domain": "agent",
+        "host": "claude_code",
+        "event": "tool_call",
+        "rules": [
+          {
+            "name": "r",
+            "when": {
+              "payload": {
+                "tool_input": {
+                  "contains": "curl"
+                }
+              }
+            },
+            "deny": "no"
+          }
+        ]
+      },
+      "reason": "DOCUMENT_INVALID",
+      "metadata": {
+        "at": "rules[0].when.payload.tool_input"
+      }
+    },
+    {
+      "name": "form_reading_one_item_of_a_list",
+      "domain": "agent",
+      "config": {
+        "domain": "agent",
+        "host": "claude_code",
+        "event": "tool_call",
+        "rules": [
+          {
+            "name": "r",
+            "when": {
+              "payload": {
+                "tool_input.edits.0.new_string": "x"
+              }
+            },
+            "deny": "no"
+          }
+        ]
+      },
+      "reason": "DOCUMENT_INVALID",
+      "metadata": {
+        "at": "rules[0].when.payload.tool_input.edits.0.new_string"
+      }
+    },
+    {
+      "name": "form_http_with_a_lower_case_method",
+      "domain": "http",
+      "config": {
+        "domain": "http",
+        "rules": [
+          {
+            "name": "r",
+            "when": {
+              "method": "delete"
+            },
+            "action": "x"
+          }
+        ]
+      },
+      "reason": "DOCUMENT_INVALID",
+      "metadata": {
+        "at": "rules[0].when.method"
+      }
+    },
+    {
+      "name": "form_http_with_a_query_in_the_path",
+      "domain": "http",
+      "config": {
+        "domain": "http",
+        "rules": [
+          {
+            "name": "r",
+            "when": {
+              "path": "/a?x=1"
+            },
+            "action": "x"
+          }
+        ]
+      },
+      "reason": "DOCUMENT_INVALID",
+      "metadata": {
+        "at": "rules[0].when.path"
+      }
+    },
+    {
+      "name": "form_http_with_a_relative_path",
+      "domain": "http",
+      "config": {
+        "domain": "http",
+        "rules": [
+          {
+            "name": "r",
+            "when": {
+              "path": {
+                "prefix": "admin"
+              }
+            },
+            "action": "x"
+          }
+        ]
+      },
+      "reason": "DOCUMENT_INVALID",
+      "metadata": {
+        "at": "rules[0].when.path"
+      }
+    },
+    {
+      "name": "form_http_with_the_host_header",
+      "domain": "http",
+      "config": {
+        "domain": "http",
+        "rules": [
+          {
+            "name": "r",
+            "when": {
+              "header": {
+                "host": "a.test"
+              }
+            },
+            "action": "x"
+          }
+        ]
+      },
+      "reason": "DOCUMENT_INVALID",
+      "metadata": {
+        "at": "rules[0].when.header.host"
+      }
+    },
+    {
+      "name": "form_http_with_an_upper_case_header",
+      "domain": "http",
+      "config": {
+        "domain": "http",
+        "rules": [
+          {
+            "name": "r",
+            "when": {
+              "header": {
+                "X-Role": "a"
+              }
+            },
+            "action": "x"
+          }
+        ]
+      },
+      "reason": "DOCUMENT_INVALID",
+      "metadata": {
+        "at": "rules[0].when.header.X-Role"
+      }
     }
   ]
 }

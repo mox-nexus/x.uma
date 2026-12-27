@@ -244,22 +244,31 @@ pub fn check_document_size(document: &str) -> Result<(), MatcherError> {
     Ok(())
 }
 
-/// Parse a canonical protojson string into a proto `Matcher`.
+/// Parse a config document as JSON.
 ///
 /// # Errors
 ///
-/// As [`parse_matcher`], plus a JSON syntax error, plus
-/// [`MatcherError::DocumentTooLarge`].
-pub fn parse_matcher_str(
-    resolver: &AnyResolver,
-    document: &str,
-) -> Result<crate::xds::r#type::matcher::v3::Matcher, MatcherError> {
+/// [`MatcherError::DocumentTooLarge`], or [`MatcherError::InvalidConfig`] for a
+/// syntax error or a repeated key.
+pub fn parse_document(document: &str) -> Result<Value, MatcherError> {
     check_document_size(document)?;
     let UniqueKeys(value) =
         serde_json::from_str(document).map_err(|e| MatcherError::InvalidConfig {
             source: format!("config is not valid JSON: {e}"),
         })?;
-    parse_matcher(resolver, value)
+    Ok(value)
+}
+
+/// Parse a canonical protojson string into a proto `Matcher`.
+///
+/// # Errors
+///
+/// As [`parse_document`] and [`parse_matcher`].
+pub fn parse_matcher_str(
+    resolver: &AnyResolver,
+    document: &str,
+) -> Result<crate::xds::r#type::matcher::v3::Matcher, MatcherError> {
+    parse_matcher(resolver, parse_document(document)?)
 }
 
 /// A JSON value read from text in which no object repeats a key.

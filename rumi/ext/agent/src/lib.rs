@@ -38,6 +38,7 @@ mod cel_input;
 mod claude_code;
 mod context;
 mod decision;
+mod form;
 mod input;
 
 pub use cel_input::CelInput;
@@ -95,6 +96,7 @@ pub fn domain() -> Domain {
         register_types(AnyResolverBuilder::new()).build(),
         |context| Ok(AgentContext::from_value(context)?),
     )
+    .with_form(form::FORM)
     .with_host(&claude_code::CLAUDE_CODE)
     .with_host(&antigravity::ANTIGRAVITY)
 }

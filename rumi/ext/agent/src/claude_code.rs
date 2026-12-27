@@ -7,6 +7,8 @@ use crate::adapter::{exit, json as answer, silent, Host, Row};
 use rumi_config::domain::Answer;
 use serde_json::{json, Value};
 
+pub(crate) const NAME: &str = "claude_code";
+
 const EVENT_FIELD: &str = "hook_event_name";
 const TOOL_GATE: &str = "PreToolUse";
 const PERMISSION_REQUEST: &str = "PermissionRequest";
@@ -33,7 +35,7 @@ const BLOCK_EVENTS: &[&str] = &[
 const STOP_FAMILY: &[&str] = &["Stop", "SubagentStop", "TaskCompleted", "TeammateIdle"];
 
 pub(crate) static CLAUDE_CODE: Host = Host {
-    name: "claude_code",
+    name: NAME,
     event_field: EVENT_FIELD,
     tool_gate: TOOL_GATE,
     render,

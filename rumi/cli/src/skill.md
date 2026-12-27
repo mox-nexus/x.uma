@@ -37,9 +37,33 @@ to one domain, and its types say which. `xuma info` lists them all.
 
 `type` is `string` (the default), `int` or `bool`.
 
-## Config
+## Config: the short form
 
-An xDS `Matcher` in YAML or JSON. A field the schema does not define is an
+Use this for `http` and `agent` unless a rule needs something it lacks.
+
+```yaml
+domain: http
+rules:                       # the first that matches answers
+  - name: api_read           # required, and no two alike
+    when:                    # all of these
+      method: GET
+      path: { prefix: /api }
+      header: { x-team: [core, web] }        # any of these
+    action: api_read
+otherwise: { action: not_found }             # optional
+```
+
+- `http` words: `method`, `path`, `authority`, `scheme`, `header: {name: ...}`,
+  `query: {name: ...}`.
+- Comparisons: a bare text is `exact`; or `{ prefix | suffix | contains | regex:
+  text }`, with `ignoreCase: true` or `required: true` beside it. Quote numbers.
+- `any: [...]`, `all: [...]` and `not: {...}` hold more `when` blocks. A field
+  under `not` must say `required: true` or `required: false`.
+- An unknown key is an error that says where it is.
+
+## Config: the xDS form
+
+An xDS `Matcher` in YAML or JSON, for nested matchers, trees and integers. A field the schema does not define is an
 error, so a typo cannot become a rule that never fires.
 
 ```yaml
@@ -92,40 +116,40 @@ onNoMatch:
 
 ## Gating an agent's tool calls
 
-The action is `xuma.agent.v1.Decision`: `VERDICT_ALLOW`, `VERDICT_DENY` or
-`VERDICT_ASK`, with a `reason` that a deny or ask must have. No match is not an
-allow: the agent host carries on as it would have.
-
-`path` starts at `host`, `event` or `payload`. Under `payload` comes the agent
-host, `claude_code` or `antigravity`, then the fields of its own payload.
-
-A condition that needs several fields is shorter in CEL. The `input` is
-`xuma.agent.v1.CelInput` (no fields), and the `customMatch` is
-`xds.type.matcher.v3.CelMatcher` with
-`exprMatch: { celExprString: "..." }`. The variables are `host`, `event` and
-`payload`. Reading a missing key is an error and an error refuses the call, so
-check the tool name before its arguments, joined with `&&`. The pattern of
-`matches` must be a literal.
-
 ```yaml
-matcherList:
-  matchers:
-    - predicate:
-        singlePredicate:
-          input:
-            name: command
-            typedConfig:
-              "@type": type.googleapis.com/xuma.agent.v1.FieldInput
-              path: [payload, claude_code, tool_input, command]
-          valueMatch: { contains: "git push --force" }
-      onMatch:
-        action:
-          name: no-force-push
-          typedConfig:
-            "@type": type.googleapis.com/xuma.agent.v1.Decision
-            verdict: VERDICT_DENY
-            reason: force pushes rewrite shared history
+domain: agent
+host: claude_code
+event: tool_call
+rules:
+  - name: no-force-push
+    when:
+      payload:
+        tool_name: Bash
+        tool_input.command: { regex: '\bgit\b[^;&|]*\bpush\b[^;&|]*\s(--force|-f|\+)' }
+    deny: force pushes rewrite shared history
+otherwise: { ask: no rule covers this }
 ```
+
+- `host` is `claude_code` or `antigravity`, and `event` is `tool_call`. One file
+  serves one agent host.
+- Under `payload` are the agent host's own field names, joined by dots:
+  `tool_input.command` for Claude Code, `toolCall.args.CommandLine` for
+  Antigravity. A boolean is `{ bool: true }`.
+- The action is `allow`, `deny` or `ask`, with a reason. No match is not an
+  allow: the agent host carries on as it would have.
+- `cel: "<expression>"` in a `when` reads several fields, or every item of a
+  list, with the variables `host`, `event` and `payload`, as in
+  `payload.claude_code.tool_input.edits.exists(e, e.new_string.contains('x'))`.
+  Reading a missing key is an error and an error refuses the call. The pattern
+  of `matches` must be a literal.
+- No pattern catches every way to write a shell command, and an `allow` on the
+  start of one also allows what follows a `;`. Prefer listing what is allowed.
+
+In the xDS form the input is `xuma.agent.v1.FieldInput`, whose `path` is
+`[payload, claude_code, tool_input, command]`, and the action is
+`xuma.agent.v1.Decision` with a `verdict` of `VERDICT_ALLOW`, `VERDICT_DENY` or
+`VERDICT_ASK` and a `reason`. A `claude_code` rule in that form never matches on
+Antigravity, which takes no match as an allow.
 
 ## Work in this order
 

@@ -34,42 +34,40 @@ pub struct Indexed {
     /// stands for. One entry per site, so the mapping is a bijection over the
     /// document and identical for every load of it.
     pub table: Vec<TypedExtensionConfig>,
-    /// The first index under the root matcher's `on_no_match`, if it has one.
-    /// The root fallback is walked last, so every index from here on is a
-    /// fallback decision (D-056's `fallback` flag).
-    pub fallback_start: Option<ActionIndex>,
+    /// For each action, whether it sits under some matcher's `on_no_match`.
+    pub fallback: Vec<bool>,
 }
 
 /// Replace every action in the IR with its index, returning the actions in
 /// index order.
 #[must_use]
 pub fn index_actions(ir: MatcherIr<TypedExtensionConfig>) -> Indexed {
-    let mut table = Vec::new();
-    let kind = walk_kind(ir.kind, &mut table);
-    let fallback_start = ir
-        .on_no_match
-        .as_ref()
-        .map(|_| ActionIndex(u32::try_from(table.len()).expect("fewer than 2^32 action sites")));
-    let on_no_match = ir.on_no_match.map(|om| walk_on_match(om, &mut table));
+    let mut table = Table::default();
+    let ir = walk_matcher(ir, &mut table);
     Indexed {
-        ir: MatcherIr { kind, on_no_match },
-        table,
-        fallback_start,
+        ir,
+        table: table.actions,
+        fallback: table.fallback,
     }
 }
 
-fn walk_matcher(
-    ir: MatcherIr<TypedExtensionConfig>,
-    table: &mut Vec<TypedExtensionConfig>,
-) -> MatcherIr<ActionIndex> {
+#[derive(Default)]
+struct Table {
+    actions: Vec<TypedExtensionConfig>,
+    fallback: Vec<bool>,
+}
+
+fn walk_matcher(ir: MatcherIr<TypedExtensionConfig>, table: &mut Table) -> MatcherIr<ActionIndex> {
     let kind = walk_kind(ir.kind, table);
+    let start = table.actions.len();
     let on_no_match = ir.on_no_match.map(|om| walk_on_match(om, table));
+    table.fallback[start..].fill(true);
     MatcherIr { kind, on_no_match }
 }
 
 fn walk_kind(
     kind: MatcherKindIr<TypedExtensionConfig>,
-    table: &mut Vec<TypedExtensionConfig>,
+    table: &mut Table,
 ) -> MatcherKindIr<ActionIndex> {
     match kind {
         MatcherKindIr::List(matchers) => MatcherKindIr::List(
@@ -105,7 +103,7 @@ fn walk_kind(
 
 fn walk_entries(
     mut entries: Vec<(String, OnMatchIr<TypedExtensionConfig>)>,
-    table: &mut Vec<TypedExtensionConfig>,
+    table: &mut Table,
 ) -> Vec<(String, OnMatchIr<ActionIndex>)> {
     entries.sort_by(|a, b| a.0.cmp(&b.0));
     entries
@@ -114,14 +112,12 @@ fn walk_entries(
         .collect()
 }
 
-fn walk_on_match(
-    om: OnMatchIr<TypedExtensionConfig>,
-    table: &mut Vec<TypedExtensionConfig>,
-) -> OnMatchIr<ActionIndex> {
+fn walk_on_match(om: OnMatchIr<TypedExtensionConfig>, table: &mut Table) -> OnMatchIr<ActionIndex> {
     match om {
         OnMatchIr::Action { action } => {
-            let index = u32::try_from(table.len()).expect("fewer than 2^32 action sites");
-            table.push(action);
+            let index = u32::try_from(table.actions.len()).expect("fewer than 2^32 action sites");
+            table.actions.push(action);
+            table.fallback.push(false);
             OnMatchIr::Action {
                 action: ActionIndex(index),
             }
@@ -216,12 +212,12 @@ mod tests {
         let Indexed {
             ir,
             table,
-            fallback_start,
+            fallback,
         } = index_actions(ir);
 
         assert_eq!(names(&table), ["first", "second", "fallback"]);
         assert_eq!(actions_of(&ir), [0, 1, 2]);
-        assert_eq!(fallback_start, Some(ActionIndex(2)));
+        assert_eq!(fallback, [false, false, true]);
     }
 
     #[test]
@@ -245,10 +241,7 @@ mod tests {
             names(&indexed.table),
             ["before", "inner", "inner_fallback", "after"]
         );
-        assert_eq!(
-            indexed.fallback_start, None,
-            "a nested fallback is not the root's"
-        );
+        assert_eq!(indexed.fallback, [false, false, true, false]);
     }
 
     #[test]

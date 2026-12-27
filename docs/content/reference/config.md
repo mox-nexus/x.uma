@@ -1,6 +1,72 @@
 # Config Format
 
-The config format is canonical protojson — protobuf's own JSON mapping of
+A config is written in one of two forms. The [short form](#the-short-form) is a
+list of rules, for the `http` and `agent` domains. The xDS form is the full
+`Matcher` message, which is what the short form compiles to when it loads. Both
+load in Python, in TypeScript, in the `xuma` command and through a Rust
+`Domain`.
+
+## The short form
+
+```yaml
+domain: http
+rules:
+  - name: no-guest-delete
+    when:
+      method: DELETE
+      path: { prefix: /admin/ }
+      header: { x-role: guest }
+    action: refuse
+otherwise: { action: pass }
+```
+
+Rules are tried in order and the first that matches answers. Everything under
+`when` must hold. Without `otherwise`, a context that matches no rule gets no
+action.
+
+| Key | Meaning |
+|---|---|
+| `domain` | `http` or `agent` |
+| `host`, `event` | `agent` only, both required: `claude_code` or `antigravity`, and `tool_call` |
+| `rules` | Each has a `name` no other rule has, a `when`, and one action |
+| `otherwise` | The action when no rule matches. Its name in a result is `otherwise` |
+
+| Domain | In `when` | Action |
+|---|---|---|
+| `http` | `method`, `path`, `authority`, `scheme`, and `header` and `query` with names under them | `action: <name>` |
+| `agent` | `payload` with the agent host's field names under it, joined by dots, and `cel` with [an expression](#cel-expressions) | `allow`, `deny` or `ask`, with a reason |
+
+**Comparing.** `tool_name: Bash` is short for `{ exact: Bash }`, and
+`[Write, Edit]` means any of these.
+
+| Written | Matches |
+|---|---|
+| `exact`, `prefix`, `suffix`, `contains` | Text. `exact` also takes a list |
+| `regex` | Text that has a match anywhere in it. Use single quotes in YAML |
+| `bool: true` | A boolean, under `payload` |
+| `ignoreCase: true` | Beside any of the text comparisons |
+| `required: true` | Beside any of them: if the value is absent, nothing is decided |
+
+A bare value is always text. `true` and `5` without quotes are refused, because
+YAML readers disagree about which words are booleans.
+
+**Combining.** `any` and `all` take a list of `when` blocks, and `not` takes
+one. `not` with two entries means "not both". A field under `not` must say
+`required: true` or `required: false`, because an absent value would otherwise
+make the rule match.
+
+The order of keys under `when` means nothing. In each block, what can always be
+decided is checked first, then what holds a `required` field, then what holds a
+`cel`. So write `tool_name` in the same block as a `required` argument, and the
+rule does not refuse other tools for lacking it.
+
+A key that is not in these tables is refused, and the error says where it is.
+Integers, items of a list and nested matchers need the xDS form, except that
+`cel` can read all of them for `agent`.
+
+## The xDS form
+
+This form is canonical protojson — protobuf's own JSON mapping of
 `xds.type.matcher.v3.Matcher`. The engine and both `xuma` packages read
 the same document and agree on the same answers; see [`DECISIONS.md` D-026](https://github.com/mox-nexus/x.uma/blob/main/DECISIONS.md)
 for why this format and not a bespoke one.
