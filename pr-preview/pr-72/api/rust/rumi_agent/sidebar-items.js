@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["HOSTS","MAX_PATH_SEGMENTS","PORTABLE_EVENTS","TOOL_CALL"],"enum":["ContextError","FieldType","Outcome","PayloadError","Verdict"],"fn":["actions","domain","host_adapter","load","register","register_types"],"struct":["AgentContext","Answer","Antigravity","ClaudeCode","Decision","FieldInput"],"trait":["HostAdapter"]};

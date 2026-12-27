@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["MAX_CONTEXT_DEPTH"],"enum":["DomainMatch","LoadReason"],"fn":["core_types","find","named_actions"],"struct":["ContextError","Domain","DomainMatcher","LoadError","MatchedAction","Trace","TraceStep"]};
