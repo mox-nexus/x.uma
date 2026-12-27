@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"constant":["USAGE"],"fn":["check","domain_of","domains","info","load","main","print","read_config","run_match","tell","tell_steps","types"],"mod":["hook"],"struct":["Args"]};
+window.SIDEBAR_ITEMS = {"constant":["USAGE"],"fn":["check","domain_of","domains","info","load","main","print","read_config","run_match","schema","tell","tell_steps","types"],"mod":["hook"],"struct":["Args"]};
