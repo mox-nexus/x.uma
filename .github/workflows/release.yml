@@ -25,6 +25,7 @@ concurrency:
 env:
   CARGO_TERM_COLOR: always
 
+# rust-toolchain.toml pins the compiler, and rustup installs it on first use.
 jobs:
   version:
     name: Version
@@ -70,7 +71,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: rumi
@@ -98,9 +98,8 @@ jobs:
       NAME: xuma-${{ matrix.target }}-v${{ needs.version.outputs.version }}
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: ${{ matrix.target }}
+      - run: rustup target add ${{ matrix.target }}
+        working-directory: rumi
       - run: cargo build --release --locked -p xuma --target ${{ matrix.target }} --manifest-path rumi/Cargo.toml
       - name: Pack
         run: |
@@ -162,7 +161,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -187,7 +185,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
       - uses: actions/setup-node@v4
         with:
           node-version: "24"
@@ -213,7 +210,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
       # Uploads in dependency order and waits for each crate to be available.
       - run: cargo publish --workspace --manifest-path rumi/Cargo.toml
         env:
