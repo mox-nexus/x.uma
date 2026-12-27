@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["MAX_PATH_SEGMENTS","PORTABLE_EVENTS","TOOL_CALL"],"enum":["ContextError","FieldType","Verdict"],"fn":["actions","domain","load","register","register_types"],"struct":["AgentContext","Decision","FieldInput"]};
