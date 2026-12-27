@@ -1,0 +1,2 @@
+# maturin puts the compiled module one level down; `xuma` re-exports all of it.
+xuma.xuma

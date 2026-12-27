@@ -186,7 +186,7 @@ console.log(`api docs: ${docCommands} \`cargo doc\` command(s), all naming the $
 // Is every package the docs tell you to install actually published by a workflow?
 // ═══════════════════════════════════════════════════════════════════════════
 //
-// This is the gap E8 was. Two documents said `bun add xuma-crust` for four
+// This is the gap E8 was. Two documents said `bun add xuma` for four
 // months while no workflow built, packed or pushed it — a promise with nothing
 // behind it, and nothing that could notice. The Cargo half of this file already
 // derives its answer from `cargo metadata`; the npm and PyPI artifacts had no
@@ -211,10 +211,10 @@ const DOC_ROOTS = [
 /**
  * What each workflow publishes, keyed by **registry and name**, not name alone.
  *
- * That distinction is the whole check. `xuma-crust` is published to PyPI *and*
- * to npm — two different artifacts sharing one name — and `xuma` likewise. A
+ * That distinction is the whole check. `xuma` is published to PyPI *and*
+ * to npm: two different artifacts sharing one name. A
  * set keyed on the bare name would have counted the PyPI wheel as satisfying
- * `bun add xuma-crust`, which is precisely the state E8 was in: the wheel
+ * `bun add xuma`, which is precisely the state E8 was in: the wheel
  * shipped for months while nothing published the npm package, and a name-keyed
  * check would have reported that as fine. Caught here by removing the npm job
  * and watching this check stay green.
@@ -227,10 +227,10 @@ const workflows = [".github/workflows/release.yml", ".github/workflows/release-c
 const published = new Set(order.map((n) => `crates.io:${n}`));
 
 // PyPI: the PyO3 wheel matrix.
-if (/packages-dir:\s*dist\//.test(workflows)) published.add("pypi:xuma-crust");
+if (/packages-dir:\s*dist\//.test(workflows)) published.add("pypi:xuma");
 // npm: the wasm crust.
 if (/npm publish/.test(workflows) && /crusts\/wasm\/pkg/.test(workflows)) {
-	published.add("npm:xuma-crust");
+	published.add("npm:xuma");
 }
 
 /** Which registry an install command reaches for. */

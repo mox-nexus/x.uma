@@ -15,10 +15,7 @@ import json
 from pathlib import Path
 
 FLOORS = ["floor_u32", "floor_option_string", "floor_flat_map"]
-PATHS = {
-    "python": ["crusty_evaluate_exact_hit", "crusty_evaluate_exact_miss", "crusty_config_evaluate_simple", "crusty_http_config_evaluate"],
-    "typescript": ["crusty_exact_hit", "crusty_exact_miss", "crusty_config_evaluate_simple", "crusty_http_config_evaluate"],
-}
+PATHS = ["match[kv]", "match[http]", "match_many_headers", "match[agent]"]
 
 
 def fmt_ns(ns: float) -> str:
@@ -73,7 +70,7 @@ def main() -> None:
             lines.append(f"| `{b['name']}` | {fmt_ns(b['median_ns'])} | {b['cv']:.3f} | {b['gate']:.2f} |")
         lines.append("")
         floors = [by[(runtime, f)] for f in FLOORS if (runtime, f) in by]
-        paths = [by[(runtime, p)] for p in PATHS[runtime] if (runtime, p) in by]
+        paths = [by[(runtime, p)] for p in PATHS if (runtime, p) in by]
         if floors and paths:
             lines += ["### Against the boundary floor", "",
                       "| Path | " + " | ".join(f"vs `{f['name']}`" for f in floors) + " |",

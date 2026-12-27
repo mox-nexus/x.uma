@@ -15,9 +15,9 @@ use serde::Deserialize;
 pub enum Implementation {
     /// rumi, the engine.
     Rust,
-    /// The Python binding, `xuma-crust` on the Python package index.
+    /// The Python binding, `xuma` on PyPI.
     Python,
-    /// The TypeScript binding, `xuma-crust` on npm.
+    /// The TypeScript binding, `xuma` on npm.
     Typescript,
 }
 

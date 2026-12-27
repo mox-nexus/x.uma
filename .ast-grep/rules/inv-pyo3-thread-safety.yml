@@ -1,8 +1,6 @@
-# PENDING (D-070): the two unfrozen classes are the HookMatch config classes,
-# which the one `Matcher` surface removes. Flip to `severity: error` then.
 id: inv-pyo3-thread-safety
 language: Rust
-severity: warning
+severity: error
 message: "INV-PYO3-THREAD-SAFETY (rust-mastery §4 'Thread safety at the boundary'): #[pyclass] types must never use `unsendable` and must carry `frozen`."
 files:
   - rumi/crusts/python/src/**/*.rs

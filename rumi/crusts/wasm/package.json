@@ -1,5 +1,5 @@
 {
-  "name": "xuma-crust-wasm-tests",
+  "name": "xuma-wasm-tests",
   "private": true,
   "scripts": {
     "build": "wasm-pack build --target web",

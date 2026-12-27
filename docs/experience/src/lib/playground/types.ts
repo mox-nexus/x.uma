@@ -1,9 +1,10 @@
+import type { ActionMatchResult } from "xuma";
+
 /** Which context a config is evaluated against: a string map, or an HTTP request. */
 export type ModeKind = "kv" | "http";
 
 export type EvalResult =
-  | { kind: "match"; action: string }
-  | { kind: "no-match" }
+  | ActionMatchResult
   | { kind: "error"; message: string; detail?: string };
 
 export interface Preset {

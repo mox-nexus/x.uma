@@ -49,3 +49,18 @@ pub fn boundary_floor_packed(packed: &str) -> u32 {
 pub fn boundary_floor_flat_map(map: HashMap<String, String>) -> u32 {
     u32::try_from(map.len()).unwrap_or(u32::MAX)
 }
+
+/// Set and not `add`ed, which would put them in `__all__` and so in `xuma`.
+/// They are reached as `xuma.xuma.<name>`.
+pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
+    for function in [
+        wrap_pyfunction!(boundary_floor_u32, m)?,
+        wrap_pyfunction!(boundary_floor_option_string, m)?,
+        wrap_pyfunction!(boundary_floor_flat_map, m)?,
+        wrap_pyfunction!(boundary_floor_packed, m)?,
+        wrap_pyfunction!(boundary_floor_cached_string, m)?,
+    ] {
+        m.setattr(function.getattr("__name__")?.cast::<PyString>()?, &function)?;
+    }
+    Ok(())
+}

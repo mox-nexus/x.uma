@@ -7,7 +7,7 @@
  *   2. INV-LAYER-GRAPH: every workspace crate is explicitly ranked in LAYER_RANK,
  *      and every normal workspace edge flows strictly downward (rank(dep) < rank(pkg)).
  *      Pending (D-073): `rumi-core` exposes no domain feature (e.g. `claude`).
- *   3. INV-LOCKSTEP-PINS: `xuma-crust` exact-pins `wasm-bindgen` (`=x.y.z`), and
+ *   3. INV-LOCKSTEP-PINS: `xuma-wasm` exact-pins `wasm-bindgen` (`=x.y.z`), and
  *      `buf.gen.yaml` / `buf.gen.rust.yaml` carry identical `:vX.Y.Z` plugin tags
  *      with `clean: true` in `buf.gen.yaml` only.
  *
@@ -41,7 +41,7 @@ const PENDING_RULES = new Set([
  *   0 = core engine
  *   1 = config layer (generated types, loading, the kv domain)
  *   2 = domain crates (no domain-to-domain edges; D-075 adds `rumi-agent`, D-072 `rumi-cel`)
- *   3 = test harness (consumes domains; consumed optionally by crusts under `fixtures`)
+ *   3 = test harness (consumes domains)
  *   4 = leaf binaries, bindings, and doc-test harness
  */
 const LAYER_RANK = {
@@ -51,8 +51,8 @@ const LAYER_RANK = {
 	"rumi-agent": 2,
 	"rumi-test": 3,
 	"rumi-cli": 4,
-	"xuma-crust-python": 4,
-	"xuma-crust": 4,
+	"xuma-python": 4,
+	"xuma-wasm": 4,
 	"rumi-docs-tests": 4,
 };
 
@@ -142,16 +142,16 @@ function parseBufGen(text) {
 function checkLockstepPins(meta, bufGenYaml, bufGenRustYaml) {
 	const problems = [];
 
-	const wasm = meta.packages.find((p) => p.name === "xuma-crust");
+	const wasm = meta.packages.find((p) => p.name === "xuma-wasm");
 	if (!wasm) {
-		problems.push("INV-LOCKSTEP-PINS: workspace package `xuma-crust` not found in cargo metadata");
+		problems.push("INV-LOCKSTEP-PINS: workspace package `xuma-wasm` not found in cargo metadata");
 	} else {
 		const wb = wasm.dependencies.find((d) => d.kind === null && d.name === "wasm-bindgen");
 		if (!wb) {
-			problems.push("INV-LOCKSTEP-PINS: `xuma-crust` has no normal `wasm-bindgen` dependency");
+			problems.push("INV-LOCKSTEP-PINS: `xuma-wasm` has no normal `wasm-bindgen` dependency");
 		} else if (!/^=\d+\.\d+\.\d+$/.test(wb.req)) {
 			problems.push(
-				`INV-LOCKSTEP-PINS (rust-mastery §4): \`xuma-crust\` must exact-pin \`wasm-bindgen\` (=x.y.z), found \`${wb.req}\``,
+				`INV-LOCKSTEP-PINS (rust-mastery §4): \`xuma-wasm\` must exact-pin \`wasm-bindgen\` (=x.y.z), found \`${wb.req}\``,
 			);
 		}
 	}
@@ -262,24 +262,22 @@ function makeCleanFixture() {
 					],
 				},
 				{
-					name: "xuma-crust-python",
+					name: "xuma-python",
 					features: {},
 					dependencies: [
 						{ name: "rumi-core", kind: null, optional: false, req: "*" },
 						{ name: "rumi-http", kind: null, optional: false, req: "*" },
 						{ name: "rumi-config", kind: null, optional: false, req: "^0.0.2" },
-						{ name: "rumi-test", kind: null, optional: true, req: "*" },
 					],
 				},
 				{
-					name: "xuma-crust",
+					name: "xuma-wasm",
 					features: {},
 					dependencies: [
 						{ name: "wasm-bindgen", kind: null, optional: false, req: "=0.2.127" },
 						{ name: "rumi-core", kind: null, optional: false, req: "*" },
 						{ name: "rumi-http", kind: null, optional: false, req: "*" },
 						{ name: "rumi-config", kind: null, optional: false, req: "^0.0.2" },
-						{ name: "rumi-test", kind: null, optional: true, req: "*" },
 					],
 				},
 				{
@@ -367,7 +365,7 @@ function selfTest() {
 			"INV-LOCKSTEP-PINS",
 			(f) => {
 				f.meta.packages
-					.find((p) => p.name === "xuma-crust")
+					.find((p) => p.name === "xuma-wasm")
 					.dependencies.find((d) => d.name === "wasm-bindgen").req = "^0.2.127";
 			},
 		],

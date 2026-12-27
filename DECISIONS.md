@@ -422,6 +422,25 @@ Points the entry left to the build:
 - `UNSUPPORTED` needed its own engine error, so `MatcherError` gains
   `Unsupported`.
 
+*Recorded 2026-12-27, with the bindings.* Both packages are one `Matcher` over
+the `Domain` list, named `xuma` (D-077). Points left to the build:
+
+- The JSON context costs more per match than the typed arguments did, up to
+  about three times for a Python hook payload, and every case measured stays
+  in single-digit microseconds. The table is in the pull request. That is not
+  a cost a hook or a request handler can see, so the typed paths are deleted.
+- In TypeScript the two errors are plain `Error`s whose `name` is `LoadError`
+  or `ContextError`. A class exported from WebAssembly cannot extend `Error`,
+  and one written in JavaScript would be the host-language layer D-077
+  refuses. In Python they are classes and extend `ValueError`.
+- The fields of a result keep one spelling, `type_url` included, in every
+  language, so a result printed by one reads the same in another.
+- Each binding runs the conformance fixtures through its public `Matcher` with
+  its own YAML parser. The compiled fixture runner went, because it reached
+  the engine by a door no user has.
+- The npm crate is `xuma-wasm` in Cargo, because `xuma` is the command's crate
+  (D-076); the packing step names the npm package.
+
 **Revisit if.** The JSON context fails the D-066 gate for a host that
 evaluates in a loop; then a packed context is added beside it, not instead.
 

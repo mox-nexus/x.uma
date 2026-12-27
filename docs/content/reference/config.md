@@ -1,7 +1,7 @@
 # Config Format
 
 The config format is canonical protojson — protobuf's own JSON mapping of
-`xds.type.matcher.v3.Matcher`. The engine and both `xuma-crust` bindings read
+`xds.type.matcher.v3.Matcher`. The engine and both `xuma` packages read
 the same document and agree on the same answers; see [`DECISIONS.md` D-026](https://github.com/mox-nexus/x.uma/blob/main/DECISIONS.md)
 for why this format and not a bespoke one.
 

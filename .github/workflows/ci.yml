@@ -61,8 +61,8 @@ jobs:
       # within seconds when a core change stops them compiling.
       - name: Crusts still compile
         run: |
-          cargo check --manifest-path rumi/crusts/python/Cargo.toml --features fixtures,bench
-          cargo check --manifest-path rumi/crusts/wasm/Cargo.toml --features fixtures,bench
+          cargo check --manifest-path rumi/crusts/python/Cargo.toml --features bench
+          cargo check --manifest-path rumi/crusts/wasm/Cargo.toml --features bench
 
       # Not regression detection: there is no baseline, so a slower benchmark
       # passes. It catches one that panics, calls a vanished API or carries a
@@ -131,7 +131,7 @@ jobs:
       # before the app installs.
       - name: Build the wasm crust
         working-directory: rumi/crusts/wasm
-        run: wasm-pack build --target web
+        run: wasm-pack build --target web --out-name xuma
 
       - name: Install
         working-directory: docs/experience
@@ -249,15 +249,17 @@ jobs:
       # maturin is a build tool, not a project dependency, so `uv run maturin`
       # cannot find it until it is installed into the environment.
       #
-      # `fixtures` and `bench` are for this test build only; the wheel ships
-      # with neither. --benchmark-disable runs each benchmark once as a test.
+      # `bench` is for this test build only. --benchmark-disable runs each
+      # benchmark once as a test, and stubtest holds the stubs to the module.
+      # --no-sync, or uv first reinstalls the package without the feature.
       - name: Build and test
         working-directory: rumi/crusts/python
         run: |
           uv sync --all-groups
           uv pip install maturin
-          uv run maturin develop --uv --features fixtures,bench
-          uv run pytest tests/ -q --benchmark-disable
+          uv run maturin develop --uv --features bench
+          uv run --no-sync pytest tests/ -q --benchmark-disable
+          uv run --no-sync python -m mypy.stubtest xuma --allowlist stubtest-allowlist.txt
 
   crust-wasm:
     name: crust (wasm)
@@ -270,23 +272,19 @@ jobs:
       - name: Install wasm-pack
         run: cargo install wasm-pack --locked --version 0.15.0
 
-      # `fixtures` and `bench` are for this test build only; the npm package
-      # ships with neither. The Rust unit tests run natively and cover the code
-      # both crusts share.
+      # `bench` is for this test build only.
       - name: Build and test
         working-directory: rumi/crusts/wasm
         run: |
-          wasm-pack build --target web -- --features fixtures,bench
+          wasm-pack build --target web --out-name xuma -- --features bench
           bun install --frozen-lockfile
           bun test
-          cargo test --lib
 
       - name: Benchmarks still run
         working-directory: rumi/crusts/wasm
         run: |
           bun run bench/floor.bench.ts
-          bun run bench/crusty.bench.ts
-          bun run bench/config.bench.ts
+          bun run bench/match.bench.ts
 
       # wasm-pack assembles the npm artifact and its generated `files` array
       # omits the licence files. Checked on every PR, not at release time: npm
@@ -312,7 +310,7 @@ jobs:
       - name: Build the wasm crust
         working-directory: rumi/crusts/wasm
         run: |
-          wasm-pack build --target web
+          wasm-pack build --target web --out-name xuma
           bun install --frozen-lockfile
 
       - name: Build the python crust

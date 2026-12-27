@@ -1,6 +1,6 @@
 # Python Quick Start
 
-Build an HTTP route matcher with `xuma-crust`: the Rust engine, bound through PyO3.
+Build an HTTP route matcher with `xuma`: the Rust engine, bound through PyO3.
 
 ## Install
 
@@ -9,7 +9,7 @@ Build an HTTP route matcher with `xuma-crust`: the Rust engine, bound through Py
 > See the [README](https://github.com/mox-nexus/x.uma#install).
 
 ```bash
-uv add xuma-crust
+uv add xuma
 ```
 
 Requires Python 3.12+.
@@ -93,22 +93,54 @@ not_found
 
 ## Load in Your App
 
-`from_config` takes the same document the CLI read:
+`from_config` takes the domain and the same document the CLI read:
 
 ```python
 import json
 
 import yaml
-from xuma_crust import HttpMatcher
+from xuma import Matcher
 
 # from_config takes canonical protojson as a string, so the YAML becomes JSON.
 with open("routes.yaml") as f:
-    matcher = HttpMatcher.from_config(json.dumps(yaml.safe_load(f)))
+    matcher = Matcher.from_config("http", json.dumps(yaml.safe_load(f)))
 
-# Evaluate with method + path
-assert matcher.evaluate("GET", "/api/users") == "api_read"
-assert matcher.evaluate("DELETE", "/other") == "not_found"
+# An http context is its headers; the request line is the ":" ones, as in HTTP/2.
+found = matcher.match({"headers": {":method": "GET", ":path": "/api/users"}})
+assert found.kind == "action"
+assert found.action.name == "api_read"
+
+found = matcher.match({"headers": {":method": "DELETE", ":path": "/other"}})
+assert found.action.name == "not_found"
+assert found.fallback
 ```
+
+`match` returns an `ActionMatchResult`. Branch on its `kind`:
+
+| `kind` | Meaning |
+|---|---|
+| `"action"` | A rule matched, or `onNoMatch` applied (`fallback` is then `True`). `action` has its `name`, `type_url` and `config`. |
+| `"no_match"` | No rule matched and there is no `onNoMatch`. |
+| `"undecided"` | A value marked `required` was absent, so nothing was decided. |
+
+A later version may add a kind, so treat one you do not know as not an action.
+
+## Errors
+
+A config that does not load raises `LoadError`, and a value that is not the
+domain's context raises `ContextError`. Both are `ValueError`s with a `reason` to
+branch on and a `metadata` dict; the message is for people and may change.
+
+```python
+from xuma import LoadError, Matcher
+
+try:
+    Matcher.from_config("http", "{}")
+except LoadError as error:
+    assert error.reason == "DOCUMENT_INVALID"
+```
+
+To see why a request matched, call `matcher.trace(context)` with the same value.
 
 ## Safety
 

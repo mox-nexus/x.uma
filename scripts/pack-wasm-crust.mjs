@@ -4,9 +4,10 @@
  *
  * # Why this exists
  *
- * Two defects, both invisible until you look inside the tarball.
+ * `wasm-pack` names the package after the Cargo crate, `xuma-wasm`; the npm
+ * package is `xuma` (D-077).
  *
- * `wasm-pack` writes its own `package.json` with a `files` array listing three
+ * `wasm-pack` also writes its own `package.json` with a `files` array listing three
  * build outputs. npm always adds `README.md` and `package.json` on top of that
  * list — but not `LICENSE-MIT` / `LICENSE-APACHE`, because npm's implicit rule
  * matches `LICENSE`, not a suffixed variant. wasm-pack copies both into `pkg/`,
@@ -16,7 +17,7 @@
  *
  * # Why it verifies rather than trusting
  *
- * The patch is three lines; the check is the rest of the file. A publish is
+ * The patch is a few lines; the check is the rest of the file. A publish is
  * irreversible — a version, once on npm, cannot be reused — so the interesting
  * question is not "did the patch run" but "is the artifact right". The manifest
  * below is the contract, and an unexpected file fails just as loudly as a
@@ -37,18 +38,20 @@ const EXPECTED = new Set([
 	"README.md",
 	"LICENSE-MIT",
 	"LICENSE-APACHE",
-	"xuma_crust.js",
-	"xuma_crust.d.ts",
-	"xuma_crust_bg.wasm",
+	"xuma.js",
+	"xuma.d.ts",
+	"xuma_bg.wasm",
 ]);
 
 if (!existsSync(join(PKG, "package.json"))) {
-	console.error(`pack-wasm-crust: ${PKG} has no package.json — run \`wasm-pack build --target web\` first`);
+	console.error(`pack-wasm-crust: ${PKG} has no package.json — run \`just crust-wasm-build\` first`);
 	process.exit(1);
 }
 
 const manifestPath = join(PKG, "package.json");
 const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
+
+manifest.name = "xuma";
 
 // npm's implicit includes cover README and package.json but not a suffixed
 // LICENSE, so the licences are named explicitly.

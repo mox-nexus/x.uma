@@ -1,8 +1,6 @@
-# PENDING (D-070): MAX_ARGUMENTS belongs to the HookMatch classes, which the one
-# `Matcher` surface removes. Flip to `severity: error` when they are gone.
 id: inv-crust-no-local-limits
 language: Rust
-severity: warning
+severity: error
 message: "INV-CRUST-NO-LOCAL-LIMITS (rust-mastery §4 'Constants and limits come from the engine'): do not declare numeric-literal MAX_* / *_LIMIT constants in crusts; import or re-export them from rumi."
 files:
   - rumi/crusts/*/src/**/*.rs

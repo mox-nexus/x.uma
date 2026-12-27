@@ -161,11 +161,11 @@ for (const page of PAGES) {
 		const name = b.lang === "python" ? `b${b.index}.py` : `b${b.index}.ts`;
 		let code = b.code;
 		if (owner === "crust-wasm") {
-			// Published as `xuma-crust`; built locally to `pkg/`. Rewriting the
+			// Published as `xuma`; built locally to `pkg/`. Rewriting the
 			// specifier is the one liberty this gate takes, and it is recorded
 			// here rather than hidden: everything else about the sample —
 			// including whether it initialises the module — is checked as written.
-			code = code.replace(/["']xuma-crust["']/g, '"../pkg/xuma_crust.js"');
+			code = code.replace(/["']xuma["']/g, '"../pkg/xuma.js"');
 		}
 		writeFileSync(join(dir, name), code);
 

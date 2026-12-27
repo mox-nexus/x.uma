@@ -1,6 +1,6 @@
 [package]
-name = "xuma-crust-python"
-description = "Python bindings for rumi via PyO3"
+name = "xuma-python"
+description = "The xuma Python package: rumi behind PyO3"
 publish = false
 version.workspace = true
 edition.workspace = true
@@ -9,31 +9,19 @@ repository.workspace = true
 authors.workspace = true
 
 [lib]
-name = "xuma_crust"
-crate-type = ["cdylib", "lib"]
+name = "xuma"
+crate-type = ["cdylib"]
 
 [features]
-# Off by default, so the published artifact carries no YAML fixture loader.
-# The conformance suite builds with it; consumers never do.
 default = []
-# Running the protojson conformance suite.
-fixtures = ["dep:rumi-test"]
 # No-op crossings that measure the boundary's floor per return shape (D-066).
 # Bench builds only; the published artifact has no such surface.
 bench = []
 
 [dependencies]
-pyo3 = { version = "0.29", features = ["extension-module"] }
-rumi-core = { path = "../../core", features = ["registry", "claude"] }
-rumi-http = { path = "../../ext/http", default-features = false, features = ["registry"] }
-rumi-test = { path = "../../ext/test", features = ["registry", "fixtures"], optional = true }
-# Config loading. The config format is protojson (DECISIONS.md D-026), and
-# from_config() uses it whether or not the fixtures feature is on.
+# abi3: one wheel per platform serves Python 3.12 and every later version.
+pyo3 = { version = "0.29", features = ["extension-module", "abi3-py312"] }
 rumi-config = { path = "../../config", version = "0.0.2" }
+rumi-http = { path = "../../ext/http", default-features = false, features = ["registry"] }
+rumi-agent = { path = "../../ext/agent" }
 serde_json = { workspace = true }
-
-[dev-dependencies]
-# Fixture loading, for running the conformance suite against the bindings.
-# Deliberately not a runtime dependency: a YAML loader has no business
-# inside a shipped wheel or npm package.
-rumi-test = { path = "../../ext/test", features = ["registry", "fixtures"] }

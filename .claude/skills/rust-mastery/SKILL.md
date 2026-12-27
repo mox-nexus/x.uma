@@ -12,7 +12,7 @@ description: >
 
 # Rust mastery for x.uma
 
-x.uma is one Rust engine, `rumi`, with two thin bindings over it: `xuma-crust` for Python
+x.uma is one Rust engine, `rumi`, with two thin bindings over it: `xuma` for Python
 (PyO3) and for JavaScript (wasm-bindgen). The engine is where the work happens. The bindings
 exist to carry a config in and a result out, as cheaply and as faithfully as possible.
 
@@ -201,7 +201,7 @@ three forms, and they need different responses:
 The fix is not to formalise the seam in more types. It is to make the far side observable.
 
 **What it helps you catch.**
-- A wheel that builds but fails `import xuma_crust`.
+- A wheel that builds but fails `import xuma`.
 - A `.pyi` or `.d.ts` that no longer matches what the module exports.
 - A JavaScript result whose shape changed while every Rust test stayed green.
 

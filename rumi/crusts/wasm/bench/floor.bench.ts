@@ -20,7 +20,7 @@ import init, {
 	boundaryFloorOptionString,
 	boundaryFloorPacked,
 	boundaryFloorU32,
-} from "../pkg/xuma_crust.js";
+} from "../pkg/xuma.js";
 await init();
 
 // Six fields: the width of a hook context, so the flat-map floor is the map a
