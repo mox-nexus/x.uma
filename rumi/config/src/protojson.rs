@@ -83,11 +83,12 @@ impl AnyResolver {
     /// pinned by tests; a new `map<string, string>` in a structural position
     /// would break the second guarantee, and that test is where it would show.
     ///
-    /// # Nested `Any` is not supported
+    /// # The one payload that is walked
     ///
-    /// No `xuma.*` message has an `Any` field, so the case does not arise. If
-    /// one gains it, a canonically-written payload fails to load with
-    /// ``unknown field `@type` `` rather than loading wrongly.
+    /// A [`TreeMessage`](crate::any_resolver::TreeMessage) holds an `OnMatch`
+    /// per entry, and each of those holds `Any`s, so its body is walked before
+    /// it is encoded. In any other payload a nested `Any` fails to load with
+    /// ``unknown field `@type` ``.
     ///
     /// # Errors
     ///
@@ -107,7 +108,7 @@ impl AnyResolver {
 
         match value {
             Value::Object(map) => match any_type_url(&map) {
-                Some(_) => self.pack_payload(map),
+                Some(_) => self.pack_payload(map, depth),
                 None => map
                     .into_iter()
                     .map(|(k, v)| self.pack_at(v, depth + 1).map(|v| (k, v)))
@@ -123,14 +124,22 @@ impl AnyResolver {
         }
     }
 
-    /// Encode one `@type` object into a packed `Any`. Its body is not walked.
-    fn pack_payload(&self, mut map: Map<String, Value>) -> Result<Value, MatcherError> {
+    /// Encode one `@type` object into a packed `Any`.
+    fn pack_payload(
+        &self,
+        mut map: Map<String, Value>,
+        depth: usize,
+    ) -> Result<Value, MatcherError> {
         let url = any_type_url(&map)
             .expect("caller checked the key is present and holds a string")
             .to_owned();
         map.remove(TYPE_KEY);
 
-        let bytes = self.encode_json(&url, Value::Object(map))?;
+        let mut body = Value::Object(map);
+        if self.is_tree(&url) {
+            body = self.pack_at(body, depth + 1)?;
+        }
+        let bytes = self.encode_json(&url, body)?;
 
         let mut packed = Map::with_capacity(2);
         packed.insert("typeUrl".to_owned(), Value::String(url));

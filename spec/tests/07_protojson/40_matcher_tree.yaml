@@ -172,16 +172,12 @@ expect_error: true
 error_contains: matcherTree
 
 ---
-name: a_tree_custom_match_is_refused_by_name
+name: a_tree_custom_match_must_be_a_tree
 description: >
-  `MatcherTree.tree_type` has a third arm, `customMatch`, which is a
-  `TypedExtensionConfig` naming a caller-supplied tree implementation. rumi has
-  no such extension point, so this must be refused explicitly and by name —
-  not fall through to the absent-oneof branch, which would report "no map set"
-  for a config that plainly sets one.
-
-  The distinction is the whole reason to have both fixtures: the two errors
-  send a config author to two different places.
+  A tree's `customMatch` holds a lookup with an outcome per entry (D-079). A
+  type that is registered for something else, here an action, is refused by
+  name rather than loaded as a tree with no entries, which would fall through
+  to `onNoMatch`.
 implementations: [rust, python, typescript]
 proto_matcher:
   matcherTree:

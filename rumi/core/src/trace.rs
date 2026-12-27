@@ -182,6 +182,8 @@ pub enum TreeKind {
     Exact,
     /// Longest matching prefix.
     Prefix,
+    /// An extension's [`TreeLookup`](crate::TreeLookup).
+    Custom,
 }
 
 /// One tree lookup, recorded.
@@ -193,8 +195,8 @@ pub struct TreeLookupTrace<A> {
     pub input: String,
     /// The key extracted from the context.
     ///
-    /// `None` means the input produced nothing usable as a string — absent
-    /// data, or an `Int`/`Bool`/`Bytes`. Distinguishing that from a key that
+    /// `None` means the input produced nothing the lookup can read: absent
+    /// data, or for a map anything but a string. Distinguishing that from a key that
     /// simply found no entry is the whole point of recording it: otherwise
     /// three different config faults collapse into one silent miss.
     pub key: Option<String>,

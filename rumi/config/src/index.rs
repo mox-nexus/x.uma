@@ -3,8 +3,8 @@
 //!
 //! The walk is the same for every consumer of this crate, which is what
 //! makes the PyO3 and wasm bindings number a document identically: a
-//! pre-order walk of the IR, list entries in written order, tree entries by
-//! sorted key, and each matcher's fallback after its entries. Two loads of
+//! pre-order walk of the IR, list and custom tree entries in written order,
+//! map entries by sorted key, and each matcher's fallback after its entries. Two loads of
 //! one document produce one table.
 
 use rumi_core::{
@@ -90,6 +90,14 @@ fn walk_kind(
                 TreeTypeIr::PrefixMatchMap(entries) => {
                     TreeTypeIr::PrefixMatchMap(walk_entries(entries, table))
                 }
+                // Not sorted: a lookup selects these by position.
+                TreeTypeIr::Custom { lookup, entries } => TreeTypeIr::Custom {
+                    lookup,
+                    entries: entries
+                        .into_iter()
+                        .map(|(label, om)| (label, walk_on_match(om, table)))
+                        .collect(),
+                },
             },
         }),
     }
@@ -181,7 +189,9 @@ mod tests {
             match &ir.kind {
                 MatcherKindIr::List(ms) => ms.iter().for_each(|fm| on_match(&fm.on_match, out)),
                 MatcherKindIr::Tree(t) => match &t.tree {
-                    TreeTypeIr::ExactMatchMap(e) | TreeTypeIr::PrefixMatchMap(e) => {
+                    TreeTypeIr::ExactMatchMap(e)
+                    | TreeTypeIr::PrefixMatchMap(e)
+                    | TreeTypeIr::Custom { entries: e, .. } => {
                         e.iter().for_each(|(_, om)| on_match(om, out));
                     }
                 },

@@ -20,10 +20,12 @@
 use rumi_core::{
     ActionRegistry, FieldMatcherIr, Matcher, MatcherError, MatcherIr, MatcherKindIr, MatcherTreeIr,
     OnMatchIr, PredicateIr, Registry, SinglePredicateIr, StringMatchSpec, TreeTypeIr,
-    TypedExtensionConfig, ValueMatchIr,
+    TypedExtensionConfig, ValueMatchIr, MAX_DEPTH,
 };
 
-use crate::any_resolver::AnyResolver;
+use prost::Message;
+
+use crate::any_resolver::{payload, AnyResolver, STRING_LIST};
 use crate::xds::r#type::matcher::v3 as proto_matcher;
 
 /// Load a proto `Matcher` into a runtime `Matcher<Ctx, A>`.
@@ -67,26 +69,43 @@ where
 /// # Supported matcher types
 ///
 /// `MatcherList` (linear first-match-wins) and `MatcherTree` (exact or
-/// longest-prefix map lookup). `MatcherTree.custom_match` is refused by name —
-/// rumi has no caller-supplied tree extension point.
+/// longest-prefix map lookup, or an extension's `custom_match`).
 ///
 /// # Errors
 ///
 /// - [`MatcherError::InvalidConfig`] for missing required fields
 /// - [`MatcherError::UnknownTypeUrl`] if `AnyResolver` can't decode a type
+/// - [`MatcherError::DepthExceeded`] if matchers nest past [`MAX_DEPTH`]
 pub fn convert_matcher(
     matcher: &proto_matcher::Matcher,
     resolver: &AnyResolver,
 ) -> Result<MatcherIr<TypedExtensionConfig>, MatcherError> {
+    convert_matcher_at(matcher, resolver, 1)
+}
+
+/// `depth` bounds this walk itself. A matcher under a tree's `custom_match`
+/// sits in an `Any` of its own, so the decoder's recursion limit starts over
+/// at each one and does not bound the whole.
+fn convert_matcher_at(
+    matcher: &proto_matcher::Matcher,
+    resolver: &AnyResolver,
+    depth: usize,
+) -> Result<MatcherIr<TypedExtensionConfig>, MatcherError> {
+    if depth > MAX_DEPTH {
+        return Err(MatcherError::DepthExceeded {
+            depth,
+            max: MAX_DEPTH,
+        });
+    }
     let kind = match &matcher.matcher_type {
         Some(proto_matcher::matcher::MatcherType::MatcherList(list)) => MatcherKindIr::List(
             list.matchers
                 .iter()
-                .map(|fm| convert_field_matcher(fm, resolver))
+                .map(|fm| convert_field_matcher(fm, resolver, depth))
                 .collect::<Result<Vec<_>, _>>()?,
         ),
         Some(proto_matcher::matcher::MatcherType::MatcherTree(tree)) => {
-            MatcherKindIr::Tree(convert_matcher_tree(tree, resolver)?)
+            MatcherKindIr::Tree(convert_matcher_tree(tree, resolver, depth)?)
         }
         None => {
             return Err(MatcherError::InvalidConfig {
@@ -98,7 +117,7 @@ pub fn convert_matcher(
     let on_no_match = matcher
         .on_no_match
         .as_deref()
-        .map(|om| convert_on_match(om, resolver))
+        .map(|om| convert_on_match(om, resolver, depth))
         .transpose()?;
 
     Ok(MatcherIr { kind, on_no_match })
@@ -112,6 +131,7 @@ pub fn convert_matcher(
 fn convert_matcher_tree(
     tree: &proto_matcher::matcher::MatcherTree,
     resolver: &AnyResolver,
+    depth: usize,
 ) -> Result<MatcherTreeIr<TypedExtensionConfig>, MatcherError> {
     use proto_matcher::matcher::matcher_tree::TreeType;
 
@@ -132,29 +152,33 @@ fn convert_matcher_tree(
         entries.sort_by(|(a, _), (b, _)| a.cmp(b));
         entries
             .into_iter()
-            .map(|(key, om)| convert_on_match(om, resolver).map(|om| (key.clone(), om)))
+            .map(|(key, om)| convert_on_match(om, resolver, depth).map(|om| (key.clone(), om)))
             .collect::<Result<Vec<_>, _>>()
     };
 
     let tree_type = match &tree.tree_type {
         Some(TreeType::ExactMatchMap(map)) => TreeTypeIr::ExactMatchMap(convert_map(map)?),
         Some(TreeType::PrefixMatchMap(map)) => TreeTypeIr::PrefixMatchMap(convert_map(map)?),
-        Some(TreeType::CustomMatch(_)) => {
-            // Refused by name rather than falling into the absent-oneof branch
-            // below: reporting "no map set" for a config that plainly sets one
-            // sends the author looking in the wrong place.
-            return Err(MatcherError::Unsupported {
-                source: "matcherTree: 'customMatch' is not supported; \
-                         use 'exactMatchMap' or 'prefixMatchMap'"
-                    .into(),
-            });
+        Some(TreeType::CustomMatch(ext)) => {
+            let (lookup, entries) = resolver.resolve_tree(ext)?;
+            let entries = entries
+                .into_iter()
+                .map(|(label, om)| {
+                    let om = om.ok_or_else(|| MatcherError::InvalidConfig {
+                        source: format!("matcherTree: customMatch entry {label} has no onMatch"),
+                    })?;
+                    Ok((label, convert_on_match(&om, resolver, depth)?))
+                })
+                .collect::<Result<Vec<_>, _>>()?;
+            TreeTypeIr::Custom { lookup, entries }
         }
         None => {
             // Fail closed. An empty tree matches nothing, so it would fall
             // straight through to onNoMatch and silently turn a deny rule into
             // whatever the fallback says.
             return Err(MatcherError::InvalidConfig {
-                source: "matcherTree: one of 'exactMatchMap' or 'prefixMatchMap' is required"
+                source: "matcherTree: one of 'exactMatchMap', 'prefixMatchMap' or \
+                         'customMatch' is required"
                     .into(),
             });
         }
@@ -169,6 +193,7 @@ fn convert_matcher_tree(
 fn convert_field_matcher(
     fm: &proto_matcher::matcher::matcher_list::FieldMatcher,
     resolver: &AnyResolver,
+    depth: usize,
 ) -> Result<FieldMatcherIr<TypedExtensionConfig>, MatcherError> {
     let predicate = fm
         .predicate
@@ -186,7 +211,7 @@ fn convert_field_matcher(
 
     Ok(FieldMatcherIr {
         predicate: convert_predicate(predicate, resolver)?,
-        on_match: convert_on_match(on_match, resolver)?,
+        on_match: convert_on_match(on_match, resolver, depth)?,
     })
 }
 
@@ -204,10 +229,7 @@ fn convert_predicate(
         })?;
 
     match match_type {
-        MatchType::SinglePredicate(sp) => {
-            let single = convert_single_predicate(sp, resolver)?;
-            Ok(PredicateIr::Single(single))
-        }
+        MatchType::SinglePredicate(sp) => convert_single_predicate(sp, resolver),
         MatchType::OrMatcher(list) => {
             let predicates = list
                 .predicate
@@ -236,7 +258,7 @@ fn convert_predicate(
 fn convert_single_predicate(
     sp: &proto_matcher::matcher::matcher_list::predicate::SinglePredicate,
     resolver: &AnyResolver,
-) -> Result<SinglePredicateIr, MatcherError> {
+) -> Result<PredicateIr, MatcherError> {
     let input_ext = sp
         .input
         .as_ref()
@@ -257,12 +279,9 @@ fn convert_single_predicate(
         })?;
 
     let matcher = match matcher_oneof {
-        ProtoMatcher::ValueMatch(string_matcher) => {
-            let spec = convert_string_matcher(string_matcher)?;
-            ValueMatchIr::BuiltIn {
-                spec,
-                ignore_case: string_matcher.ignore_case,
-            }
+        ProtoMatcher::ValueMatch(string_matcher) => convert_string_matcher(string_matcher)?,
+        ProtoMatcher::CustomMatch(ext) if payload(ext)?.0 == STRING_LIST => {
+            return convert_string_list(input, payload(ext)?.1);
         }
         ProtoMatcher::CustomMatch(ext) => {
             let typed = resolver.resolve(ext)?;
@@ -270,12 +289,39 @@ fn convert_single_predicate(
         }
     };
 
-    Ok(SinglePredicateIr { input, matcher })
+    Ok(PredicateIr::Single(SinglePredicateIr { input, matcher }))
 }
 
-fn convert_string_matcher(
-    sm: &proto_matcher::StringMatcher,
-) -> Result<StringMatchSpec, MatcherError> {
+/// A `ListStringMatcher` is an `or` of string matches on one input, so it
+/// loads as one, and every pattern counts against the budgets (D-079).
+fn convert_string_list(
+    input: TypedExtensionConfig,
+    bytes: &[u8],
+) -> Result<PredicateIr, MatcherError> {
+    let list = proto_matcher::ListStringMatcher::decode(bytes).map_err(|e| {
+        MatcherError::InvalidConfig {
+            source: format!("proto decode failed for {STRING_LIST}: {e}"),
+        }
+    })?;
+    if list.patterns.is_empty() {
+        return Err(MatcherError::InvalidConfig {
+            source: "ListStringMatcher needs at least one of 'patterns'".into(),
+        });
+    }
+    let predicates = list
+        .patterns
+        .iter()
+        .map(|pattern| {
+            Ok(PredicateIr::Single(SinglePredicateIr {
+                input: input.clone(),
+                matcher: convert_string_matcher(pattern)?,
+            }))
+        })
+        .collect::<Result<Vec<_>, MatcherError>>()?;
+    Ok(PredicateIr::Or { predicates })
+}
+
+fn convert_string_matcher(sm: &proto_matcher::StringMatcher) -> Result<ValueMatchIr, MatcherError> {
     use proto_matcher::string_matcher::MatchPattern;
 
     let pattern = sm
@@ -284,25 +330,28 @@ fn convert_string_matcher(
         .ok_or_else(|| MatcherError::InvalidConfig {
             source: "StringMatcher has no match_pattern".into(),
         })?;
-
-    // `ignore_case` belongs to the comparison, not the pattern, so the caller
-    // carries it on `ValueMatchIr::BuiltIn`.
-
-    match pattern {
-        MatchPattern::Exact(s) => Ok(StringMatchSpec::Exact(s.clone())),
-        MatchPattern::Prefix(s) => Ok(StringMatchSpec::Prefix(s.clone())),
-        MatchPattern::Suffix(s) => Ok(StringMatchSpec::Suffix(s.clone())),
-        MatchPattern::Contains(s) => Ok(StringMatchSpec::Contains(s.clone())),
-        MatchPattern::SafeRegex(re) => Ok(StringMatchSpec::Regex(re.regex.clone())),
-        MatchPattern::Custom(_) => Err(MatcherError::Unsupported {
-            source: "Custom StringMatcher extensions not yet supported".into(),
-        }),
-    }
+    let spec = match pattern {
+        MatchPattern::Exact(s) => StringMatchSpec::Exact(s.clone()),
+        MatchPattern::Prefix(s) => StringMatchSpec::Prefix(s.clone()),
+        MatchPattern::Suffix(s) => StringMatchSpec::Suffix(s.clone()),
+        MatchPattern::Contains(s) => StringMatchSpec::Contains(s.clone()),
+        MatchPattern::SafeRegex(re) => StringMatchSpec::Regex(re.regex.clone()),
+        MatchPattern::Custom(_) => {
+            return Err(MatcherError::Unsupported {
+                source: "Custom StringMatcher extensions not yet supported".into(),
+            })
+        }
+    };
+    Ok(ValueMatchIr::BuiltIn {
+        spec,
+        ignore_case: sm.ignore_case,
+    })
 }
 
 fn convert_on_match(
     om: &proto_matcher::matcher::OnMatch,
     resolver: &AnyResolver,
+    depth: usize,
 ) -> Result<OnMatchIr<TypedExtensionConfig>, MatcherError> {
     use proto_matcher::matcher::on_match::OnMatch as ProtoOnMatch;
 
@@ -331,7 +380,7 @@ fn convert_on_match(
             Ok(OnMatchIr::Action { action: typed })
         }
         ProtoOnMatch::Matcher(nested) => {
-            let config = convert_matcher(nested, resolver)?;
+            let config = convert_matcher_at(nested, resolver, depth + 1)?;
             Ok(OnMatchIr::Matcher {
                 matcher: Box::new(config),
             })
@@ -353,7 +402,6 @@ mod tests {
     use super::*;
     use crate::any_resolver::AnyResolverBuilder;
     use crate::xds::core::v3::TypedExtensionConfig;
-    use prost::Message;
 
     fn make_any<T: Message>(type_url: &str, msg: &T) -> prost_types::Any {
         prost_types::Any {
@@ -445,6 +493,49 @@ mod tests {
             }
             other => panic!("expected Action, got {other:?}"),
         }
+    }
+
+    /// Each level is an `Any` inside the last, so no decoder's recursion limit
+    /// sees the whole and only the walk can refuse it.
+    #[test]
+    fn nesting_through_a_custom_tree_is_bounded() {
+        use proto_matcher::{int64_range_matcher::RangeMatcher, matcher as m};
+
+        let resolver = AnyResolverBuilder::new()
+            .register_core_matchers()
+            .register::<crate::xuma::core::v1::MapInput>("xuma.core.v1.MapInput")
+            .build();
+        let mut matcher = proto_matcher::Matcher::default();
+        for _ in 0..5_000 {
+            let ranges = proto_matcher::Int64RangeMatcher {
+                range_matchers: vec![RangeMatcher {
+                    ranges: vec![crate::xds::r#type::v3::Int64Range { start: 0, end: 1 }],
+                    on_match: Some(m::OnMatch {
+                        keep_matching: false,
+                        on_match: Some(m::on_match::OnMatch::Matcher(Box::new(matcher))),
+                    }),
+                }],
+            };
+            matcher = proto_matcher::Matcher {
+                on_no_match: None,
+                matcher_type: Some(m::MatcherType::MatcherTree(m::MatcherTree {
+                    input: Some(make_ext(
+                        "n",
+                        "xuma.core.v1.MapInput",
+                        &crate::xuma::core::v1::MapInput::default(),
+                    )),
+                    tree_type: Some(m::matcher_tree::TreeType::CustomMatch(make_ext(
+                        "ranges",
+                        "xds.type.matcher.v3.Int64RangeMatcher",
+                        &ranges,
+                    ))),
+                })),
+            };
+        }
+        assert!(matches!(
+            convert_matcher(&matcher, &resolver),
+            Err(MatcherError::DepthExceeded { .. })
+        ));
     }
 
     #[test]

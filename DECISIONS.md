@@ -8,6 +8,47 @@ in `scratch/` and gets summarized here.
 
 ---
 
+## 2026-12-27 · Parity with the xDS matchers
+
+### D-079 · A tree's `customMatch` is an extension point; a string list loads as an `or`
+
+**Vocabulary (D-067).** A **tree lookup** (`TreeLookup`) picks entries of a
+`matcherTree` by a rule of its own. An **entry** is one `OnMatch` in a tree,
+with the key or ranges that select it.
+
+**Decided.**
+
+1. `matcherTree.customMatch` loads through the registry. A lookup is given the
+   input's value and answers with positions, in the order to try them. The
+   tree holds the `OnMatch`es and evaluates them.
+2. `xds.type.matcher.v3.Int64RangeMatcher` is built in, in every domain. The
+   first entry in the list that holds the number is taken; if a nested matcher
+   under it matches nothing, the next that holds the number is tried.
+3. `xds.type.matcher.v3.ListStringMatcher` in a predicate's `customMatch`
+   loads as an `or` of its patterns on the same input.
+4. The `Int32` and `Double` range matchers are not built. The engine reads one
+   integer type and no float.
+
+**Why.** `customMatch` is a `TypedExtensionConfig`, the seam xDS gives to
+extensions, and refusing it closed one of the four. Envoy's version hands the
+extension the whole subtree to build and evaluate. Keeping the outcomes in the
+tree means an extension cannot skip the depth limit, the cost budget,
+`required` or the trace, and has one question to answer. Item 2's fall-through
+is what Envoy's IP range tree does and what D-055 decided for prefixes; xDS
+says only that the first is taken. Item 3 needs no matcher of its own, each
+pattern counts against the budgets, and a trace shows which one matched.
+
+**What it entails.** An entry's `OnMatch` holds `Any`s inside the payload of
+another, so that payload is walked when a document is packed, and the
+converter bounds its own depth: a decoder's recursion limit starts over at
+each nested `Any`. A lookup declares its cost, and every range counts as one
+predicate, so one evaluation reaches 256 of them.
+
+**Revisit if.** A rule needs more ranges than that; then the lookup sorts them
+and its cost falls to the search.
+
+---
+
 ## 2026-12-25 · Matching numbers
 
 ### D-078 · Integers match through `Int64Matcher`, shaped like Envoy's `DoubleMatcher`
@@ -36,7 +77,7 @@ are `greater_than` and `less_than` one step over.
 `DoubleMatcher`: `MatchingData` has no float, so no input could feed one.
 
 **Next.** `matcherTree.customMatch` with the range tree, then
-`ListStringMatcher`. `IPMatcher` and `ServerNameMatcher` follow with an input
+`ListStringMatcher` (both D-079). `IPMatcher` and `ServerNameMatcher` follow with an input
 that reads an address or a server name, which no domain has today.
 
 **Revisit if.** xDS or Envoy publishes an integer matcher for a single

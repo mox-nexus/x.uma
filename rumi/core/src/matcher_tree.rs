@@ -1,7 +1,8 @@
-//! `MatcherTree` — map-based matching with O(1) exact and O(k) prefix lookup.
+//! `MatcherTree` — one lookup in place of a list of predicates.
 //!
 //! Implements the xDS `MatcherTree` semantics: extract a key via `DataInput`,
-//! then look it up in either an exact map (hash) or a prefix map (radix tree).
+//! then look it up in an exact map (hash), a prefix map (radix tree) or a
+//! [`TreeLookup`] an extension supplies.
 //!
 //! # No fallback lives here
 //!
@@ -10,7 +11,7 @@
 //! would put two fallbacks on one condition with no stated precedence. See
 //! `DECISIONS.md` D-044.
 
-use crate::{radix_tree::RadixTree, DataInput, MatcherError, OnMatch};
+use crate::{radix_tree::RadixTree, DataInput, MatcherError, MatchingData, OnMatch, TreeLookup};
 use std::collections::HashMap;
 use std::fmt::Debug;
 
@@ -27,6 +28,7 @@ use std::fmt::Debug;
 /// - `ExactMatch` — O(1) hash map lookup
 /// - `PrefixMatch` — O(k) radix tree lookup, longest prefix first; a nested miss
 ///   tries the next shorter prefix (D-055)
+/// - `Custom` — whatever a [`TreeLookup`] selects (D-079)
 pub enum MatcherTree<Ctx, A: Clone + Send + Sync + 'static> {
     /// O(1) exact string lookup.
     ExactMatch {
@@ -47,6 +49,18 @@ pub enum MatcherTree<Ctx, A: Clone + Send + Sync + 'static> {
         /// Radix tree mapping prefixes to outcomes.
         tree: RadixTree<OnMatch<Ctx, A>>,
     },
+
+    /// Lookup by an extension, xDS `custom_match`.
+    Custom {
+        /// Extracts the value to look up from context.
+        input: Box<dyn DataInput<Ctx>>,
+        /// Whether an absent value leaves the tree undecided (D-069).
+        required: bool,
+        /// Picks entries by position.
+        lookup: Box<dyn TreeLookup>,
+        /// The outcomes, each with the label a trace shows for it.
+        entries: Vec<(String, OnMatch<Ctx, A>)>,
+    },
 }
 
 impl<Ctx, A: Clone + Send + Sync + 'static> MatcherTree<Ctx, A> {
@@ -63,7 +77,7 @@ impl<Ctx, A: Clone + Send + Sync + 'static> MatcherTree<Ctx, A> {
         K: Into<String>,
         I: IntoIterator<Item = (K, OnMatch<Ctx, A>)>,
     {
-        Self::require_string_input(input.as_ref())?;
+        Self::require_type(input.as_ref(), &["string"])?;
 
         let mut map = HashMap::new();
         for (key, on_match) in entries {
@@ -90,7 +104,7 @@ impl<Ctx, A: Clone + Send + Sync + 'static> MatcherTree<Ctx, A> {
         K: Into<String>,
         I: IntoIterator<Item = (K, OnMatch<Ctx, A>)>,
     {
-        Self::require_string_input(input.as_ref())?;
+        Self::require_type(input.as_ref(), &["string"])?;
 
         let mut tree = RadixTree::new();
         for (key, on_match) in entries {
@@ -109,12 +123,35 @@ impl<Ctx, A: Clone + Send + Sync + 'static> MatcherTree<Ctx, A> {
         })
     }
 
+    /// Create a tree whose entries `lookup` picks by position. Each entry
+    /// carries the label a trace shows for it.
+    ///
+    /// # Errors
+    ///
+    /// [`MatcherError::IncompatibleTypes`] if the lookup cannot read what the
+    /// input produces.
+    pub fn custom(
+        input: Box<dyn DataInput<Ctx>>,
+        lookup: Box<dyn TreeLookup>,
+        entries: Vec<(String, OnMatch<Ctx, A>)>,
+    ) -> Result<Self, MatcherError> {
+        Self::require_type(input.as_ref(), lookup.supported_types())?;
+        Ok(Self::Custom {
+            input,
+            required: false,
+            lookup,
+            entries,
+        })
+    }
+
     /// Mark the key as required: absent, the tree is undecided and its
     /// matcher's `on_no_match` does not fire (D-069).
     #[must_use]
     pub fn with_required_input(mut self, required: bool) -> Self {
         match &mut self {
-            Self::ExactMatch { required: r, .. } | Self::PrefixMatch { required: r, .. } => {
+            Self::ExactMatch { required: r, .. }
+            | Self::PrefixMatch { required: r, .. }
+            | Self::Custom { required: r, .. } => {
                 *r = required;
             }
         }
@@ -123,45 +160,65 @@ impl<Ctx, A: Clone + Send + Sync + 'static> MatcherTree<Ctx, A> {
 
     fn input_required(&self) -> bool {
         match self {
-            Self::ExactMatch { required, .. } | Self::PrefixMatch { required, .. } => *required,
+            Self::ExactMatch { required, .. }
+            | Self::PrefixMatch { required, .. }
+            | Self::Custom { required, .. } => *required,
         }
     }
 
-    /// A tree looks its key up as a string, so a non-string input never matches.
-    fn require_string_input(input: &dyn DataInput<Ctx>) -> Result<(), MatcherError> {
-        if input.data_type() == "string" {
+    /// An input the lookup cannot read would never match.
+    fn require_type(
+        input: &dyn DataInput<Ctx>,
+        supported: &[&'static str],
+    ) -> Result<(), MatcherError> {
+        if supported.contains(&input.data_type()) {
             return Ok(());
         }
         Err(MatcherError::IncompatibleTypes {
             input_type: input.data_type().to_string(),
-            matcher_types: vec!["string".to_string()],
+            matcher_types: supported.iter().map(ToString::to_string).collect(),
         })
     }
 
-    /// The lookup key for this context, if the input produced a usable string.
-    fn key(&self, ctx: &Ctx) -> Option<String> {
-        let input = match self {
-            Self::ExactMatch { input, .. } | Self::PrefixMatch { input, .. } => input,
-        };
-        input.get(ctx)?.as_str().map(ToOwned::to_owned)
+    /// The value to look up for this context. A map is keyed by strings, so
+    /// for one anything else is absent.
+    pub(crate) fn key(&self, ctx: &Ctx) -> Option<MatchingData> {
+        match self {
+            Self::ExactMatch { input, .. } | Self::PrefixMatch { input, .. } => {
+                input.get(ctx).filter(|value| value.as_str().is_some())
+            }
+            Self::Custom { input, .. } => input.get(ctx),
+        }
     }
 
     /// The entries a key selects, in the order they are tried, each with the
-    /// key that won it.
+    /// key that won it, or for a custom tree its label.
     ///
     /// An exact map yields at most one. A prefix tree yields every matching
     /// prefix, longest first, because a nested matcher that produces nothing
     /// hands the lookup to the next shorter prefix (D-055). Split out from
     /// [`evaluate`](Self::evaluate) so the traced path reuses the same
     /// decision rather than reimplementing it.
-    fn candidates<'a>(&'a self, key: &'a str) -> Vec<(&'a str, &'a OnMatch<Ctx, A>)> {
+    pub(crate) fn candidates<'a>(
+        &'a self,
+        key: &'a MatchingData,
+    ) -> Vec<(&'a str, &'a OnMatch<Ctx, A>)> {
+        let text = key.as_str().unwrap_or_default();
         match self {
             Self::ExactMatch { map, .. } => map
-                .get_key_value(key)
+                .get_key_value(text)
                 .map(|(k, on_match)| (k.as_str(), on_match))
                 .into_iter()
                 .collect(),
-            Self::PrefixMatch { tree, .. } => tree.find_all_prefix_entries(key),
+            Self::PrefixMatch { tree, .. } => tree.find_all_prefix_entries(text),
+            Self::Custom {
+                lookup, entries, ..
+            } => lookup
+                .select(key)
+                .into_iter()
+                .filter_map(|i| entries.get(i))
+                .map(|(label, on_match)| (label.as_str(), on_match))
+                .collect(),
         }
     }
 
@@ -199,18 +256,8 @@ impl<Ctx, A: Clone + Send + Sync + 'static> MatcherTree<Ctx, A> {
         match self {
             Self::ExactMatch { input, .. } => (crate::TreeKind::Exact, format!("{input:?}")),
             Self::PrefixMatch { input, .. } => (crate::TreeKind::Prefix, format!("{input:?}")),
+            Self::Custom { input, .. } => (crate::TreeKind::Custom, format!("{input:?}")),
         }
-    }
-
-    pub(crate) fn trace_key(&self, ctx: &Ctx) -> Option<String> {
-        self.key(ctx)
-    }
-
-    pub(crate) fn trace_candidates<'a>(
-        &'a self,
-        key: &'a str,
-    ) -> Vec<(&'a str, &'a OnMatch<Ctx, A>)> {
-        self.candidates(key)
     }
 
     /// Number of configured entries.
@@ -218,6 +265,7 @@ impl<Ctx, A: Clone + Send + Sync + 'static> MatcherTree<Ctx, A> {
         match self {
             Self::ExactMatch { map, .. } => map.len(),
             Self::PrefixMatch { tree, .. } => tree.len(),
+            Self::Custom { entries, .. } => entries.len(),
         }
     }
 
@@ -231,6 +279,7 @@ impl<Ctx, A: Clone + Send + Sync + 'static> MatcherTree<Ctx, A> {
         match self {
             Self::ExactMatch { map, .. } => Box::new(map.values()),
             Self::PrefixMatch { tree, .. } => Box::new(tree.values()),
+            Self::Custom { entries, .. } => Box::new(entries.iter().map(|(_, om)| om)),
         }
     }
 
@@ -251,11 +300,15 @@ impl<Ctx, A: Clone + Send + Sync + 'static> MatcherTree<Ctx, A> {
 
     /// The dearest entry one lookup can evaluate, or for a prefix tree the
     /// dearest chain of prefixes, since a miss falls through to the next
-    /// shorter one (D-055).
+    /// shorter one (D-055). A custom lookup may select every entry, so it costs
+    /// them all, and its own comparisons.
     pub(crate) fn path_cost(&self) -> usize {
         match self {
             Self::ExactMatch { map, .. } => map.values().map(OnMatch::path_cost).max().unwrap_or(0),
             Self::PrefixMatch { tree, .. } => tree.max_chain_cost(&OnMatch::path_cost),
+            Self::Custom {
+                lookup, entries, ..
+            } => lookup.cost() + entries.iter().map(|(_, om)| om.path_cost()).sum::<usize>(),
         }
     }
 
@@ -291,6 +344,11 @@ impl<Ctx, A: Clone + Send + Sync + Debug + 'static> Debug for MatcherTree<Ctx, A
                 .field("input", input)
                 .field("tree", tree)
                 .finish(),
+            Self::Custom { input, lookup, .. } => f
+                .debug_struct("Custom")
+                .field("input", input)
+                .field("lookup", lookup)
+                .finish(),
         }
     }
 }
@@ -298,7 +356,6 @@ impl<Ctx, A: Clone + Send + Sync + Debug + 'static> Debug for MatcherTree<Ctx, A
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::MatchingData;
 
     #[derive(Debug, Clone)]
     struct TestContext {

@@ -183,6 +183,7 @@ fn info(args: &[OsString]) -> Result<ExitCode, String> {
         for (label, names) in [
             ("inputs", domain.inputs()),
             ("matchers", domain.matchers()),
+            ("tree matchers", domain.trees()),
             ("actions", domain.actions()),
             ("agent hosts", &hosts),
         ] {

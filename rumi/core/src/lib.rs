@@ -81,6 +81,7 @@ mod predicate;
 mod radix_tree;
 mod string_match;
 mod trace;
+mod tree_lookup;
 
 #[cfg(feature = "registry")]
 mod ir;
@@ -97,6 +98,7 @@ pub use on_match::OnMatch;
 pub use predicate::{MatchResult, Predicate, SinglePredicate};
 pub use radix_tree::RadixTree;
 pub use string_match::StringMatchSpec;
+pub use tree_lookup::{Int64RangeLookup, TreeLookup};
 
 #[cfg(feature = "registry")]
 pub use ir::{
@@ -106,7 +108,7 @@ pub use ir::{
 #[cfg(feature = "registry")]
 pub use registry::{
     register_core_matchers, ActionFactory, ActionRegistry, ActionRegistryBuilder, DataInputFactory,
-    InputMatcherFactory, Registry, RegistryBuilder,
+    InputMatcherFactory, Registry, RegistryBuilder, TreeLookupFactory,
 };
 
 pub use trace::{

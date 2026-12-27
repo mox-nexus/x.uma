@@ -531,6 +531,9 @@ impl InputMatcher for StringMatcher {
 // ═══════════════════════════════════════════════════════════════════════════════
 
 #[cfg(feature = "registry")]
+pub(crate) use into_input_matcher::Int64RangeConfig;
+
+#[cfg(feature = "registry")]
 mod into_input_matcher {
     use super::{BoolMatcher, InputMatcher, Int64Matcher, StringMatcher};
     use crate::registry::InputMatcherFactory;

@@ -35,7 +35,7 @@ use rumi_core::{
 };
 use serde_json::{json, Value};
 
-use crate::any_resolver::{AnyResolver, AnyResolverBuilder};
+use crate::any_resolver::{AnyResolver, AnyResolverBuilder, STRING_LIST};
 use crate::convert::convert_matcher;
 use crate::index::{index_actions, ActionIndex};
 use crate::protojson::parse_matcher_str;
@@ -51,6 +51,7 @@ pub struct Domain {
     name: &'static str,
     inputs: Vec<String>,
     matchers: Vec<String>,
+    trees: Vec<String>,
     actions: Vec<String>,
     hosts: Vec<&'static dyn HostAdapter>,
     load: Loader,
@@ -66,10 +67,14 @@ impl Domain {
         resolver: AnyResolver,
         read: fn(Value) -> Result<Ctx, ContextError>,
     ) -> Self {
+        let mut matchers = registry.matcher_type_urls();
+        // The converter reads this one itself, so no registry holds it.
+        matchers.extend(resolver.contains(STRING_LIST).then_some(STRING_LIST));
         Self {
             name,
             inputs: sorted(registry.input_type_urls()),
-            matchers: sorted(registry.matcher_type_urls()),
+            matchers: sorted(matchers),
+            trees: sorted(registry.tree_type_urls()),
             actions: sorted(actions.type_urls()),
             hosts: Vec::new(),
             load: Box::new(move |document| {
@@ -104,10 +109,16 @@ impl Domain {
         &self.inputs
     }
 
-    /// The custom matcher types a config may name, sorted.
+    /// The types a predicate's `customMatch` may name, sorted.
     #[must_use]
     pub fn matchers(&self) -> &[String] {
         &self.matchers
+    }
+
+    /// The types a tree's `customMatch` may name, sorted.
+    #[must_use]
+    pub fn trees(&self) -> &[String] {
+        &self.trees
     }
 
     /// The action types a config may name, sorted.
@@ -684,7 +695,6 @@ pub fn named_actions() -> ActionRegistry<()> {
 #[must_use]
 pub fn core_types() -> AnyResolverBuilder {
     AnyResolverBuilder::new()
-        .register::<crate::xuma::core::v1::BoolMatcher>("xuma.core.v1.BoolMatcher")
-        .register::<crate::xuma::core::v1::Int64Matcher>("xuma.core.v1.Int64Matcher")
+        .register_core_matchers()
         .register::<crate::xuma::core::v1::NamedAction>("xuma.core.v1.NamedAction")
 }
