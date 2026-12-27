@@ -47,6 +47,8 @@ an 8 MB pattern against an 8 KB limit.
 | `MAX_DOCUMENT_PREDICATES` | 65,536 | predicates in one document, across nesting and tree entries | the registry as it loads |
 | `MAX_REGEXES` | 64 | compiled regexes in one document | the registry as it loads |
 | `REGEX_SIZE_LIMIT`, `REGEX_DFA_SIZE_LIMIT` | 1 MiB each | one regex's program and its per-thread DFA cache | `RegexBuilder`, so regex memory is count × 2 MiB |
+| CEL expression | 8,192 bytes, 32 levels | one expression's source and its nesting | `CelMatcher` constructor |
+| CEL `MAX_ITERATIONS` | 1,000 | loop iterations in one evaluation of one expression, nested loops included | the CEL interpreter |
 | `MAX_DOCUMENT_BYTES` | 1 MiB | a config document, before parsing | every reader: the `xuma` command and both bindings |
 | config nesting | 128 | JSON/YAML object depth before a matcher exists | both parsers, and the protojson walk |
 
@@ -69,6 +71,20 @@ input length.
 it. Compiled program size grows as the product of nested repetition counts, so
 the twenty characters of `((a{100}){100}){100}` describe a very large program.
 `REGEX_SIZE_LIMIT` refuses it at compile time.
+
+**A CEL expression cannot multiply a value.** Nothing inside a loop may build
+one: `map`, `+` and any list or map that is not all literals are refused there
+when the config loads, and a loop runs over a part of the payload, not over
+something computed. A value is then at most the expression's length times the
+payload's size in memory, which can be thirty times its size as JSON.
+
+**Time is bounded, but not small.** An evaluation costs at most its iterations
+times the expression's length times the payload's size, and for `matches` times
+the compiled size of the regex too. Most regexes are far below that. One with a
+large counted repetition is not: `[ab]*a[ab]{2000}c` took 0.1 s on 10 kB of
+text, so a list of 300 such texts would take about half a minute, and both agent
+hosts read a hook that times out as permission. Keep counted repetitions small,
+and cap the payload where you can.
 
 ### Known gaps
 

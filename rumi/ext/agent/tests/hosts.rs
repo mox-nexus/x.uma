@@ -13,7 +13,8 @@ const ANTIGRAVITY: &[u8] = include_bytes!("payloads/antigravity_pre_tool_use.jso
 const REASON: &str = "no";
 
 /// What an adapter says when a `required` value was absent.
-const UNDECIDED: &str = "the rules could not decide: a value they require is absent";
+const UNDECIDED: &str =
+    "the rules could not decide: a value they need is missing, or an expression failed";
 
 fn host_adapter(name: &str) -> &'static dyn HostAdapter {
     let agent = rumi_agent::domain();

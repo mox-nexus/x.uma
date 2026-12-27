@@ -1,9 +1,9 @@
 [workspace]
 resolver = "2"
-members = ["core", "config", "ext/test", "ext/http", "ext/agent", "cli", "docs-tests", "crusts/python", "crusts/wasm"]
+members = ["core", "config", "ext/test", "ext/http", "ext/agent", "ext/cel", "cli", "docs-tests", "crusts/python", "crusts/wasm"]
 
 # Proto, crusts use specialized build tools — test individually, not via cargo test
-default-members = ["core", "ext/test", "ext/http", "ext/agent", "cli", "docs-tests"]
+default-members = ["core", "ext/test", "ext/http", "ext/agent", "ext/cel", "cli", "docs-tests"]
 
 [workspace.package]
 version = "0.1.0-alpha.1"
@@ -17,6 +17,7 @@ authors = ["Yashodeep Vyas"]
 rumi-core = { path = "core", version = "0.1.0-alpha.1" }
 rumi-config = { path = "config", version = "0.1.0-alpha.1" }
 rumi-agent = { path = "ext/agent", version = "0.1.0-alpha.1" }
+rumi-cel = { path = "ext/cel", version = "0.1.0-alpha.1" }
 rumi-http = { path = "ext/http", version = "0.1.0-alpha.1", default-features = false }
 rumi-test = { path = "ext/test", version = "0.1.0-alpha.1" }
 

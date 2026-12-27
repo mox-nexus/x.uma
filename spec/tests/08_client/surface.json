@@ -1236,6 +1236,284 @@
           }
         }
       ]
+    },
+    {
+      "name": "agent_cel",
+      "domain": "agent",
+      "config": {
+        "matcherList": {
+          "matchers": [
+            {
+              "predicate": {
+                "singlePredicate": {
+                  "input": {
+                    "name": "event",
+                    "typedConfig": {
+                      "@type": "type.googleapis.com/xuma.agent.v1.CelInput"
+                    }
+                  },
+                  "customMatch": {
+                    "name": "cel",
+                    "typedConfig": {
+                      "@type": "type.googleapis.com/xds.type.matcher.v3.CelMatcher",
+                      "exprMatch": {
+                        "celExprString": "host == 'claude_code' && payload.claude_code.tool_name == 'Bash' && payload.claude_code.tool_input.command.matches('^git push .*--force')"
+                      }
+                    }
+                  }
+                }
+              },
+              "onMatch": {
+                "action": {
+                  "name": "force-push",
+                  "typedConfig": {
+                    "@type": "type.googleapis.com/xuma.agent.v1.Decision",
+                    "verdict": "VERDICT_DENY",
+                    "reason": "force-push"
+                  }
+                }
+              }
+            },
+            {
+              "predicate": {
+                "singlePredicate": {
+                  "input": {
+                    "name": "event",
+                    "typedConfig": {
+                      "@type": "type.googleapis.com/xuma.agent.v1.CelInput"
+                    }
+                  },
+                  "customMatch": {
+                    "name": "cel",
+                    "typedConfig": {
+                      "@type": "type.googleapis.com/xds.type.matcher.v3.CelMatcher",
+                      "exprMatch": {
+                        "celExprString": "host == 'claude_code' && payload.claude_code.tool_name == 'Bash' && payload.claude_code.tool_input.timeout > 1000"
+                      }
+                    }
+                  }
+                }
+              },
+              "onMatch": {
+                "action": {
+                  "name": "slow",
+                  "typedConfig": {
+                    "@type": "type.googleapis.com/xuma.agent.v1.Decision",
+                    "verdict": "VERDICT_ASK",
+                    "reason": "slow"
+                  }
+                }
+              }
+            },
+            {
+              "predicate": {
+                "singlePredicate": {
+                  "input": {
+                    "name": "event",
+                    "typedConfig": {
+                      "@type": "type.googleapis.com/xuma.agent.v1.CelInput"
+                    }
+                  },
+                  "customMatch": {
+                    "name": "cel",
+                    "typedConfig": {
+                      "@type": "type.googleapis.com/xds.type.matcher.v3.CelMatcher",
+                      "exprMatch": {
+                        "celExprString": "payload.claude_code.edits.exists(e, e.path.endsWith('.env'))"
+                      }
+                    }
+                  }
+                }
+              },
+              "onMatch": {
+                "action": {
+                  "name": "secrets",
+                  "typedConfig": {
+                    "@type": "type.googleapis.com/xuma.agent.v1.Decision",
+                    "verdict": "VERDICT_DENY",
+                    "reason": "secrets"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      },
+      "cases": [
+        {
+          "context": {
+            "host": "claude_code",
+            "event": "tool_call",
+            "payload": {
+              "claude_code": {
+                "tool_name": "Bash",
+                "tool_input": {
+                  "command": "git push origin --force",
+                  "timeout": 5
+                }
+              }
+            }
+          },
+          "result": {
+            "kind": "action",
+            "action": {
+              "index": 0,
+              "name": "force-push",
+              "type_url": "xuma.agent.v1.Decision",
+              "config": {
+                "verdict": "VERDICT_DENY",
+                "reason": "force-push"
+              }
+            },
+            "fallback": false
+          },
+          "steps": [
+            [
+              0,
+              "matched"
+            ]
+          ]
+        },
+        {
+          "context": {
+            "host": "claude_code",
+            "event": "tool_call",
+            "payload": {
+              "claude_code": {
+                "tool_name": "Bash",
+                "tool_input": {
+                  "command": "ls",
+                  "timeout": 5000
+                }
+              }
+            }
+          },
+          "result": {
+            "kind": "action",
+            "action": {
+              "index": 1,
+              "name": "slow",
+              "type_url": "xuma.agent.v1.Decision",
+              "config": {
+                "verdict": "VERDICT_ASK",
+                "reason": "slow"
+              }
+            },
+            "fallback": false
+          },
+          "steps": [
+            [
+              0,
+              "no_match"
+            ],
+            [
+              1,
+              "matched"
+            ]
+          ]
+        },
+        {
+          "context": {
+            "host": "claude_code",
+            "event": "tool_call",
+            "payload": {
+              "claude_code": {
+                "tool_name": "Edit",
+                "edits": [
+                  {
+                    "path": "a.rs"
+                  },
+                  {
+                    "path": "b/.env"
+                  }
+                ]
+              }
+            }
+          },
+          "result": {
+            "kind": "action",
+            "action": {
+              "index": 2,
+              "name": "secrets",
+              "type_url": "xuma.agent.v1.Decision",
+              "config": {
+                "verdict": "VERDICT_DENY",
+                "reason": "secrets"
+              }
+            },
+            "fallback": false
+          },
+          "steps": [
+            [
+              0,
+              "no_match"
+            ],
+            [
+              1,
+              "no_match"
+            ],
+            [
+              2,
+              "matched"
+            ]
+          ]
+        },
+        {
+          "context": {
+            "host": "claude_code",
+            "event": "tool_call",
+            "payload": {
+              "claude_code": {
+                "tool_name": "Edit",
+                "edits": []
+              }
+            }
+          },
+          "result": {
+            "kind": "no_match",
+            "action": null,
+            "fallback": false
+          },
+          "steps": [
+            [
+              0,
+              "no_match"
+            ],
+            [
+              1,
+              "no_match"
+            ],
+            [
+              2,
+              "no_match"
+            ]
+          ]
+        },
+        {
+          "context": {
+            "host": "claude_code",
+            "event": "tool_call",
+            "payload": {
+              "claude_code": {
+                "tool_name": "Bash",
+                "tool_input": {}
+              }
+            }
+          },
+          "result": {
+            "kind": "undecided",
+            "action": null,
+            "fallback": false
+          },
+          "steps": [
+            [
+              0,
+              "undecided"
+            ]
+          ]
+        }
+      ],
+      "bad_contexts": []
     }
   ],
   "refused": [
@@ -1678,6 +1956,92 @@
         }
       },
       "reason": "UNSUPPORTED",
+      "metadata": {}
+    },
+    {
+      "name": "cel_does_not_parse",
+      "domain": "agent",
+      "config": {
+        "matcherList": {
+          "matchers": [
+            {
+              "predicate": {
+                "singlePredicate": {
+                  "input": {
+                    "name": "event",
+                    "typedConfig": {
+                      "@type": "type.googleapis.com/xuma.agent.v1.CelInput"
+                    }
+                  },
+                  "customMatch": {
+                    "name": "cel",
+                    "typedConfig": {
+                      "@type": "type.googleapis.com/xds.type.matcher.v3.CelMatcher",
+                      "exprMatch": {
+                        "celExprString": "host =="
+                      }
+                    }
+                  }
+                }
+              },
+              "onMatch": {
+                "action": {
+                  "name": "x",
+                  "typedConfig": {
+                    "@type": "type.googleapis.com/xuma.agent.v1.Decision",
+                    "verdict": "VERDICT_DENY",
+                    "reason": "x"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      },
+      "reason": "DOCUMENT_INVALID",
+      "metadata": {}
+    },
+    {
+      "name": "cel_loop_over_a_computed_value",
+      "domain": "agent",
+      "config": {
+        "matcherList": {
+          "matchers": [
+            {
+              "predicate": {
+                "singlePredicate": {
+                  "input": {
+                    "name": "event",
+                    "typedConfig": {
+                      "@type": "type.googleapis.com/xuma.agent.v1.CelInput"
+                    }
+                  },
+                  "customMatch": {
+                    "name": "cel",
+                    "typedConfig": {
+                      "@type": "type.googleapis.com/xds.type.matcher.v3.CelMatcher",
+                      "exprMatch": {
+                        "celExprString": "[host].map(x, x + x).exists(y, y == '')"
+                      }
+                    }
+                  }
+                }
+              },
+              "onMatch": {
+                "action": {
+                  "name": "x",
+                  "typedConfig": {
+                    "@type": "type.googleapis.com/xuma.agent.v1.Decision",
+                    "verdict": "VERDICT_DENY",
+                    "reason": "x"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      },
+      "reason": "DOCUMENT_INVALID",
       "metadata": {}
     }
   ]

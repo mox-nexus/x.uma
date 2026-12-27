@@ -94,7 +94,7 @@ features:
 # and their API is documented by their stubs.
 [doc('Build and open the Rust API docs for the published crates')]
 doc:
-    cargo doc --manifest-path rumi/Cargo.toml --no-deps -p rumi-core -p rumi-config -p rumi-http -p rumi-agent -p xuma --open
+    cargo doc --manifest-path rumi/Cargo.toml --no-deps -p rumi-core -p rumi-config -p rumi-http -p rumi-cel -p rumi-agent -p xuma --open
 
 # Rebuild on change
 watch:
@@ -222,7 +222,7 @@ readme-agreement:
 # which include unpublished crates and omit rumi-config.
 [doc('Generate the Rust API docs for the published crates')]
 docs-rust:
-    cargo doc --manifest-path rumi/Cargo.toml --no-deps -p rumi-core -p rumi-config -p rumi-http -p rumi-agent -p xuma
+    cargo doc --manifest-path rumi/Cargo.toml --no-deps -p rumi-core -p rumi-config -p rumi-http -p rumi-cel -p rumi-agent -p xuma
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # Benchmarks

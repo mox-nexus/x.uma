@@ -433,8 +433,8 @@ impl LoadBudget {
         Ok(())
     }
 
-    fn regex(&mut self) -> Result<(), MatcherError> {
-        self.regexes += 1;
+    fn regexes(&mut self, count: usize) -> Result<(), MatcherError> {
+        self.regexes += count;
         if self.regexes > crate::MAX_REGEXES {
             return Err(MatcherError::TooManyRegexes {
                 count: self.regexes,
@@ -760,7 +760,7 @@ impl<Ctx: 'static> Registry<Ctx> {
             ..
         } = &config.matcher
         {
-            budget.regex()?;
+            budget.regexes(1)?;
         }
         let input_factory = self
             .input_factories
@@ -790,7 +790,9 @@ impl<Ctx: 'static> Registry<Ctx> {
                             available: self.matcher_factories.keys().cloned().collect(),
                         }
                     })?;
-                matcher_factory(&tc.config)?
+                let matcher = matcher_factory(&tc.config)?;
+                budget.regexes(matcher.regexes())?;
+                matcher
             }
         };
 

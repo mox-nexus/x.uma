@@ -58,16 +58,9 @@ pub mod xds {
 // ═══════════════════════════════════════════════════════════════════════════════
 // Transitive xDS dependency stubs
 //
-// CelExpression references cel::expr::ParsedExpr and
-// google::api::expr::v1alpha1::ParsedExpr. These are stub types
-// satisfying the structural requirements without pulling in the
-// full CEL/Google API proto trees.
-//
-// When full CEL support is needed, generate with:
-//   buf generate buf.build/google/cel-spec --path cel/expr --template buf.gen.rust.yaml
-//   buf generate buf.build/googleapis/googleapis --path google/api/expr/v1alpha1 \
-//     --path google/rpc/status.proto --template buf.gen.rust.yaml
-// Then replace these stubs with the generated includes.
+// xDS CelExpression can carry a parsed or checked tree in place of its text.
+// `rumi-cel` reads only the text and refuses the others, so these types hold
+// their place in the message and no more.
 // ═══════════════════════════════════════════════════════════════════════════════
 
 pub mod cel {

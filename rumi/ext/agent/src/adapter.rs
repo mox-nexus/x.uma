@@ -72,7 +72,9 @@ impl<'a> Row<'a> {
                     _ => Self::Deny(reason),
                 }
             }
-            Ok(_) => Self::Deny("the rules could not decide: a value they require is absent"),
+            Ok(_) => Self::Deny(
+                "the rules could not decide: a value they need is missing, or an expression failed",
+            ),
         }
     }
 }

@@ -55,6 +55,12 @@ pub trait InputMatcher: Send + Sync + Debug {
     fn supported_types(&self) -> &[&'static str] {
         &["string"]
     }
+
+    /// How many regexes this matcher holds, counted against
+    /// [`MAX_REGEXES`](crate::MAX_REGEXES) when a config loads.
+    fn regexes(&self) -> usize {
+        0
+    }
 }
 
 // Blanket implementation for boxed InputMatchers
@@ -66,6 +72,10 @@ impl InputMatcher for Box<dyn InputMatcher> {
 
     fn supported_types(&self) -> &[&'static str] {
         (**self).supported_types()
+    }
+
+    fn regexes(&self) -> usize {
+        (**self).regexes()
     }
 }
 

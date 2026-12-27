@@ -33,7 +33,7 @@ to one domain, and its types say which. `xuma info` lists them all.
 |---|---|---|
 | `kv` | `{"role": "admin", "age": 41}` | `xuma.core.v1.MapInput{key, type, required}` |
 | `http` | `{"headers": {":method": "GET", ":path": "/api?x=1", "accept": "text/html"}}` | `xuma.http.v1.MethodInput`, `PathInput` (without the query), `HeaderInput{name}`, `QueryParamInput{name}`, `AuthorityInput`, `SchemeInput` |
-| `agent` | `{"host": "claude_code", "event": "tool_call", "payload": {"claude_code": {...}}}` | `xuma.agent.v1.FieldInput{path, type, required}` |
+| `agent` | `{"host": "claude_code", "event": "tool_call", "payload": {"claude_code": {...}}}` | `xuma.agent.v1.FieldInput{path, type, required}`, `xuma.agent.v1.CelInput` |
 
 `type` is `string` (the default), `int` or `bool`.
 
@@ -98,6 +98,14 @@ allow: the agent host carries on as it would have.
 
 `path` starts at `host`, `event` or `payload`. Under `payload` comes the agent
 host, `claude_code` or `antigravity`, then the fields of its own payload.
+
+A condition that needs several fields is shorter in CEL. The `input` is
+`xuma.agent.v1.CelInput` (no fields), and the `customMatch` is
+`xds.type.matcher.v3.CelMatcher` with
+`exprMatch: { celExprString: "..." }`. The variables are `host`, `event` and
+`payload`. Reading a missing key is an error and an error refuses the call, so
+check the tool name before its arguments, joined with `&&`. The pattern of
+`matches` must be a literal.
 
 ```yaml
 matcherList:
