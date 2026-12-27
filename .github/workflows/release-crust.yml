@@ -1,4 +1,4 @@
-name: Release xuma-crust
+name: Release xuma bindings
 
 on:
   workflow_dispatch:
@@ -78,7 +78,7 @@ jobs:
 
   # ── Publish to PyPI ───────────────────────────────────────────────
   publish:
-    name: Publish xuma-crust to PyPI
+    name: Publish xuma to PyPI
     needs: [build, sdist]
     runs-on: ubuntu-latest
     permissions:
@@ -104,20 +104,20 @@ jobs:
         if: inputs.dry-run == true
         run: echo "Would publish $(ls dist/ | wc -l) artifacts"
 
-  # ── WASM (xuma-crust) → npm ───────────────────────────────────────
+  # ── WASM → npm ───────────────────────────────────────
   #
   # README.md and getting-started/typescript.md tell readers `bun add
-  # xuma-crust`, so the wasm crust needs its own path to a registry alongside
+  # xuma`, so the wasm crust needs its own path to a registry alongside
   # the PyO3 wheel.
   #
-  # OIDC rather than a token, matching the PyPI job above: `xuma-crust` is
+  # OIDC rather than a token, matching the PyPI job above: `xuma` is
   # unclaimed on npm, so there is no migration cost to starting with trusted
   # publishing and one fewer long-lived secret in a workflow that publishes.
   # Requires a trusted publisher configured on npm for this repo and workflow
   # before the first run, and npm >= 11.5.1, which is why the setup-node step
   # pins a newer npm than the runner ships.
   npm:
-    name: Publish xuma-crust to npm
+    name: Publish xuma to npm
     runs-on: ubuntu-latest
     permissions:
       id-token: write  # trusted publisher OIDC
@@ -139,14 +139,11 @@ jobs:
       - name: Install wasm-pack
         run: cargo install wasm-pack --locked --version 0.15.0
 
-      # No `--features fixtures`: that feature exists to run the conformance
-      # suite and pulls a YAML loader into the artifact. CI builds it with
-      # fixtures to test; a release must not ship it.
       - name: Build
         working-directory: rumi/crusts/wasm
-        run: wasm-pack build --target web
+        run: wasm-pack build --target web --out-name xuma
 
-      # Adds the licences to the `files` array — npm's implicit include covers
+      # Names the package, adds the licences to the `files` array — npm's implicit include covers
       # README but not a suffixed LICENSE — then asserts the tarball contains
       # exactly what this package promises. A published version can never be
       # re-uploaded, so the check is a hard gate rather than a warning.

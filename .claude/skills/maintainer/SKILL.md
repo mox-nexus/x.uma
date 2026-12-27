@@ -12,7 +12,7 @@ description: >
 # x.uma maintainer
 
 x.uma is a matcher engine. It implements the xDS Unified Matcher API in one Rust engine,
-`rumi`, with two bindings published as `xuma-crust`: PyO3 for Python, wasm-bindgen for
+`rumi`, with two bindings published as `xuma`: PyO3 for Python, wasm-bindgen for
 JavaScript. Domains (HTTP, Claude Code hooks, plain key-value maps) plug in at
 `TypedExtensionConfig`.
 
@@ -55,7 +55,7 @@ including this one:
 - **Five crates on crates.io,** in dependency order: `rumi-core`, `rumi-config`, `rumi-http`,
   `rumi-agent`, `rumi-cli`. `scripts/check-publishable.mjs` derives the list from `cargo
   metadata` and fails if the release workflow disagrees.
-- **`xuma-crust`** on PyPI and on npm.
+- **`xuma`** on PyPI and on npm.
 - **Not published:** the crusts as Cargo crates (`publish = false`) and the test harness.
 
 ---

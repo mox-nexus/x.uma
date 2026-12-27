@@ -1,26 +1,24 @@
-# xuma-crust
+# xuma
 
-WASM-backed bindings for the [x.uma](https://github.com/mox-nexus/x.uma) matcher
-engine, built with `wasm-bindgen` over the Rust core.
-
-The engine itself, compiled to WebAssembly: the same protojson config the
-`rumi` CLI reads, and the same conformance suite (`spec/tests/07_protojson/`).
-A compiled matcher is an opaque handle; evaluation never leaves the module.
+The [x.uma](https://github.com/mox-nexus/x.uma) matcher engine for TypeScript and
+JavaScript: load rules written as an xDS `Matcher`, then match a context against
+them. It is the Rust engine compiled to WebAssembly, held to the same conformance
+suite as every other x.uma package.
 
 ```bash
-bun add xuma-crust
+bun add xuma
 ```
 
 ## Use
 
-The module must be initialised before any class is touched — this is a WASM
-package, so the first call is `init()`, not a constructor.
+Call `init()` once before anything else; it loads the WebAssembly module.
 
-`fromConfig` takes canonical protojson as a **string**: the same document every
-x.uma implementation reads. If your config is YAML, parse it and re-serialise.
+`fromConfig` takes canonical protojson as a **string**. If your config is YAML,
+parse it and re-serialise.
 
 ```typescript
-import init, { HttpMatcher } from "xuma-crust";
+import { strict as assert } from "node:assert";
+import init, { Matcher } from "xuma";
 
 await init();
 
@@ -49,26 +47,41 @@ const CONFIG = JSON.stringify({
   },
 });
 
-const matcher = HttpMatcher.fromConfig(CONFIG);
+const matcher = Matcher.fromConfig("http", CONFIG);
 
-matcher.evaluate({ method: "GET", path: "/api/users" }); // "api"
-matcher.evaluate({ method: "GET", path: "/other" });     // undefined
+const found = matcher.match({ headers: { ":method": "GET", ":path": "/api/users" } });
+assert.equal(found.kind, "action");
+assert.equal(found.action?.name, "api");
+
+assert.equal(matcher.match({ headers: { ":path": "/other" } }).kind, "no_match");
 ```
 
-`HookMatcher` compiles Claude Code hook rules the same way, and `KvMatcher`
-runs conformance fixtures.
+There are three domains, each with its own context:
 
-## A rule with no conditions is refused
+| Domain | Context |
+|---|---|
+| `kv` | `{name: value}`, each value a string, number or boolean |
+| `http` | `{headers: {...}}`, with `:method`, `:path`, `:authority` and `:scheme` beside the request headers |
+| `agent` | `{host, event, payload: {[host]: ...}}`, a tool call from Claude Code or Antigravity |
 
-An empty rule matches every request, which in an allowlist is a total bypass.
-Both the compilers and these bindings reject one unless you say the catch-all is
-intended — `matchAll: true` on a `HookMatcher` rule. See `DECISIONS.md` D-050.
+## In Node
+
+Node's `fetch` does not read files, so pass the module's bytes to `init`:
+
+```typescript
+import { readFile } from "node:fs/promises";
+import init, { domains } from "xuma";
+
+const wasm = new URL("xuma_bg.wasm", import.meta.resolve("xuma"));
+await init({ module_or_path: await readFile(wasm) });
+console.log(domains());
+```
 
 ## Security
 
 Regex goes through Rust's `regex` crate: linear time, no backtracking, so a
 pattern cannot be turned into a denial of service. Pattern length, matcher depth
-and matcher width are bounded at construction.
+and the work of one match are bounded when the config loads.
 
 Documentation: https://mox-nexus.github.io/x.uma/
 

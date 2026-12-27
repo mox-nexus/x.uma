@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import pytest
 
-native = pytest.importorskip("xuma_crust.xuma_crust")
+native = pytest.importorskip("xuma.xuma")
 if not hasattr(native, "boundary_floor_u32"):
     pytest.skip("built without --features bench", allow_module_level=True)
 

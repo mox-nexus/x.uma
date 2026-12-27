@@ -1320,17 +1320,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "serde-wasm-bindgen"
-version = "0.6.5"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8302e169f0eddcc139c70f139d19d6467353af16f9fce27e8c30158036a1e16b"
-dependencies = [
- "js-sys",
- "serde",
- "wasm-bindgen",
-]
-
-[[package]]
 name = "serde_core"
 version = "1.0.229"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1832,30 +1821,26 @@ dependencies = [
 ]
 
 [[package]]
-name = "xuma-crust"
-version = "0.0.2"
-dependencies = [
- "js-sys",
- "rumi-config",
- "rumi-core",
- "rumi-http",
- "rumi-test",
- "serde",
- "serde-wasm-bindgen",
- "serde_json",
- "wasm-bindgen",
-]
-
-[[package]]
-name = "xuma-crust-python"
+name = "xuma-python"
 version = "0.0.2"
 dependencies = [
  "pyo3",
+ "rumi-agent",
  "rumi-config",
- "rumi-core",
  "rumi-http",
- "rumi-test",
  "serde_json",
+]
+
+[[package]]
+name = "xuma-wasm"
+version = "0.0.2"
+dependencies = [
+ "js-sys",
+ "rumi-agent",
+ "rumi-config",
+ "rumi-http",
+ "serde_json",
+ "wasm-bindgen",
 ]
 
 [[package]]

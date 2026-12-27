@@ -10,16 +10,14 @@ built and deployed with the rest of this site. To build them locally:
 just doc
 ```
 
-That runs `cargo doc` over the published crates by name. `--workspace` does not
-work here: the two crusts both produce a library called `xuma_crust`, and
-rustdoc refuses to write two crates to the same path.
+That runs `cargo doc` over the published crates by name.
 
-**Python** — the binding's classes carry their documentation from the Rust
-source. After `just crust-py-check`:
+**Python** — the package ships its type stubs, `xuma.pyi`, where every class and
+method is documented. An editor shows them, or read them in the source:
 
 ```bash
-cd rumi/crusts/python && uv run python -m pydoc xuma_crust
+less rumi/crusts/python/xuma.pyi
 ```
 
 **TypeScript** — `just crust-wasm-build` writes the typed surface to
-`rumi/crusts/wasm/pkg/xuma_crust.d.ts`.
+`rumi/crusts/wasm/pkg/xuma.d.ts`.

@@ -1,6 +1,8 @@
 [package]
-name = "xuma-crust"   # wasm-pack publishes this name to npm
-description = "TypeScript bindings for rumi via wasm-bindgen"
+# The npm package is `xuma`; scripts/pack-wasm-crust.mjs names it. Cargo needs
+# this one different, because the command's crate is `xuma` (D-076).
+name = "xuma-wasm"
+description = "Match a context against rules written as an xDS Matcher"
 publish = false
 version.workspace = true
 edition.workspace = true
@@ -9,36 +11,24 @@ repository.workspace = true
 authors.workspace = true
 
 [lib]
-name = "xuma_crust"
+name = "xuma_wasm"
 crate-type = ["cdylib"]
 
 [features]
-# Off by default, so the published artifact carries no YAML fixture loader.
-# The conformance suite builds with it; consumers never do.
 default = []
-# Running the protojson conformance suite.
-fixtures = ["dep:rumi-test"]
 # No-op crossings that measure the boundary's floor per return shape (D-066).
 # Bench builds only; the published artifact has no such surface.
 bench = []
 
 [dependencies]
-# enable-interning caches JsValue strings in a thread-local map instead of
-# re-encoding them on every crossing. build_context_from_js probes six fields by
-# name on every evaluate(), and those names are compile-time constants, so
-# without this we spent roughly 60% of the per-call boundary budget transcoding
-# six string literals that never change.
+# enable-interning caches the field names of the result object, compile-time
+# constants, so they are not transcoded on every match.
 #
 # Pinned exactly: the wasm-bindgen CLI that wasm-pack runs must be the same
 # version as this library, and a caret lets `cargo update` move one of them.
 wasm-bindgen = { version = "=0.2.127", features = ["enable-interning"] }
 js-sys = "0.3"
-serde = { version = "1", features = ["derive"] }
-serde-wasm-bindgen = "0.6"
 serde_json = { workspace = true }
-rumi-core = { path = "../../core", features = ["registry", "claude"] }
-rumi-http = { path = "../../ext/http", default-features = false, features = ["registry"] }
-rumi-test = { path = "../../ext/test", features = ["registry", "fixtures"], optional = true }
-# Config loading. The config format is protojson (DECISIONS.md D-026), and
-# from_config() uses it whether or not the fixtures feature is on.
 rumi-config = { path = "../../config", version = "0.0.2" }
+rumi-http = { path = "../../ext/http", default-features = false, features = ["registry"] }
+rumi-agent = { path = "../../ext/agent" }

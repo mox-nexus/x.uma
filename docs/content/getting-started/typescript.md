@@ -1,6 +1,6 @@
 # TypeScript Quick Start
 
-Build an HTTP route matcher with `xuma-crust`: the Rust engine, compiled to WebAssembly.
+Build an HTTP route matcher with `xuma`: the Rust engine, compiled to WebAssembly.
 
 ## Install
 
@@ -9,10 +9,10 @@ Build an HTTP route matcher with `xuma-crust`: the Rust engine, compiled to WebA
 > See the [README](https://github.com/mox-nexus/x.uma#install).
 
 ```bash
-bun add xuma-crust
+bun add xuma
 ```
 
-Requires the Bun runtime.
+Runs in Bun, Node 22 or later, and browsers. The examples here use Bun.
 
 ## Write a Config
 
@@ -93,12 +93,12 @@ not_found
 
 ## Load in Your App
 
-`fromConfig` takes the same document the CLI read. The package reads protojson,
+`fromConfig` takes the domain and the same document the CLI read. The package reads protojson,
 not YAML: bring your own parser (`bun add js-yaml`).
 
 ```typescript
 import { strict as assert } from "node:assert";
-import init, { HttpMatcher } from "xuma-crust";
+import init, { Matcher } from "xuma";
 import yaml from "js-yaml";
 
 // The WASM module must be initialised before any class is used.
@@ -106,37 +106,90 @@ await init();
 
 // fromConfig takes canonical protojson as a string, so the YAML becomes JSON.
 const config = yaml.load(await Bun.file("routes.yaml").text());
-const matcher = HttpMatcher.fromConfig(JSON.stringify(config));
+const matcher = Matcher.fromConfig("http", JSON.stringify(config));
 
-// Evaluate with a request object
-assert.equal(matcher.evaluate({ method: "GET", path: "/api/users" }), "api_read");
-assert.equal(matcher.evaluate({ method: "DELETE", path: "/other" }), "not_found");
+// An http context is its headers; the request line is the ":" ones, as in HTTP/2.
+const read = matcher.match({ headers: { ":method": "GET", ":path": "/api/users" } });
+assert.equal(read.kind, "action");
+assert.equal(read.action?.name, "api_read");
+
+const other = matcher.match({ headers: { ":method": "DELETE", ":path": "/other" } });
+assert.equal(other.action?.name, "not_found");
+assert.equal(other.fallback, true);
 ```
+
+`match` returns an `ActionMatchResult`. Branch on its `kind`:
+
+| `kind` | Meaning |
+|---|---|
+| `"action"` | A rule matched, or `onNoMatch` applied (`fallback` is then `true`). `action` has its `name`, `type_url` and `config`. |
+| `"no_match"` | No rule matched and there is no `onNoMatch`. |
+| `"undecided"` | A value marked `required` was absent, so nothing was decided. |
+
+A later version may add a kind, so treat one you do not know as not an action.
+
+### In Node
+
+Node's `fetch` does not read files, so pass the module's bytes to `init`:
+
+```typescript
+import { readFile } from "node:fs/promises";
+import init, { domains } from "xuma";
+
+const wasm = new URL("xuma_bg.wasm", import.meta.resolve("xuma"));
+await init({ module_or_path: await readFile(wasm) });
+console.log(domains());
+```
+
+## Errors
+
+A config that does not load throws an `Error` named `LoadError`, and a value that
+is not the domain's context one named `ContextError`. Both have a `reason` to
+branch on and a `metadata` object; the message is for people and may change.
+
+```typescript
+import { strict as assert } from "node:assert";
+import init, { type LoadError, Matcher } from "xuma";
+
+await init();
+
+try {
+  Matcher.fromConfig("http", "{}");
+} catch (e) {
+  const error = e as LoadError;
+  assert.equal(error.name, "LoadError");
+  assert.equal(error.reason, "DOCUMENT_INVALID");
+}
+```
+
+To see why a request matched, call `matcher.trace(context)` with the same value.
 
 ## Integration: Bun HTTP Server
 
 <!-- doc-sample: compile -->
 ```typescript
-import init, { HttpMatcher } from "xuma-crust";
+import init, { Matcher } from "xuma";
 import yaml from "js-yaml";
 
 await init();
 const config = yaml.load(await Bun.file("routes.yaml").text());
-const matcher = HttpMatcher.fromConfig(JSON.stringify(config));
+const matcher = Matcher.fromConfig("http", JSON.stringify(config));
 
 Bun.serve({
   port: 3000,
   fetch(req) {
     const url = new URL(req.url);
-    const action = matcher.evaluate({
-      method: req.method,
-      path: url.pathname + url.search,
-      headers: Object.fromEntries(req.headers),
+    const found = matcher.match({
+      headers: {
+        ...Object.fromEntries(req.headers),
+        ":method": req.method,
+        ":path": url.pathname + url.search,
+      },
     });
-    if (action === "not_found") {
+    if (found.kind !== "action" || found.action.name === "not_found") {
       return new Response("Not found", { status: 404 });
     }
-    return new Response(action ?? "no decision");
+    return new Response(found.action.name);
   },
 });
 ```

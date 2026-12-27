@@ -48,7 +48,7 @@ function run(label, cmd, args, opts = {}) {
 	return (res.stdout || "").trim();
 }
 
-const WASM_PKG = join(ROOT, "rumi/crusts/wasm/pkg/xuma_crust.js");
+const WASM_PKG = join(ROOT, "rumi/crusts/wasm/pkg/xuma.js");
 if (!existsSync(WASM_PKG)) {
 	console.error("check-readme-agreement: rumi/crusts/wasm/pkg is not built — run `just crust-wasm-build`");
 	process.exit(1);
@@ -60,24 +60,24 @@ writeFileSync(configPath, extractConfig());
 
 const PY = `
 import json, sys, yaml
-from xuma_crust import HttpMatcher
+from xuma import Matcher
 with open(sys.argv[1]) as f:
-    matcher = HttpMatcher.from_config(json.dumps(yaml.safe_load(f)))
+    matcher = Matcher.from_config("http", json.dumps(yaml.safe_load(f)))
 for spec in sys.argv[2:]:
     method, path = spec.split(" ")
-    r = matcher.evaluate(method, path)
-    print(r if r is not None else "(none)")
+    r = matcher.match({"headers": {":method": method, ":path": path}})
+    print(r.action.name if r.kind == "action" else "(none)")
 `;
 
 const TS = `
-import init, { HttpMatcher } from "__WASM_PKG__";
+import init, { Matcher } from "__WASM_PKG__";
 await init();
 const config = Bun.YAML.parse(await Bun.file(process.argv[2]).text());
-const matcher = HttpMatcher.fromConfig(JSON.stringify(config));
+const matcher = Matcher.fromConfig("http", JSON.stringify(config));
 for (const spec of process.argv.slice(3)) {
   const [method, path] = spec.split(" ");
-  const r = matcher.evaluate({ method, path });
-  console.log(r ?? "(none)");
+  const r = matcher.match({ headers: { ":method": method, ":path": path } });
+  console.log(r.action?.name ?? "(none)");
 }
 `;
 

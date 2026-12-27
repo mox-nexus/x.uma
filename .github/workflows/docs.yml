@@ -41,7 +41,7 @@ jobs:
       # before the app installs.
       - name: Build the wasm crust
         working-directory: rumi/crusts/wasm
-        run: wasm-pack build --target web
+        run: wasm-pack build --target web --out-name xuma
 
       - name: Build docs site
         working-directory: docs/experience

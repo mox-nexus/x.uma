@@ -170,8 +170,8 @@ Both paths produce the same `Matcher`. The compiler path is for programmatic con
 | Package | Language | What it is |
 |---------|----------|------------|
 | **rumi** | Rust | The engine. Reference implementation. |
-| **xuma-crust** | Python | The engine, bound through PyO3 |
-| **xuma-crust** | TypeScript | The engine, compiled to WebAssembly |
+| **xuma** | Python | The engine, bound through PyO3 |
+| **xuma** | TypeScript | The engine, compiled to WebAssembly |
 
 All three read the same config document and pass the same conformance suite,
 `spec/tests/07_protojson/`. The bindings do not reimplement anything: a

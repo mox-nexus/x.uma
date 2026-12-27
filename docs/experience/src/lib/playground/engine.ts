@@ -1,13 +1,13 @@
 /**
  * The engine behind every live example on this site: rumi, compiled to
- * WebAssembly. The docs run the same code a user installs as `xuma-crust`.
+ * WebAssembly. The docs run the same code a user installs as `xuma`.
  *
  * WebAssembly instantiates asynchronously, so callers await `ready()` once
  * before evaluating. Evaluation itself is synchronous.
  */
-import init, { HttpMatcher, KvMatcher } from "xuma-crust";
-import wasmUrl from "xuma-crust/xuma_crust_bg.wasm?url";
-import type { EvalResult } from "./types.js";
+import init, { type ContextError, type LoadError, Matcher } from "xuma";
+import wasmUrl from "xuma/xuma_bg.wasm?url";
+import type { EvalResult, ModeKind } from "./types.js";
 
 let loading: Promise<void> | undefined;
 
@@ -17,50 +17,17 @@ export function ready(): Promise<void> {
   return loading;
 }
 
-/** Evaluate a protojson matcher config against a key-value context. */
-export function evaluateKv(configJson: string, context: Record<string, string>): EvalResult {
-  return attempt(() => {
-    const matcher = KvMatcher.fromConfig(configJson);
-    try {
-      return matcher.evaluate(context);
-    } finally {
-      matcher.free();
-    }
-  });
-}
-
-/** Evaluate a protojson matcher config against an HTTP request. */
-export function evaluateHttp(
-  configJson: string,
-  method: string,
-  path: string,
-  headers: Record<string, string>,
-): EvalResult {
-  return attempt(() => {
-    const matcher = HttpMatcher.fromConfig(configJson);
-    try {
-      return matcher.evaluate({ method, path, headers });
-    } finally {
-      matcher.free();
-    }
-  });
-}
-
-function attempt(run: () => string | undefined): EvalResult {
+/** Match a context against a protojson config, in the named domain. */
+export function evaluate(domain: ModeKind, configJson: string, context: object): EvalResult {
   try {
-    const action = run();
-    return action === undefined || action === null
-      ? { kind: "no-match" }
-      : { kind: "match", action };
+    const matcher = Matcher.fromConfig(domain, configJson);
+    try {
+      return matcher.match(context);
+    } finally {
+      matcher.free();
+    }
   } catch (e) {
-    return toError(e);
+    const { message, reason } = e as LoadError | ContextError;
+    return { kind: "error", message, detail: reason };
   }
-}
-
-/** The crust raises strings; the browser raises Errors. Both become one shape. */
-function toError(e: unknown): EvalResult {
-  if (typeof e === "string") return { kind: "error", message: e };
-  if (e instanceof SyntaxError) return { kind: "error", message: "Invalid JSON", detail: e.message };
-  if (e instanceof Error) return { kind: "error", message: e.message };
-  return { kind: "error", message: String(e) };
 }

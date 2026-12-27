@@ -11,8 +11,8 @@ A matcher engine implementing the xDS Unified Matcher API: one Rust engine,
 | Package | Language | What it is |
 |---------|----------|------------|
 | **rumi** | Rust | The engine. Reference implementation. |
-| **xuma-crust** | Python | The engine, bound through PyO3 (`rumi/crusts/python/`) |
-| **xuma-crust** | TypeScript | The engine, compiled to WebAssembly (`rumi/crusts/wasm/`) |
+| **xuma** | Python | The engine, bound through PyO3 (`rumi/crusts/python/`) |
+| **xuma** | TypeScript | The engine, compiled to WebAssembly (`rumi/crusts/wasm/`) |
 
 Until 2026-09-08 the tree also held a pure-Python and a pure-TypeScript
 engine, each a complete reimplementation. They were retired under D-051: never decided into existence, they triplicated every spec
@@ -109,8 +109,8 @@ x.uma/
 ├── spec/
 │   └── tests/                  # conformance test fixtures (YAML)
 ├── rumi/                       # Rust workspace (core + extensions + crusts + proto)
-│   ├── crusts/python/          # xuma-crust for PyPI (PyO3)
-│   ├── crusts/wasm/            # xuma-crust for npm (wasm-bindgen)
+│   ├── crusts/python/          # xuma for PyPI (PyO3)
+│   ├── crusts/wasm/            # xuma for npm (wasm-bindgen)
 │   └── config/src/gen/         # buf-generated Rust types (prost + prost-serde)
 ├── buf.gen.yaml                # codegen config (Rust only)
 ├── docs/
@@ -130,9 +130,9 @@ x.uma/
 | 3 | StringMatcher, MatcherTree, RadixTree | ✅ Done |
 | 4 | HTTP Domain (ext_proc model) | ✅ Done |
 | 5, 6 | Pure Python and pure TypeScript engines | Retired 2026-09-08 (D-051) |
-| 7 | xuma-crust: PyO3 Python bindings | ✅ Done |
+| 7 | xuma: PyO3 Python bindings | ✅ Done |
 | 7.5 | Claude domain: trace + HookMatch compiler (a **feature of `rumi-core`**, not a crate) | ✅ Done |
-| 8 | xuma-crust: wasm-bindgen TypeScript bindings | ✅ Done |
+| 8 | xuma: wasm-bindgen TypeScript bindings | ✅ Done |
 | 9 | Benchmarks: engine and both bindings | ⚠️ Runs, not guarded |
 | 10 | TypedExtensionConfig Registry (`DataInputFactory`, `RegistryBuilder`) | ✅ Done |
 | 11 | Test audit (removed 18 ineffective tests → 216 total) | ✅ Done |
@@ -186,15 +186,14 @@ core's `claude` feature until they move to it. `rumi-cel` and the `xuma`
 command crate (D-076) are still to land. `scripts/check-publishable.mjs` derives the list from
 `cargo metadata` and fails if the workflow disagrees.
 
-Outside Cargo: `xuma-crust` on PyPI and npm. Checked 2026-08-31 — both are
-**unclaimed (404)**, as is `xuma` on both registries. `xuma` has had no
-publisher since D-051; it returns as the host-language package over the binding.
+Outside Cargo: `xuma` on PyPI and npm, one package each (D-077). Both were
+**unclaimed (404)** when checked on 2026-12-14.
 The crates.io names could *not* be checked: the registry answered 403, which is
 a rejected request, not an absent crate.
 
 Both release workflows are `workflow_dispatch` and have never been run.
 `release-crust.yml` published only the PyPI wheel until 2026-09-01, while two
-documents told readers to `bun add xuma-crust`; it now has an npm job on OIDC
+documents told readers to `bun add xuma`; it now has an npm job on OIDC
 trusted publishing, which **must be configured on npm before the first run**
 (`PLAN.md` E8). README and getting-started pages carry pre-release notes until a
 release lands (D-015).
@@ -352,8 +351,8 @@ rumi/
 ├── cli/                # rumi-cli — binary `rumi` ▲
 ├── docs-tests/         # compiles the Rust blocks in docs/content
 └── crusts/             # Language bindings (🦀 crustacean → crusty)
-    ├── python/         # PyO3 → xuma-crust wheel on PyPI (maturin)
-    └── wasm/           # wasm-bindgen → xuma-crust on npm (wasm-pack)
+    ├── python/         # PyO3 → xuma wheel on PyPI (maturin)
+    └── wasm/           # wasm-bindgen → xuma on npm (wasm-pack)
 ```
 
 **▲ marks the five crates published to crates.io**, in dependency order:

@@ -90,8 +90,8 @@ check: lint fmt-check test
 features:
     ./scripts/check-features.sh
 
-# Named crates, not `--workspace`: both crusts produce a lib called `xuma_crust`
-# and rustdoc refuses to write two crates to one path.
+# Named crates, not `--workspace`: the bindings are not published as crates
+# and their API is documented by their stubs.
 [doc('Build and open the Rust API docs for the published crates')]
 doc:
     cargo doc --manifest-path rumi/Cargo.toml --no-deps -p rumi-core -p rumi-config -p rumi-http -p rumi-agent -p rumi-cli --open
@@ -109,42 +109,41 @@ clean:
 #
 # The crusts are outside default-members: the PyO3 extension module cannot link
 # libpython under plain `cargo test`, so nothing in `just test` touches them.
-# The test builds add `fixtures` (the conformance loader) and `bench` (the
-# benchmark entry points); the published packages are built with neither.
+# The test builds add `bench`, the benchmark entry points; the published
+# packages are built without it.
 # ═══════════════════════════════════════════════════════════════════════════════
 
 # `cargo check` neither links nor builds a cdylib, so this needs no maturin,
 # wasm-pack or wasm32 target and takes seconds.
 [doc('Check that both crusts still compile')]
 crust-compiles:
-    cargo check --manifest-path rumi/crusts/python/Cargo.toml --features fixtures,bench
-    cargo check --manifest-path rumi/crusts/wasm/Cargo.toml --features fixtures,bench
+    cargo check --manifest-path rumi/crusts/python/Cargo.toml --features bench
+    cargo check --manifest-path rumi/crusts/wasm/Cargo.toml --features bench
 
 # --benchmark-disable runs each benchmark once as a plain test, so one that has
-# stopped running fails here.
+# stopped running fails here. stubtest holds the stubs to the compiled module.
+# --no-sync, or uv first reinstalls the package without the bench feature.
 [doc('Build the PyO3 crust and run its tests and benchmarks')]
 crust-py-check:
-    cd rumi/crusts/python && maturin develop --uv --features fixtures,bench
-    cd rumi/crusts/python && uv run pytest tests/ -q --benchmark-disable
+    cd rumi/crusts/python && maturin develop --uv --features bench
+    cd rumi/crusts/python && uv run --no-sync pytest tests/ -q --benchmark-disable
+    cd rumi/crusts/python && uv run --no-sync python -m mypy.stubtest xuma --allowlist stubtest-allowlist.txt
 
-# The Rust unit tests run natively and cover the code both crusts share, since
-# the PyO3 crust cannot link `cargo test`.
 [doc('Build the wasm crust and run its tests and benchmarks')]
 crust-wasm-check:
-    cd rumi/crusts/wasm && wasm-pack build --target web -- --features fixtures,bench
+    cd rumi/crusts/wasm && wasm-pack build --target web --out-name xuma -- --features bench
     cd rumi/crusts/wasm && bun install --frozen-lockfile && bun test
-    cd rumi/crusts/wasm && bun run bench/floor.bench.ts && bun run bench/crusty.bench.ts && bun run bench/config.bench.ts
-    cargo test --manifest-path rumi/crusts/wasm/Cargo.toml --lib
+    cd rumi/crusts/wasm && bun run bench/floor.bench.ts && bun run bench/match.bench.ts
 
 # Build and test both crusts
 crust-check: crust-py-check crust-wasm-check
 
 # Build the wasm crust as it is published
 crust-wasm-build:
-    cd rumi/crusts/wasm && wasm-pack build --target web
+    cd rumi/crusts/wasm && wasm-pack build --target web --out-name xuma
 
 # Needs a wasm-pack build to have run.
-[doc('Check the npm tarball for xuma-crust contains exactly what it promises')]
+[doc('Check the npm tarball for xuma contains exactly what it promises')]
 crust-pack:
     node scripts/pack-wasm-crust.mjs
 
@@ -243,15 +242,15 @@ bench-rust:
 
 # --release matters: a debug extension inverts every comparison drawn from it.
 [doc('Run the PyO3 crust benchmarks')]
-bench-xuma-crust-py:
-    cd rumi/crusts/python && maturin develop --release --features bench && uv run pytest tests/test_bench_crusty.py tests/test_bench_config.py tests/test_bench_floor.py --benchmark-only --benchmark-disable-gc
+bench-xuma-py:
+    cd rumi/crusts/python && maturin develop --release --features bench && uv run --no-sync pytest tests/test_bench_match.py tests/test_bench_floor.py --benchmark-only --benchmark-disable-gc
 
 # Run the wasm crust benchmarks
-bench-xuma-crust-wasm:
-    cd rumi/crusts/wasm && wasm-pack build --target web -- --features bench && bun run bench/crusty.bench.ts && bun run bench/config.bench.ts && bun run bench/floor.bench.ts
+bench-xuma-wasm:
+    cd rumi/crusts/wasm && wasm-pack build --target web --out-name xuma -- --features bench && bun run bench/match.bench.ts && bun run bench/floor.bench.ts
 
 # Run all benchmarks
-bench-all: bench-rust bench-xuma-crust-py bench-xuma-crust-wasm
+bench-all: bench-rust bench-xuma-py bench-xuma-wasm
 
 # Run all benchmarks
 bench: bench-all

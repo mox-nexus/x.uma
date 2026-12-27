@@ -3,8 +3,8 @@ requires = ["maturin>=1.0,<2.0"]
 build-backend = "maturin"
 
 [project]
-name = "xuma-crust"
-description = "Rust-backed bindings for the x.uma matcher engine"
+name = "xuma"
+description = "Match a context against rules written as an xDS Matcher"
 license = "MIT OR Apache-2.0"
 requires-python = ">=3.12"
 classifiers = [
@@ -20,8 +20,7 @@ Documentation = "https://mox-nexus.github.io/x.uma/"
 
 [tool.maturin]
 features = ["pyo3/extension-module"]
-python-source = "python"
-module-name = "xuma_crust"
+module-name = "xuma"
 
 [dependency-groups]
 dev = [
@@ -32,8 +31,9 @@ dev = [
     "maturin>=1.0,<2.0",
     "pytest>=8.0",
     "pytest-benchmark>=5.0",
-    # The getting-started page loads routes.yaml before handing protojson to
-    # HttpMatcher.from_config; the doc-sample gate needs the same parser a
-    # reader would install. Not a runtime dependency of xuma-crust.
+    # Runs stubtest, which holds xuma.pyi to the compiled module.
+    "mypy>=1.18",
+    # The conformance fixtures and the getting-started page are YAML. Not a
+    # runtime dependency of xuma.
     "pyyaml>=6.0",
 ]

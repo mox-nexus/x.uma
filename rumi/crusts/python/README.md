@@ -1,14 +1,12 @@
-# xuma-crust
+# xuma
 
-Rust-backed bindings for the [x.uma](https://github.com/mox-nexus/x.uma) matcher
-engine, built with PyO3.
-
-The engine itself, in a wheel: the same protojson config the `rumi` CLI reads,
-and the same conformance suite (`spec/tests/07_protojson/`). A compiled matcher
-is an opaque, frozen handle; evaluation never leaves Rust.
+The [x.uma](https://github.com/mox-nexus/x.uma) matcher
+engine for Python: load rules written as an xDS `Matcher`, then match a context
+against them. It is the Rust engine in a wheel, held to the same conformance
+suite as every other x.uma package.
 
 ```bash
-uv add xuma-crust
+uv add xuma
 ```
 
 `from_config` takes canonical protojson — the same document every x.uma
@@ -16,7 +14,7 @@ implementation reads. If your config is YAML, load it and re-serialise
 (`json.dumps(yaml.safe_load(...))`).
 
 ```python
-from xuma_crust import HttpMatcher
+from xuma import Matcher
 
 CONFIG = """
 {
@@ -45,10 +43,24 @@ CONFIG = """
 }
 """
 
-matcher = HttpMatcher.from_config(CONFIG)
-assert matcher.evaluate(method="GET", path="/api/users") == "api"
-assert matcher.evaluate(method="GET", path="/other") is None
+matcher = Matcher.from_config("http", CONFIG)
+
+found = matcher.match({"headers": {":method": "GET", ":path": "/api/users"}})
+assert found.kind == "action"
+assert found.action.name == "api"
+
+assert matcher.match({"headers": {":path": "/other"}}).kind == "no_match"
 ```
+
+There are three domains, each with its own context:
+
+| Domain | Context |
+|---|---|
+| `kv` | `{name: value}`, each value a string, number or boolean |
+| `http` | `{"headers": {...}}`, with `:method`, `:path`, `:authority` and `:scheme` beside the request headers |
+| `agent` | `{"host": ..., "event": ..., "payload": {host: ...}}`, a tool call from Claude Code or Antigravity |
+
+A matcher is immutable and safe to share between threads.
 
 Documentation: https://mox-nexus.github.io/x.uma/
 

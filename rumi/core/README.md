@@ -2,7 +2,7 @@
 
 Rust implementation of the xDS Unified Matcher API.
 
-The engine of [x.uma](https://github.com/mox-nexus/x.uma). Python and TypeScript reach it through `xuma-crust`, a PyO3 wheel and a WebAssembly package over this crate.
+The engine of [x.uma](https://github.com/mox-nexus/x.uma). Python and TypeScript reach it through `xuma`, a PyO3 wheel and a WebAssembly package over this crate.
 
 ## Installation
 

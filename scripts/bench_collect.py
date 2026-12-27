@@ -25,8 +25,8 @@ PY = ROOT / "rumi/crusts/python"
 WASM = ROOT / "rumi/crusts/wasm"
 RAW = ROOT / "bench/raw"
 
-PY_SUITES = ["tests/test_bench_crusty.py", "tests/test_bench_config.py", "tests/test_bench_floor.py"]
-WASM_SUITES = ["bench/crusty.bench.ts", "bench/config.bench.ts", "bench/floor.bench.ts"]
+PY_SUITES = ["tests/test_bench_match.py", "tests/test_bench_floor.py"]
+WASM_SUITES = ["bench/match.bench.ts", "bench/floor.bench.ts"]
 
 
 def sh(cmd: list[str], cwd: Path, env: dict[str, str] | None = None) -> str:
@@ -40,13 +40,13 @@ def sh(cmd: list[str], cwd: Path, env: dict[str, str] | None = None) -> str:
 
 def build() -> None:
     sh(["maturin", "develop", "--release", "--features", "bench"], PY)
-    sh(["wasm-pack", "build", "--target", "web", "--", "--features", "bench"], WASM)
+    sh(["wasm-pack", "build", "--target", "web", "--out-name", "xuma", "--", "--features", "bench"], WASM)
 
 
 def launch_python() -> list[dict]:
     with tempfile.TemporaryDirectory() as tmp:
         out = Path(tmp) / "py.json"
-        sh(["uv", "run", "pytest", *PY_SUITES, "--benchmark-only", "--benchmark-disable-gc", "--benchmark-warmup=on",
+        sh(["uv", "run", "--no-sync", "pytest", *PY_SUITES, "--benchmark-only", "--benchmark-disable-gc", "--benchmark-warmup=on",
             "-q", f"--benchmark-json={out}"], PY)
         data = json.loads(out.read_text())
     rows = []

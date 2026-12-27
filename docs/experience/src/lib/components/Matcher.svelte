@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount, untrack } from 'svelte';
-	import { evaluateKv, ready } from '$lib/playground/engine.js';
+	import { evaluate, ready } from '$lib/playground/engine.js';
 	import type { EvalResult } from '$lib/playground/types.js';
 
 	/**
@@ -36,8 +36,7 @@
 	const outcome = $derived.by((): Outcome => {
 		if (!engineReady) return { kind: 'loading' };
 		try {
-			const ctx = JSON.parse(contextText) as Record<string, string>;
-			return evaluateKv(configText, ctx);
+			return evaluate('kv', configText, JSON.parse(contextText));
 		} catch (e) {
 			return { kind: 'error', message: e instanceof Error ? e.message : String(e) };
 		}
@@ -57,13 +56,15 @@
 	</div>
 
 	<div class="result" data-kind={outcome.kind}>
-		{#if outcome.kind === 'match'}
-			<span class="tag">match</span><code>{outcome.action}</code>
-		{:else if outcome.kind === 'no-match'}
-			<span class="tag">no match</span><code>on_no_match, or no decision</code>
+		{#if outcome.kind === 'action'}
+			<span class="tag">match</span><code>{outcome.action.name}</code>
+		{:else if outcome.kind === 'no_match'}
+			<span class="tag">no match</span><code>no rule matched, and there is no onNoMatch</code>
+		{:else if outcome.kind === 'undecided'}
+			<span class="tag">undecided</span><code>a required value is absent</code>
 		{:else if outcome.kind === 'loading'}
 			<span class="tag">loading</span><code>instantiating the engine</code>
-		{:else}
+		{:else if outcome.kind === 'error'}
 			<span class="tag">error</span><code>{outcome.message}</code>
 		{/if}
 	</div>
@@ -142,13 +143,14 @@
 
 	/* Trichrome by role: emergence is the decision reached, constraint the
 	   boundary, spark the neutral no-match. Mark, do not fill. */
-	.result[data-kind='match'] .tag {
+	.result[data-kind='action'] .tag {
 		color: var(--ci-green);
 	}
 	.result[data-kind='error'] .tag {
 		color: var(--ci-red);
 	}
-	.result[data-kind='no-match'] .tag,
+	.result[data-kind='no_match'] .tag,
+	.result[data-kind='undecided'] .tag,
 	.result[data-kind='loading'] .tag {
 		color: var(--dao-muted);
 	}

@@ -8,16 +8,21 @@
   <div class="label">Result</div>
   {#if result === null}
     <div class="badge idle">Press Evaluate or edit config</div>
-  {:else if result.kind === "match"}
+  {:else if result.kind === "action"}
     <div class="badge match">
       <span class="icon">&#10003;</span>
       MATCH
-      <code class="action">{result.action}</code>
+      <code class="action">{result.action.name}</code>
     </div>
-  {:else if result.kind === "no-match"}
+  {:else if result.kind === "no_match"}
     <div class="badge no-match">
       <span class="icon">&mdash;</span>
       NO MATCH
+    </div>
+  {:else if result.kind === "undecided"}
+    <div class="badge no-match">
+      <span class="icon">?</span>
+      UNDECIDED: a required value is absent
     </div>
   {:else if result.kind === "error"}
     <div class="badge error">

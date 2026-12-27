@@ -40,6 +40,10 @@ use crate::convert::convert_matcher;
 use crate::index::{index_actions, ActionIndex};
 use crate::protojson::parse_matcher_str;
 
+/// How deep a context nests at most: `serde_json`'s limit when it parses text.
+/// A binding that builds the value itself holds to the same one.
+pub const MAX_CONTEXT_DEPTH: usize = 128;
+
 type Loader = Box<dyn Fn(&str) -> Result<DomainMatcher, LoadError> + Send + Sync>;
 
 /// One domain: its name, the types a config may name in it, and its loader.
@@ -208,6 +212,12 @@ pub struct DomainMatcher {
 }
 
 impl DomainMatcher {
+    /// Every action the document holds, at the position its `index` says.
+    #[must_use]
+    pub fn actions(&self) -> &[MatchedAction] {
+        &self.actions
+    }
+
     /// Match one context.
     ///
     /// # Errors

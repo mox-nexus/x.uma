@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { EvalResult, ModeKind, Preset } from "$lib/playground/types.js";
-  import { evaluateKv, evaluateHttp, ready } from "$lib/playground/engine.js";
+  import { evaluate as match, ready } from "$lib/playground/engine.js";
   import { presets } from "$lib/playground/examples/index.js";
   import Editor from "$lib/playground/components/Editor.svelte";
   import ContextPanel from "$lib/playground/components/ContextPanel.svelte";
@@ -48,8 +48,10 @@
     await ready();
     result =
       mode === "kv"
-        ? evaluateKv(configJson, context)
-        : evaluateHttp(configJson, httpMethod, httpPath, httpHeaders);
+        ? match(mode, configJson, context)
+        : match(mode, configJson, {
+            headers: { ...httpHeaders, ":method": httpMethod, ":path": httpPath },
+          });
   }
 
   function debouncedEvaluate() {

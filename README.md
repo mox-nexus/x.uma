@@ -12,7 +12,7 @@ Match structured data against rule trees. Write the rules once; evaluate them in
 ## Install
 
 > **Not yet on registries.** No release has been cut, so `rumi-core` and
-> `xuma-crust` do not resolve on crates.io, PyPI, or npm yet. Build from source
+> `xuma` do not resolve on crates.io, PyPI, or npm yet. Build from source
 > until the first release lands.
 
 ```bash
@@ -33,12 +33,12 @@ cargo install rumi-cli   # binary: rumi
 
 **Python** — the engine, bound through PyO3:
 ```bash
-uv add xuma-crust
+uv add xuma
 ```
 
 **TypeScript** — the engine, compiled to WebAssembly:
 ```bash
-bun add xuma-crust
+bun add xuma
 ```
 
 ## HTTP route matching — same rules, three languages
@@ -105,27 +105,37 @@ assert_eq!(matcher.evaluate(&req).into_action(), Some("api_read".to_string()));
 import json
 
 import yaml
-from xuma_crust import HttpMatcher
+from xuma import Matcher
 
 with open("routes.yaml") as f:
-    matcher = HttpMatcher.from_config(json.dumps(yaml.safe_load(f)))
+    matcher = Matcher.from_config("http", json.dumps(yaml.safe_load(f)))
 
-assert matcher.evaluate("GET", "/api/users") == "api_read"
-assert matcher.evaluate("DELETE", "/other") == "not_found"
+found = matcher.match({"headers": {":method": "GET", ":path": "/api/users"}})
+assert found.kind == "action"
+assert found.action.name == "api_read"
+
+found = matcher.match({"headers": {":method": "DELETE", ":path": "/other"}})
+assert found.action.name == "not_found"
+assert found.fallback
 ```
 
 **TypeScript:**
 ```typescript
 import { strict as assert } from "node:assert";
-import init, { HttpMatcher } from "xuma-crust";
+import init, { Matcher } from "xuma";
 import yaml from "js-yaml";
 
 await init();
 const config = yaml.load(await Bun.file("routes.yaml").text());
-const matcher = HttpMatcher.fromConfig(JSON.stringify(config));
+const matcher = Matcher.fromConfig("http", JSON.stringify(config));
 
-assert.equal(matcher.evaluate({ method: "GET", path: "/api/users" }), "api_read");
-assert.equal(matcher.evaluate({ method: "DELETE", path: "/other" }), "not_found");
+const read = matcher.match({ headers: { ":method": "GET", ":path": "/api/users" } });
+assert.equal(read.kind, "action");
+assert.equal(read.action?.name, "api_read");
+
+const other = matcher.match({ headers: { ":method": "DELETE", ":path": "/other" } });
+assert.equal(other.action?.name, "not_found");
+assert.equal(other.fallback, true);
 ```
 
 ## How it works

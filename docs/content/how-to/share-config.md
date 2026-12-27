@@ -41,14 +41,14 @@ read-handler
 
 <!-- doc-sample: fragment -->
 ```python
-matcher = KvMatcher.from_config(json.dumps(yaml.safe_load(text)))
-matcher.evaluate({"method": "GET"})
+matcher = Matcher.from_config("kv", json.dumps(yaml.safe_load(text)))
+matcher.match({"method": "GET"})
 ```
 
 <!-- doc-sample: fragment -->
 ```typescript
-const matcher = KvMatcher.fromConfig(JSON.stringify(yaml.load(text)));
-matcher.evaluate({ method: "GET" });
+const matcher = Matcher.fromConfig("kv", JSON.stringify(yaml.load(text)));
+matcher.match({ method: "GET" });
 ```
 
 ## What makes them agree

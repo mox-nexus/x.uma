@@ -27,8 +27,8 @@ echo "clean-clone: cargo build"
 cargo build --manifest-path rumi/Cargo.toml
 
 echo "clean-clone: crusts check"
-cargo check --manifest-path rumi/crusts/python/Cargo.toml --features fixtures
-cargo check --manifest-path rumi/crusts/wasm/Cargo.toml --features fixtures
+cargo check --manifest-path rumi/crusts/python/Cargo.toml
+cargo check --manifest-path rumi/crusts/wasm/Cargo.toml
 
 echo "clean-clone: wasm crust install --frozen-lockfile"
 (cd rumi/crusts/wasm && bun install --frozen-lockfile)
@@ -38,7 +38,7 @@ echo "clean-clone: wasm crust install --frozen-lockfile"
 # here, and that is said rather than skipped silently.
 if command -v wasm-pack >/dev/null 2>&1; then
     echo "clean-clone: wasm crust build"
-    (cd rumi/crusts/wasm && wasm-pack build --target web >/dev/null 2>&1)
+    (cd rumi/crusts/wasm && wasm-pack build --target web --out-name xuma >/dev/null 2>&1)
     echo "clean-clone: docs app install --frozen-lockfile"
     (cd docs/experience && bun install --frozen-lockfile >/dev/null)
 else
