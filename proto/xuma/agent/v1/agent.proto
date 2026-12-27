@@ -38,6 +38,15 @@ message FieldInput {
   bool required = 3;
 }
 
+// Hands the whole context to `xds.type.matcher.v3.CelMatcher`, as the CEL
+// variables `host`, `event` and `payload`. `event` is null when absent.
+//
+// An expression that errors, or gives anything but true or false, leaves the
+// match undecided: no action and no fallback (D-069). Reading a missing key is
+// an error, so test for it first with `has()`, or match `host` and the tool
+// before reading its arguments.
+message CelInput {}
+
 // What a rule says about the event. The only action this domain loads.
 //
 // No match is not VERDICT_ALLOW: it means the rule set has no opinion. A

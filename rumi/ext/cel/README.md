@@ -1,0 +1,32 @@
+# rumi-cel
+
+[CEL](https://cel.dev) expressions for [rumi](https://crates.io/crates/rumi-core):
+the xDS `CelMatcher`, bounded when the config loads.
+
+You need this crate to give a domain of your own CEL.
+[rumi-agent](https://crates.io/crates/rumi-agent) already has it.
+
+```rust
+use rumi_cel::{CelMatcher, CelVariables};
+use rumi_core::{InputMatcher, MatchResult};
+
+let matcher = CelMatcher::new("tool == 'Bash' && command.matches('^git push')").unwrap();
+let variables = CelVariables::new([("tool", &"Bash".into()), ("command", &"git push -f".into())]);
+
+assert_eq!(matcher.matches(&variables.into()), MatchResult::Matched);
+```
+
+An expression matches when it is `true`. Anything else, an error included, is no
+match, as the xDS spec says. A domain whose rules refuse things calls
+`undecided_on_error`, so that an expression that could not answer does not let
+them through.
+
+## Limits
+
+- An expression is at most 8,192 bytes and 32 levels deep, and may loop 1,000
+  times in all.
+- The pattern of `matches` is a string literal. It counts against the engine's
+  regex limits.
+- A loop cannot run over a value computed by or in another loop. Write
+  `xs.exists(x, a && b)`, not `xs.filter(x, a).exists(x, b)`.
+- There is no `timestamp` or `duration`.

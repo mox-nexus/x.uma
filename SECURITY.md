@@ -47,6 +47,8 @@ an 8 MB pattern against an 8 KB limit.
 | `MAX_DOCUMENT_PREDICATES` | 65,536 | predicates in one document, across nesting and tree entries | the registry as it loads |
 | `MAX_REGEXES` | 64 | compiled regexes in one document | the registry as it loads |
 | `REGEX_SIZE_LIMIT`, `REGEX_DFA_SIZE_LIMIT` | 1 MiB each | one regex's program and its per-thread DFA cache | `RegexBuilder`, so regex memory is count × 2 MiB |
+| CEL expression | 8,192 bytes, 32 levels | one expression's source and its nesting | `CelMatcher` constructor |
+| CEL `MAX_ITERATIONS` | 1,000 | loop iterations in one evaluation of one expression, nested loops included | the CEL interpreter |
 | `MAX_DOCUMENT_BYTES` | 1 MiB | a config document, before parsing | every reader: the `xuma` command and both bindings |
 | config nesting | 128 | JSON/YAML object depth before a matcher exists | both parsers, and the protojson walk |
 
@@ -69,6 +71,13 @@ input length.
 it. Compiled program size grows as the product of nested repetition counts, so
 the twenty characters of `((a{100}){100}){100}` describe a very large program.
 `REGEX_SIZE_LIMIT` refuses it at compile time.
+
+**A CEL expression cannot grow a value.** Nested loops can double a string at
+every level in a few iterations, so a loop over a value computed by or in
+another loop is refused when the config loads. What one evaluation can cost is
+then at most its iterations, times the expression's length, times the size of
+the payload. That is a bound, not a promise of speed: a payload of megabytes
+read inside a loop is slow, so cap the payload.
 
 ### Known gaps
 

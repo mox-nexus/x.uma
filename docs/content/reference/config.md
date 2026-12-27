@@ -309,7 +309,49 @@ Every HTTP input also takes `required`, described below.
 | Type URL | Type | Config |
 |----------|------|--------|
 | `xuma.agent.v1.FieldInput` | input | `{ "path": ["payload", "claude_code", "tool_name"], "type": "string" }`. Reads the value at `path`, which starts at `host`, `event` or `payload`. |
+| `xuma.agent.v1.CelInput` | input | `{}`. Hands the event to a [CEL expression](#cel-expressions). |
 | `xuma.agent.v1.Decision` | action | `{ "verdict": "VERDICT_DENY", "reason": "..." }`. The verdict is `VERDICT_ALLOW`, `VERDICT_DENY` or `VERDICT_ASK`; a deny or ask must have a reason. |
+
+### CEL expressions
+
+In the `agent` domain, one [CEL](https://cel.dev) expression can replace a tree
+of predicates. `CelInput` gives it three variables: `host`, `event` (null when
+absent) and `payload`.
+
+```json
+"singlePredicate": {
+  "input": {
+    "name": "event",
+    "typedConfig": { "@type": "type.googleapis.com/xuma.agent.v1.CelInput" }
+  },
+  "customMatch": {
+    "name": "force-push",
+    "typedConfig": {
+      "@type": "type.googleapis.com/xds.type.matcher.v3.CelMatcher",
+      "exprMatch": {
+        "celExprString": "payload.claude_code.tool_name == 'Bash' && payload.claude_code.tool_input.command.matches('^git push .*--force')"
+      }
+    }
+  }
+}
+```
+
+The predicate matches when the expression is `true`. **Reading a key that is not
+there is an error**, and an error leaves the evaluation undecided, which
+`xuma hook` refuses. Test what the event is first, as above, or use
+`has(payload.claude_code.agent_id)`. A false condition on either side of `&&`
+hides an error on the other.
+
+Refused at load:
+
+- an expression over 8,192 bytes or 32 levels deep;
+- a function CEL here does not have, `timestamp` and `duration` included;
+- `matches` with a pattern that is not a string literal;
+- a loop over a value computed by or in another loop: write
+  `xs.exists(x, a && b)`, not `xs.filter(x, a).exists(x, b)`;
+- `exprMatch` given as a parsed or checked expression.
+
+An evaluation that loops more than 1,000 times is an error.
 
 This domain's only action is `Decision`. `NamedAction` does not load in it.
 

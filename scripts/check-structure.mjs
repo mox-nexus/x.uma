@@ -29,14 +29,16 @@ const ROOT = new URL("..", import.meta.url).pathname.replace(/\/$/, "");
  *
  * Ranks:
  *   0 = core engine
- *   1 = config layer (generated types, loading, the kv domain)
- *   2 = domain crates (no domain-to-domain edges; D-075 adds `rumi-agent`, D-072 `rumi-cel`)
+ *   1 = what domains build on: the config layer (generated types, loading, the kv domain)
+ *       and the CEL matcher (D-080)
+ *   2 = domain crates (no domain-to-domain edges)
  *   3 = test harness (consumes domains)
  *   4 = leaf binaries, bindings, and doc-test harness
  */
 const LAYER_RANK = {
 	"rumi-core": 0,
 	"rumi-config": 1,
+	"rumi-cel": 1,
 	"rumi-http": 2,
 	"rumi-agent": 2,
 	"rumi-test": 3,

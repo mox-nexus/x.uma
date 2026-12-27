@@ -67,6 +67,7 @@
 //! Domain-specific functionality:
 //!
 //! - [`rumi-agent`](https://docs.rs/rumi-agent) — agent events (separate crate)
+//! - [`rumi-cel`](https://docs.rs/rumi-cel) — CEL expressions (separate crate)
 //! - [`rumi-http`](https://docs.rs/rumi-http) — HTTP request matching (separate crate)
 //! - [`rumi-test`](https://docs.rs/rumi-test) — Test domain for conformance (internal)
 

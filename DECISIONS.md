@@ -10,6 +10,43 @@ in `scratch/` and gets summarized here.
 
 ## 2026-12-27 · Parity with the xDS matchers
 
+### D-080 · What a CEL expression may cost, and where one is read
+
+**Decided.** Builds D-072 item 4 and D-075 item 4.
+
+1. `rumi-cel` holds the matcher and no domain, so it ranks beside
+   `rumi-config`, below the domains. Only `agent` reads CEL at 0.1.0, through
+   `xuma.agent.v1.CelInput`. `event` is null when absent.
+2. An expression that gives anything but true or false is no match, as xDS
+   says. An input can ask for undecided instead, and `agent`'s does, for a
+   result that is not a boolean as well as for an error.
+3. Refused at load: more than `MAX_PATTERN_LENGTH` bytes or `MAX_DEPTH`
+   levels; a function that does not exist; `matches` with a pattern that is
+   not a literal; a loop over a value computed by or in another loop; and a
+   parsed or checked expression in place of its text.
+4. One evaluation of an expression loops at most 1,000 times.
+5. The `cel` crate is used with no features, where D-072 said `regex`. Its
+   `matches` compiles on every call. Ours compiles each literal once, through
+   the engine's regex limits, and `InputMatcher::regexes` lets the registry
+   count them against `MAX_REGEXES`.
+
+**Why.** The crate bounds iterations if asked, and iterations are not the
+cost. `[x].map(x, x + x)`, nested, doubles a string per level: 26 levels in
+516 bytes built hundreds of megabytes in 26 iterations. With item 3's loop rule a
+loop variable is always part of a variable, or of something built outside
+every loop, so no value outgrows the expression times the payload. The
+parser's own 96 levels overflowed a 512 KiB stack in an optimised build; 32
+levels did not. A misspelt function would otherwise be an error on
+every event, found only at the first one.
+
+**What it entails.** `xs.filter(x, a).exists(x, b)` is refused, and the
+message says to write `xs.exists(x, a && b)`. An unoptimised build can still
+overflow a 2 MiB thread at about 10 levels. The wasm crust is 963 kB gzipped,
+where D-072 measured 834 kB for the same step.
+
+**Revisit if.** `http` gains a CEL input; it then follows xDS on errors, and
+its variables are xDS's HTTP attributes.
+
 ### D-079 · A tree's `customMatch` is an extension point; a string list loads as an `or`
 
 **Vocabulary (D-067).** A **tree lookup** (`TreeLookup`) picks entries of a

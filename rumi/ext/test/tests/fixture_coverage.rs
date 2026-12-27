@@ -31,6 +31,11 @@ use std::path::{Path, PathBuf};
 /// Messages with no protojson fixture, and why. This list should only shrink.
 const KNOWN_GAPS: &[(&str, &str)] = &[
     (
+        "xuma.agent.v1.CelInput",
+        "the protojson runner builds kv and http contexts only. The engine and both \
+         bindings run it from spec/tests/08_client/surface.json",
+    ),
+    (
         "xuma.agent.v1.FieldInput",
         "the protojson runner builds kv and http contexts only. rumi-agent's own tests \
          load it from protojson; fixture it here when the bindings load the agent domain",

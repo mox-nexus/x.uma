@@ -171,14 +171,14 @@ revisiting anything below.
 
 **The 0.1.0 surface** (D-070 to D-078): one `Matcher.from_config(domain,
 config).match(context)` in Python and TypeScript, the `xuma` command, and the
-domains `kv`, `http` and `agent`. Still to land: `rumi-cel` with `CelInput`
-(D-072) and the authoring form (D-074).
+domains `kv`, `http` and `agent`. Still to land: the
+authoring form (D-074).
 
 **Publish status — nothing is published yet.** Names are *chosen, not reserved*.
-There are **five** crates: `rumi-core` (library `rumi_core`), `rumi-config`,
-`rumi-http`, `rumi-agent`, `xuma` (the command, D-076). `rumi-kv` folded into `rumi-config` and
+There are **six** crates: `rumi-core` (library `rumi_core`), `rumi-config`,
+`rumi-http`, `rumi-cel` (D-080), `rumi-agent`, `xuma` (the command, D-076). `rumi-kv` folded into `rumi-config` and
 `rumi-proto` became `rumi-config` under D-073. `rumi-agent` (D-075) holds the
-`agent` domain and its two host adapters. `rumi-cel` is still to land.
+`agent` domain and its two host adapters.
 `scripts/check-publishable.mjs` derives the list from
 `cargo metadata` and fails if the workflow disagrees.
 
@@ -330,6 +330,7 @@ rumi/
 │       └── gen/                # buf-generated prost + prost-serde code
 ├── ext/
 │   ├── http/           # rumi-http (HTTP matching) ▲
+│   ├── cel/            # rumi-cel (the xDS CelMatcher) ▲
 │   ├── agent/          # rumi-agent (agent events; claude_code and antigravity adapters) ▲
 │   └── test/           # rumi-test (conformance harness)
 ├── cli/                # xuma — the `xuma` command ▲
@@ -339,8 +340,8 @@ rumi/
     └── wasm/           # wasm-bindgen → xuma on npm (wasm-pack)
 ```
 
-**▲ marks the five crates published to crates.io**, in dependency order:
-`rumi-core` → `rumi-config` → `rumi-http` → `rumi-agent` → `xuma`. That is the
+**▲ marks the six crates published to crates.io**, in dependency order:
+`rumi-core` → `rumi-config` → `rumi-http` → `rumi-cel` → `rumi-agent` → `xuma`. That is the
 order `release.yml` uses and `scripts/check-publishable.mjs` enforces.
 
 The rest are `publish = false` *as Cargo crates*, which is not the same as

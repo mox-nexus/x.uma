@@ -15,4 +15,5 @@ categories = ["config", "development-tools"]
 [dependencies]
 rumi-core = { workspace = true, features = ["registry"] }
 rumi-config.workspace = true
+rumi-cel.workspace = true
 serde_json.workspace = true

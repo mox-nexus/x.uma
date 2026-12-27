@@ -42,6 +42,7 @@ No implementation uses a backtracking regex engine. Patterns that would cause ca
 | `MAX_PATTERN_LENGTH` | 8,192 chars | Memory from large string patterns |
 | `MAX_DOCUMENT_PREDICATES` | 65,536 per document | Memory, counted across nested matchers and tree entries |
 | `MAX_REGEXES` | 64 per document, 1 MiB program and 1 MiB DFA cache each | Regex memory, bounded as count × size |
+| CEL expression | 8,192 bytes, 32 levels, 1,000 loop iterations | CPU and memory of one expression |
 | `MAX_DOCUMENT_BYTES` | 1 MiB | A document refused by its size before it is parsed |
 
 The per-document budgets are counted as the document is loaded, so a hostile config is refused at the predicate or regex that crosses the budget rather than after everything past it has been built.
