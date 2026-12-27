@@ -75,36 +75,37 @@
 <a href=#75 id=75 data-nosnippet>75</a>        .register::&lt;xuma::agent::v1::FieldInput&gt;(FIELD_INPUT)
 <a href=#76 id=76 data-nosnippet>76</a>        .register::&lt;xuma::agent::v1::Decision&gt;(DECISION)
 <a href=#77 id=77 data-nosnippet>77</a>        .register::&lt;xuma::core::v1::BoolMatcher&gt;(<span class="string">"xuma.core.v1.BoolMatcher"</span>)
-<a href=#78 id=78 data-nosnippet>78</a>}
-<a href=#79 id=79 data-nosnippet>79</a>
-<a href=#80 id=80 data-nosnippet>80</a><span class="doccomment">/// The `agent` domain. Its context is `{host, event, payload}`, the shape
-<a href=#81 id=81 data-nosnippet>81</a>/// [`AgentContext::from_value`] reads.
-<a href=#82 id=82 data-nosnippet>82</a></span><span class="attr">#[must_use]
-<a href=#83 id=83 data-nosnippet>83</a></span><span class="kw">pub fn </span>domain() -&gt; Domain {
-<a href=#84 id=84 data-nosnippet>84</a>    Domain::new(
-<a href=#85 id=85 data-nosnippet>85</a>        <span class="string">"agent"</span>,
-<a href=#86 id=86 data-nosnippet>86</a>        register(RegistryBuilder::new()).build(),
-<a href=#87 id=87 data-nosnippet>87</a>        actions(),
-<a href=#88 id=88 data-nosnippet>88</a>        register_types(AnyResolverBuilder::new()).build(),
-<a href=#89 id=89 data-nosnippet>89</a>        |context| <span class="prelude-val">Ok</span>(AgentContext::from_value(context)<span class="question-mark">?</span>),
-<a href=#90 id=90 data-nosnippet>90</a>    )
-<a href=#91 id=91 data-nosnippet>91</a>}
-<a href=#92 id=92 data-nosnippet>92</a>
-<a href=#93 id=93 data-nosnippet>93</a><span class="doccomment">/// Load a rule set from an `xds.type.matcher.v3.Matcher` in protojson.
-<a href=#94 id=94 data-nosnippet>94</a>///
-<a href=#95 id=95 data-nosnippet>95</a>/// # Errors
-<a href=#96 id=96 data-nosnippet>96</a>///
-<a href=#97 id=97 data-nosnippet>97</a>/// [`MatcherError`] if the document is not a valid matcher, names a type
-<a href=#98 id=98 data-nosnippet>98</a>/// this domain does not load, or exceeds a load-time budget.
-<a href=#99 id=99 data-nosnippet>99</a></span><span class="kw">pub fn </span>load(document: <span class="kw-2">&amp;</span>str) -&gt; <span class="prelude-ty">Result</span>&lt;Matcher&lt;AgentContext, Decision&gt;, MatcherError&gt; {
-<a href=#100 id=100 data-nosnippet>100</a>    <span class="kw">let </span>resolver = register_types(AnyResolverBuilder::new()).build();
-<a href=#101 id=101 data-nosnippet>101</a>    <span class="kw">let </span>proto = rumi_config::protojson::parse_matcher_str(<span class="kw-2">&amp;</span>resolver, document)<span class="question-mark">?</span>;
-<a href=#102 id=102 data-nosnippet>102</a>    <span class="kw">let </span>registry = register(RegistryBuilder::new()).build();
-<a href=#103 id=103 data-nosnippet>103</a>    rumi_config::convert::load_proto_matcher(<span class="kw-2">&amp;</span>registry, <span class="kw-2">&amp;</span>actions(), <span class="kw-2">&amp;</span>resolver, <span class="kw-2">&amp;</span>proto)
-<a href=#104 id=104 data-nosnippet>104</a>}
-<a href=#105 id=105 data-nosnippet>105</a>
-<a href=#106 id=106 data-nosnippet>106</a><span class="doccomment">/// The crate README's Rust blocks, compiled and run as doctests.
-<a href=#107 id=107 data-nosnippet>107</a></span><span class="attr">#[cfg(doctest)]
-<a href=#108 id=108 data-nosnippet>108</a>#[doc = <span class="macro">include_str!</span>(<span class="string">"../README.md"</span>)]
-<a href=#109 id=109 data-nosnippet>109</a></span><span class="kw">pub struct </span>ReadmeDoctests;
+<a href=#78 id=78 data-nosnippet>78</a>        .register::&lt;xuma::core::v1::Int64Matcher&gt;(<span class="string">"xuma.core.v1.Int64Matcher"</span>)
+<a href=#79 id=79 data-nosnippet>79</a>}
+<a href=#80 id=80 data-nosnippet>80</a>
+<a href=#81 id=81 data-nosnippet>81</a><span class="doccomment">/// The `agent` domain. Its context is `{host, event, payload}`, the shape
+<a href=#82 id=82 data-nosnippet>82</a>/// [`AgentContext::from_value`] reads.
+<a href=#83 id=83 data-nosnippet>83</a></span><span class="attr">#[must_use]
+<a href=#84 id=84 data-nosnippet>84</a></span><span class="kw">pub fn </span>domain() -&gt; Domain {
+<a href=#85 id=85 data-nosnippet>85</a>    Domain::new(
+<a href=#86 id=86 data-nosnippet>86</a>        <span class="string">"agent"</span>,
+<a href=#87 id=87 data-nosnippet>87</a>        register(RegistryBuilder::new()).build(),
+<a href=#88 id=88 data-nosnippet>88</a>        actions(),
+<a href=#89 id=89 data-nosnippet>89</a>        register_types(AnyResolverBuilder::new()).build(),
+<a href=#90 id=90 data-nosnippet>90</a>        |context| <span class="prelude-val">Ok</span>(AgentContext::from_value(context)<span class="question-mark">?</span>),
+<a href=#91 id=91 data-nosnippet>91</a>    )
+<a href=#92 id=92 data-nosnippet>92</a>}
+<a href=#93 id=93 data-nosnippet>93</a>
+<a href=#94 id=94 data-nosnippet>94</a><span class="doccomment">/// Load a rule set from an `xds.type.matcher.v3.Matcher` in protojson.
+<a href=#95 id=95 data-nosnippet>95</a>///
+<a href=#96 id=96 data-nosnippet>96</a>/// # Errors
+<a href=#97 id=97 data-nosnippet>97</a>///
+<a href=#98 id=98 data-nosnippet>98</a>/// [`MatcherError`] if the document is not a valid matcher, names a type
+<a href=#99 id=99 data-nosnippet>99</a>/// this domain does not load, or exceeds a load-time budget.
+<a href=#100 id=100 data-nosnippet>100</a></span><span class="kw">pub fn </span>load(document: <span class="kw-2">&amp;</span>str) -&gt; <span class="prelude-ty">Result</span>&lt;Matcher&lt;AgentContext, Decision&gt;, MatcherError&gt; {
+<a href=#101 id=101 data-nosnippet>101</a>    <span class="kw">let </span>resolver = register_types(AnyResolverBuilder::new()).build();
+<a href=#102 id=102 data-nosnippet>102</a>    <span class="kw">let </span>proto = rumi_config::protojson::parse_matcher_str(<span class="kw-2">&amp;</span>resolver, document)<span class="question-mark">?</span>;
+<a href=#103 id=103 data-nosnippet>103</a>    <span class="kw">let </span>registry = register(RegistryBuilder::new()).build();
+<a href=#104 id=104 data-nosnippet>104</a>    rumi_config::convert::load_proto_matcher(<span class="kw-2">&amp;</span>registry, <span class="kw-2">&amp;</span>actions(), <span class="kw-2">&amp;</span>resolver, <span class="kw-2">&amp;</span>proto)
+<a href=#105 id=105 data-nosnippet>105</a>}
+<a href=#106 id=106 data-nosnippet>106</a>
+<a href=#107 id=107 data-nosnippet>107</a><span class="doccomment">/// The crate README's Rust blocks, compiled and run as doctests.
+<a href=#108 id=108 data-nosnippet>108</a></span><span class="attr">#[cfg(doctest)]
+<a href=#109 id=109 data-nosnippet>109</a>#[doc = <span class="macro">include_str!</span>(<span class="string">"../README.md"</span>)]
+<a href=#110 id=110 data-nosnippet>110</a></span><span class="kw">pub struct </span>ReadmeDoctests;
 </code></pre></div></section></main></body></html>

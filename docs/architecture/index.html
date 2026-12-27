@@ -4,26 +4,26 @@
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<link rel="icon" href="../../favicon.svg" />
-		<link href="../../_app/immutable/entry/start.CrSytBkF.js" rel="modulepreload">
-		<link href="../../_app/immutable/chunks/CJq642QM.js" rel="modulepreload">
+		<link href="../../_app/immutable/entry/start.Ejbi0HYM.js" rel="modulepreload">
+		<link href="../../_app/immutable/chunks/B6apYqFS.js" rel="modulepreload">
 		<link href="../../_app/immutable/chunks/Bpu2n9uS.js" rel="modulepreload">
-		<link href="../../_app/immutable/chunks/BHsM29WP.js" rel="modulepreload">
+		<link href="../../_app/immutable/chunks/BIeTB0Cv.js" rel="modulepreload">
 		<link href="../../_app/immutable/chunks/-UyI9lYi.js" rel="modulepreload">
-		<link href="../../_app/immutable/entry/app.CYbctcga.js" rel="modulepreload">
+		<link href="../../_app/immutable/entry/app.D3y3m74q.js" rel="modulepreload">
 		<link href="../../_app/immutable/chunks/UvLSSn0x.js" rel="modulepreload">
 		<link href="../../_app/immutable/chunks/B_VMSjsS.js" rel="modulepreload">
 		<link href="../../_app/immutable/chunks/DZ5l5Npp.js" rel="modulepreload">
 		<link href="../../_app/immutable/chunks/D4XOtMCO.js" rel="modulepreload">
 		<link href="../../_app/immutable/chunks/BjssrpAp.js" rel="modulepreload">
-		<link href="../../_app/immutable/nodes/0.CIeeNppQ.js" rel="modulepreload">
+		<link href="../../_app/immutable/nodes/0.DE_AfzJ-.js" rel="modulepreload">
 		<link href="../../_app/immutable/chunks/BlsrwPw9.js" rel="modulepreload">
 		<link href="../../_app/immutable/chunks/B6fv0Rl3.js" rel="modulepreload">
-		<link href="../../_app/immutable/chunks/DRy05gWV.js" rel="modulepreload">
+		<link href="../../_app/immutable/chunks/BbaVvW2r.js" rel="modulepreload">
 		<link href="../../_app/immutable/chunks/D05jWaDr.js" rel="modulepreload">
-		<link href="../../_app/immutable/nodes/4.Dj3RPAQV.js" rel="modulepreload">
+		<link href="../../_app/immutable/nodes/4.Co3U2Zgo.js" rel="modulepreload">
 		<link href="../../_app/immutable/chunks/Cmb1_t-t.js" rel="modulepreload">
-		<link href="../../_app/immutable/chunks/aOOpfMaK.js" rel="modulepreload">
-		<link href="../../_app/immutable/chunks/USCTEscB.js" rel="modulepreload">
+		<link href="../../_app/immutable/chunks/DHlD4PsT.js" rel="modulepreload">
+		<link href="../../_app/immutable/chunks/UeFBSxDe.js" rel="modulepreload">
 		<!--11o795e--><meta name="description" content="Hexagonal core, domain adapters, and the extension seam."/><!----><title>Architecture — x.uma</title>
 		<link href="../../_app/immutable/assets/0.Bd28AARH.css" rel="stylesheet">
 		<link href="../../_app/immutable/assets/Matcher.D7oT7suN.css" rel="stylesheet">
@@ -103,7 +103,7 @@
 <!--]--><!--[1--><!--[0--><!--[1--><!----><li><!--[--><!--[1--><!--[0--><!--[1--><!----><strong><!--[--><!--[2-->Predicate<!--]--><!--]--><!----></strong><!----><!--]--><!--]--><!--]--><!--[2--> — Boolean tree (Single, And, Or, Not) with short-circuit evaluation<!--]--><!--]--><!----></li><!----><!--]--><!--]--><!--]--><!--[2-->
 <!--]--><!--[1--><!--[0--><!--[1--><!----><li><!--[--><!--[1--><!--[0--><!--[1--><!----><strong><!--[--><!--[2-->SinglePredicate<!--]--><!--]--><!----></strong><!----><!--]--><!--]--><!--]--><!--[2--> — pairs a <!--]--><!--[1--><!--[0--><!--[1--><!----><code><!--[--><!--[2-->DataInput<!--]--><!--]--><!----></code><!----><!--]--><!--]--><!--]--><!--[2--> with an <!--]--><!--[1--><!--[0--><!--[1--><!----><code><!--[--><!--[2-->InputMatcher<!--]--><!--]--><!----></code><!----><!--]--><!--]--><!--]--><!--]--><!----></li><!----><!--]--><!--]--><!--]--><!--[2-->
 <!--]--><!--[1--><!--[0--><!--[1--><!----><li><!--[--><!--[1--><!--[0--><!--[1--><!----><strong><!--[--><!--[2-->MatchingData<!--]--><!--]--><!----></strong><!----><!--]--><!--]--><!--]--><!--[2--> — the type-erased bridge (<!--]--><!--[1--><!--[0--><!--[1--><!----><code><!--[--><!--[2-->string | int | bool | bytes<!--]--><!--]--><!----></code><!----><!--]--><!--]--><!--]--><!--[2-->); absence is <!--]--><!--[1--><!--[0--><!--[1--><!----><code><!--[--><!--[2-->None<!--]--><!--]--><!----></code><!----><!--]--><!--]--><!--]--><!--[2-->, never a value<!--]--><!--]--><!----></li><!----><!--]--><!--]--><!--]--><!--[2-->
-<!--]--><!--[1--><!--[0--><!--[1--><!----><li><!--[--><!--[1--><!--[0--><!--[1--><!----><strong><!--[--><!--[2-->InputMatcher<!--]--><!--]--><!----></strong><!----><!--]--><!--]--><!--]--><!--[2--> — five string matchers plus <!--]--><!--[1--><!--[0--><!--[1--><!----><code><!--[--><!--[2-->BoolMatcher<!--]--><!--]--><!----></code><!----><!--]--><!--]--><!--]--><!--]--><!----></li><!----><!--]--><!--]--><!--]--><!--[2-->
+<!--]--><!--[1--><!--[0--><!--[1--><!----><li><!--[--><!--[1--><!--[0--><!--[1--><!----><strong><!--[--><!--[2-->InputMatcher<!--]--><!--]--><!----></strong><!----><!--]--><!--]--><!--]--><!--[2--> — five string matchers, <!--]--><!--[1--><!--[0--><!--[1--><!----><code><!--[--><!--[2-->BoolMatcher<!--]--><!--]--><!----></code><!----><!--]--><!--]--><!--]--><!--[2--> and <!--]--><!--[1--><!--[0--><!--[1--><!----><code><!--[--><!--[2-->Int64Matcher<!--]--><!--]--><!----></code><!----><!--]--><!--]--><!--]--><!--]--><!----></li><!----><!--]--><!--]--><!--]--><!--[2-->
 <!--]--><!--[1--><!--[0--><!--[1--><!----><li><!--[--><!--[1--><!--[0--><!--[1--><!----><strong><!--[--><!--[2-->OnMatch<!--]--><!--]--><!----></strong><!----><!--]--><!--]--><!--]--><!--[2--> — action XOR nested matcher (illegal states unrepresentable)<!--]--><!--]--><!----></li><!----><!--]--><!--]--><!--]--><!--[2-->
 <!--]--><!--[1--><!--[0--><!--[1--><!----><li><!--[--><!--[1--><!--[0--><!--[1--><!----><strong><!--[--><!--[2-->Depth, width and budget limits<!--]--><!--]--><!----></strong><!----><!--]--><!--]--><!--]--><!--[2--> — MAX_DEPTH=32, MAX_PREDICATES_PER_EVALUATION=256 on the worst path, MAX_DOCUMENT_PREDICATES=65,536 and MAX_REGEXES=64 per document<!--]--><!--]--><!----></li><!----><!--]--><!--]--><!--]--><!--[2-->
 <!--]--><!--[1--><!--[0--><!--[1--><!----><li><!--[--><!--[1--><!--[0--><!--[1--><!----><strong><!--[--><!--[2-->Registry<!--]--><!--]--><!----></strong><!----><!--]--><!--]--><!--]--><!--[2--> — immutable type registry for config-driven construction<!--]--><!--]--><!----></li><!----><!--]--><!--]--><!--]--><!--[2-->
@@ -207,7 +207,7 @@ where the compiler lives.<!--]--><!--]--><!----></p><!----><!--]--><!--]--><!--]
 			
 			<script>
 				{
-					__sveltekit_17fw1yr = {
+					__sveltekit_f9u835 = {
 						base: new URL("../..", location).pathname.slice(0, -1),
 						assets: "/x.uma"
 					};
@@ -215,8 +215,8 @@ where the compiler lives.<!--]--><!--]--><!----></p><!----><!--]--><!--]--><!--]
 					const element = document.currentScript.parentElement;
 
 					Promise.all([
-						import("../../_app/immutable/entry/start.CrSytBkF.js"),
-						import("../../_app/immutable/entry/app.CYbctcga.js")
+						import("../../_app/immutable/entry/start.Ejbi0HYM.js"),
+						import("../../_app/immutable/entry/app.D3y3m74q.js")
 					]).then(([kit, app]) => {
 						kit.start(app, element, {
 							node_ids: [0, 4],
