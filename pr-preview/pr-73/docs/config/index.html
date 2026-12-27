@@ -4,26 +4,26 @@
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<link rel="icon" href="../../favicon.svg" />
-		<link href="../../_app/immutable/entry/start.-bxTvotl.js" rel="modulepreload">
-		<link href="../../_app/immutable/chunks/Qiu4d2ne.js" rel="modulepreload">
+		<link href="../../_app/immutable/entry/start.D8c0AnvS.js" rel="modulepreload">
+		<link href="../../_app/immutable/chunks/BvmBS3EJ.js" rel="modulepreload">
 		<link href="../../_app/immutable/chunks/Bpu2n9uS.js" rel="modulepreload">
-		<link href="../../_app/immutable/chunks/CXQbQh5H.js" rel="modulepreload">
+		<link href="../../_app/immutable/chunks/YfL0Qgwi.js" rel="modulepreload">
 		<link href="../../_app/immutable/chunks/-UyI9lYi.js" rel="modulepreload">
-		<link href="../../_app/immutable/entry/app.fbHLaw8K.js" rel="modulepreload">
+		<link href="../../_app/immutable/entry/app.0H3xaBEh.js" rel="modulepreload">
 		<link href="../../_app/immutable/chunks/UvLSSn0x.js" rel="modulepreload">
 		<link href="../../_app/immutable/chunks/B_VMSjsS.js" rel="modulepreload">
 		<link href="../../_app/immutable/chunks/DZ5l5Npp.js" rel="modulepreload">
 		<link href="../../_app/immutable/chunks/D4XOtMCO.js" rel="modulepreload">
 		<link href="../../_app/immutable/chunks/BjssrpAp.js" rel="modulepreload">
-		<link href="../../_app/immutable/nodes/0.Dc0auq82.js" rel="modulepreload">
+		<link href="../../_app/immutable/nodes/0.MisVn8fS.js" rel="modulepreload">
 		<link href="../../_app/immutable/chunks/BlsrwPw9.js" rel="modulepreload">
 		<link href="../../_app/immutable/chunks/B6fv0Rl3.js" rel="modulepreload">
-		<link href="../../_app/immutable/chunks/g7S_Ol3J.js" rel="modulepreload">
+		<link href="../../_app/immutable/chunks/Bier5tCm.js" rel="modulepreload">
 		<link href="../../_app/immutable/chunks/CVEAl0xr.js" rel="modulepreload">
-		<link href="../../_app/immutable/nodes/4.Dod2cmA2.js" rel="modulepreload">
+		<link href="../../_app/immutable/nodes/4.DsiHiBlw.js" rel="modulepreload">
 		<link href="../../_app/immutable/chunks/Cmb1_t-t.js" rel="modulepreload">
-		<link href="../../_app/immutable/chunks/Dsp3R4sO.js" rel="modulepreload">
-		<link href="../../_app/immutable/chunks/DkSBCgpN.js" rel="modulepreload">
+		<link href="../../_app/immutable/chunks/fKWaX9Gn.js" rel="modulepreload">
+		<link href="../../_app/immutable/chunks/2KNONlKY.js" rel="modulepreload">
 		<!--11o795e--><meta name="description" content="Every field of the matcher config, and what it means."/><!----><title>Config format — x.uma</title>
 		<link href="../../_app/immutable/assets/0.Bd28AARH.css" rel="stylesheet">
 		<link href="../../_app/immutable/assets/Matcher.DyCrlm2j.css" rel="stylesheet">
@@ -142,8 +142,10 @@ straight through to <!--]--><!--[1--><!--[0--><!--[1--><!----><code><!--[--><!--
 whatever the fallback says.<!--]--><!--]--><!----></li><!----><!--]--><!--]--><!--]--><!--[2-->
 <!--]--><!--[1--><!--[0--><!--[1--><!----><li><!--[--><!--[1--><!--[0--><!--[1--><!----><strong><!--[--><!--[1--><!--[0--><!--[1--><!----><code><!--[--><!--[2-->customMatch<!--]--><!--]--><!----></code><!----><!--]--><!--]--><!--]--><!--[2-->.<!--]--><!--]--><!----></strong><!----><!--]--><!--]--><!--]--><!--[2--> Refused by name so the error does not read "no map set"
 for a config that plainly sets one.<!--]--><!--]--><!----></li><!----><!--]--><!--]--><!--]--><!--[2-->
-<!--]--><!--[1--><!--[0--><!--[1--><!----><li><!--[--><!--[1--><!--[0--><!--[1--><!----><strong><!--[--><!--[2-->duplicate keys.<!--]--><!--]--><!----></strong><!----><!--]--><!--]--><!--]--><!--[2--> A map keeps the last writer, which would make one of two
-configured rules vanish without a word.<!--]--><!--]--><!----></li><!----><!--]--><!--]--><!--]--><!--[2-->
+<!--]--><!--[1--><!--[0--><!--[1--><!----><li><!--[--><!--[1--><!--[0--><!--[1--><!----><strong><!--[--><!--[2-->duplicate keys<!--]--><!--]--><!----></strong><!----><!--]--><!--]--><!--]--><!--[2-->, here and anywhere else in the document. A map keeps the
+last writer, which would make one of two configured rules vanish without a
+word. If you turn YAML into JSON before <!--]--><!--[1--><!--[0--><!--[1--><!----><code><!--[--><!--[2-->from_config<!--]--><!--]--><!----></code><!----><!--]--><!--]--><!--]--><!--[2-->, your YAML reader has
+to refuse them: <!--]--><!--[1--><!--[0--><!--[1--><!----><code><!--[--><!--[2-->yaml.safe_load<!--]--><!--]--><!----></code><!----><!--]--><!--]--><!--]--><!--[2--> in Python does not. <!--]--><!--[1--><!--[0--><!--[1--><!----><code><!--[--><!--[2-->xuma check<!--]--><!--]--><!----></code><!----><!--]--><!--]--><!--]--><!--[2--> does.<!--]--><!--]--><!----></li><!----><!--]--><!--]--><!--]--><!--[2-->
 <!--]--><!--[1--><!--[0--><!--[1--><!----><li><!--[--><!--[1--><!--[0--><!--[1--><!----><strong><!--[--><!--[2-->a non-string <!--]--><!--[1--><!--[0--><!--[1--><!----><code><!--[--><!--[2-->input<!--]--><!--]--><!----></code><!----><!--]--><!--]--><!--]--><!--[2-->.<!--]--><!--]--><!----></strong><!----><!--]--><!--]--><!--]--><!--[2--> It could never match anything.<!--]--><!--]--><!----></li><!----><!--]--><!--]--><!--]--><!--[2-->
 <!--]--><!--]--><!----></ul><!----><!--]--><!--]--><!--]--><!--[2-->
 <!--]--><!--[1--><!--[0--><!--[1--><!----><p><!--[--><!--[2-->Tree entries count toward the 32-level depth limit, exactly as nested
@@ -627,7 +629,7 @@ structurally valid. Parse, don't validate.<!--]--><!--]--><!----></p><!----><!--
 			
 			<script>
 				{
-					__sveltekit_rq81ml = {
+					__sveltekit_9yvntn = {
 						base: new URL("../..", location).pathname.slice(0, -1),
 						assets: "/x.uma/pr-preview/pr-73"
 					};
@@ -635,8 +637,8 @@ structurally valid. Parse, don't validate.<!--]--><!--]--><!----></p><!----><!--
 					const element = document.currentScript.parentElement;
 
 					Promise.all([
-						import("../../_app/immutable/entry/start.-bxTvotl.js"),
-						import("../../_app/immutable/entry/app.fbHLaw8K.js")
+						import("../../_app/immutable/entry/start.D8c0AnvS.js"),
+						import("../../_app/immutable/entry/app.0H3xaBEh.js")
 					]).then(([kit, app]) => {
 						kit.start(app, element, {
 							node_ids: [0, 4],

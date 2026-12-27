@@ -4,26 +4,26 @@
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<link rel="icon" href="../../favicon.svg" />
-		<link href="../../_app/immutable/entry/start.-bxTvotl.js" rel="modulepreload">
-		<link href="../../_app/immutable/chunks/Qiu4d2ne.js" rel="modulepreload">
+		<link href="../../_app/immutable/entry/start.D8c0AnvS.js" rel="modulepreload">
+		<link href="../../_app/immutable/chunks/BvmBS3EJ.js" rel="modulepreload">
 		<link href="../../_app/immutable/chunks/Bpu2n9uS.js" rel="modulepreload">
-		<link href="../../_app/immutable/chunks/CXQbQh5H.js" rel="modulepreload">
+		<link href="../../_app/immutable/chunks/YfL0Qgwi.js" rel="modulepreload">
 		<link href="../../_app/immutable/chunks/-UyI9lYi.js" rel="modulepreload">
-		<link href="../../_app/immutable/entry/app.fbHLaw8K.js" rel="modulepreload">
+		<link href="../../_app/immutable/entry/app.0H3xaBEh.js" rel="modulepreload">
 		<link href="../../_app/immutable/chunks/UvLSSn0x.js" rel="modulepreload">
 		<link href="../../_app/immutable/chunks/B_VMSjsS.js" rel="modulepreload">
 		<link href="../../_app/immutable/chunks/DZ5l5Npp.js" rel="modulepreload">
 		<link href="../../_app/immutable/chunks/D4XOtMCO.js" rel="modulepreload">
 		<link href="../../_app/immutable/chunks/BjssrpAp.js" rel="modulepreload">
-		<link href="../../_app/immutable/nodes/0.Dc0auq82.js" rel="modulepreload">
+		<link href="../../_app/immutable/nodes/0.MisVn8fS.js" rel="modulepreload">
 		<link href="../../_app/immutable/chunks/BlsrwPw9.js" rel="modulepreload">
 		<link href="../../_app/immutable/chunks/B6fv0Rl3.js" rel="modulepreload">
-		<link href="../../_app/immutable/chunks/g7S_Ol3J.js" rel="modulepreload">
+		<link href="../../_app/immutable/chunks/Bier5tCm.js" rel="modulepreload">
 		<link href="../../_app/immutable/chunks/CVEAl0xr.js" rel="modulepreload">
-		<link href="../../_app/immutable/nodes/4.Dod2cmA2.js" rel="modulepreload">
+		<link href="../../_app/immutable/nodes/4.DsiHiBlw.js" rel="modulepreload">
 		<link href="../../_app/immutable/chunks/Cmb1_t-t.js" rel="modulepreload">
-		<link href="../../_app/immutable/chunks/Dsp3R4sO.js" rel="modulepreload">
-		<link href="../../_app/immutable/chunks/DkSBCgpN.js" rel="modulepreload">
+		<link href="../../_app/immutable/chunks/fKWaX9Gn.js" rel="modulepreload">
+		<link href="../../_app/immutable/chunks/2KNONlKY.js" rel="modulepreload">
 		<!--11o795e--><meta name="description" content="From a rule to a hook that Claude Code or Antigravity runs, and what it does when it cannot decide."/><!----><title>Gate an agent's tool call — x.uma</title>
 		<link href="../../_app/immutable/assets/0.Bd28AARH.css" rel="stylesheet">
 		<link href="../../_app/immutable/assets/Matcher.DyCrlm2j.css" rel="stylesheet">
@@ -136,10 +136,14 @@ directory.<!--]--><!--]--><!----></p><!----><!--]--><!--]--><!--]--><!--[2-->
 <!--]--><!--[1--><!--[0--><!--[1--><!----><p><!--[--><!--[1--><!--[0--><!--[1--><!----><strong><!--[--><!--[2-->No match is not an allow.<!--]--><!--]--><!----></strong><!----><!--]--><!--]--><!--]--><!--[2--> It says your rules have no opinion. Claude Code
 then asks its own permission rules. Antigravity has no way to say "no opinion",
 and treats that answer as an allow.<!--]--><!--]--><!----></p><!----><!--]--><!--]--><!--]--><!--[2-->
-<!--]--><!--[1--><!--[0--><!--[1--><!----><p><!--[--><!--[1--><!--[0--><!--[1--><!----><strong><!--[--><!--[2-->Every failure is a refusal.<!--]--><!--]--><!----></strong><!----><!--]--><!--]--><!--]--><!--[2--> A config that does not load, a payload that
-cannot be read and a crash all refuse the call. There is one failure <!--]--><!--[1--><!--[0--><!--[1--><!----><code><!--[--><!--[2-->xuma<!--]--><!--]--><!----></code><!----><!--]--><!--]--><!--]--><!--[2-->
-cannot answer for: if the command is not installed or times out, both agent
-hosts let the call through.<!--]--><!--]--><!----></p><!----><!--]--><!--]--><!--]--><!--[2-->
+<!--]--><!--[1--><!--[0--><!--[1--><!----><p><!--[--><!--[1--><!--[0--><!--[1--><!----><strong><!--[--><!--[2-->A failure refuses the tool call.<!--]--><!--]--><!----></strong><!----><!--]--><!--]--><!--]--><!--[2--> A config that does not load, a payload
+that cannot be read and a crash all refuse it. On an event that cannot be
+refused, or where refusing would keep the agent running, such as <!--]--><!--[1--><!--[0--><!--[1--><!----><code><!--[--><!--[2-->Stop<!--]--><!--]--><!----></code><!----><!--]--><!--]--><!--]--><!--[2-->, <!--]--><!--[1--><!--[0--><!--[1--><!----><code><!--[--><!--[2-->xuma<!--]--><!--]--><!----></code><!----><!--]--><!--]--><!--]--><!--[2-->
+reports the failure and lets the agent carry on.<!--]--><!--]--><!----></p><!----><!--]--><!--]--><!--]--><!--[2-->
+<!--]--><!--[1--><!--[0--><!--[1--><!----><p><!--[--><!--[1--><!--[0--><!--[1--><!----><code><!--[--><!--[2-->xuma<!--]--><!--]--><!----></code><!----><!--]--><!--]--><!--]--><!--[2--> cannot answer for a hook that never reaches it. If the command is not
+installed or times out, both agent hosts let the call through by default. If the
+agent host's name is misspelled, Claude Code refuses the call and Antigravity
+lets it through. Run step 2 with the exact command you install.<!--]--><!--]--><!----></p><!----><!--]--><!--]--><!--]--><!--[2-->
 <!--]--><!--[1--><!--[0--><!--[1--><!----><h2 id="write-an-allowlist"><!--[--><!--[2-->Write an allowlist<!--]--><!--]--><!----></h2><!----><!--]--><!--]--><!--]--><!--[2-->
 <!--]--><!--[1--><!--[0--><!--[1--><!----><p><!--[--><!--[2-->Match what is allowed, and refuse the rest with <!--]--><!--[1--><!--[0--><!--[1--><!----><code><!--[--><!--[2-->onNoMatch<!--]--><!--]--><!----></code><!----><!--]--><!--]--><!--]--><!--[2-->:<!--]--><!--]--><!----></p><!----><!--]--><!--]--><!--]--><!--[2-->
 <!--]--><!--[0--><!--[--><!--[1--><!--[0--><!--[1--><!----><pre class="shiki github-dark" style="background-color:#24292e;color:#e1e4e8" tabindex="0"><!--[--><!--[1--><!--[0--><!--[1--><!----><code><!--[--><!--[1--><!--[0--><!--[1--><!----><span class="line"><!--[--><!--[1--><!--[0--><!--[1--><!----><span style="color:#85E89D"><!--[--><!--[2-->matcherList<!--]--><!--]--><!----></span><!----><!--]--><!--]--><!--]--><!--[1--><!--[0--><!--[1--><!----><span style="color:#E1E4E8"><!--[--><!--[2-->:<!--]--><!--]--><!----></span><!----><!--]--><!--]--><!--]--><!--]--><!----></span><!----><!--]--><!--]--><!--]--><!--[2-->
@@ -184,7 +188,7 @@ does <!--]--><!--[1--><!--[0--><!--[1--><!----><code><!--[--><!--[2-->onNoMatch<
 			
 			<script>
 				{
-					__sveltekit_rq81ml = {
+					__sveltekit_9yvntn = {
 						base: new URL("../..", location).pathname.slice(0, -1),
 						assets: "/x.uma/pr-preview/pr-73"
 					};
@@ -192,8 +196,8 @@ does <!--]--><!--[1--><!--[0--><!--[1--><!----><code><!--[--><!--[2-->onNoMatch<
 					const element = document.currentScript.parentElement;
 
 					Promise.all([
-						import("../../_app/immutable/entry/start.-bxTvotl.js"),
-						import("../../_app/immutable/entry/app.fbHLaw8K.js")
+						import("../../_app/immutable/entry/start.D8c0AnvS.js"),
+						import("../../_app/immutable/entry/app.0H3xaBEh.js")
 					]).then(([kit, app]) => {
 						kit.start(app, element, {
 							node_ids: [0, 4],
