@@ -21,8 +21,8 @@
 <a href=#21 id=21 data-nosnippet>21</a>}
 <a href=#22 id=22 data-nosnippet>22</a>
 <a href=#23 id=23 data-nosnippet>23</a><span class="kw">const </span>BUILDS: <span class="kw-2">&amp;</span>str = <span class="string">"a loop cannot build a value: inside one, use no 'map', no '+', and no \
-<a href=#24 id=24 data-nosnippet>24</a>     list or map holding anything but literals; to test each item, use \
-<a href=#25 id=25 data-nosnippet>25</a>     'xs.exists(x, ...)'"</span>;
+<a href=#24 id=24 data-nosnippet>24</a>     list or map holding anything but literals; for 'xs.map(x, x.a)' write \
+<a href=#25 id=25 data-nosnippet>25</a>     'xs.exists(x, x.a == ...)', and for 'x in [a, 'b']' write 'x == a || x == 'b''"</span>;
 <a href=#26 id=26 data-nosnippet>26</a>
 <a href=#27 id=27 data-nosnippet>27</a><span class="kw">struct </span>Walk&lt;<span class="lifetime">'a</span>&gt; {
 <a href=#28 id=28 data-nosnippet>28</a>    env: <span class="kw-2">&amp;</span><span class="lifetime">'a </span>Env,
@@ -80,91 +80,96 @@
 <a href=#80 id=80 data-nosnippet>80</a>        <span class="kw">if </span>name == operators::ADD &amp;&amp; <span class="self">self</span>.in_loop() {
 <a href=#81 id=81 data-nosnippet>81</a>            <span class="kw">return </span><span class="prelude-val">Err</span>(BUILDS.into());
 <a href=#82 id=82 data-nosnippet>82</a>        }
-<a href=#83 id=83 data-nosnippet>83</a>        <span class="kw">if </span>name == <span class="string">"matches" </span>{
-<a href=#84 id=84 data-nosnippet>84</a>            <span class="comment">// `text.matches(pattern)`, or `matches(text, pattern)`.
-<a href=#85 id=85 data-nosnippet>85</a>            </span><span class="kw">let </span>pattern = call.args.last().map(|arg| <span class="kw-2">&amp;</span>arg.expr);
-<a href=#86 id=86 data-nosnippet>86</a>            <span class="kw">let </span><span class="prelude-val">Some</span>(Expr::Literal(LiteralValue::String(pattern))) = pattern <span class="kw">else </span>{
-<a href=#87 id=87 data-nosnippet>87</a>                <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"the pattern of 'matches' must be a string literal"</span>.into());
-<a href=#88 id=88 data-nosnippet>88</a>            };
-<a href=#89 id=89 data-nosnippet>89</a>            <span class="self">self</span>.patterns.push(pattern.inner().to_owned());
-<a href=#90 id=90 data-nosnippet>90</a>        } <span class="kw">else if </span>name.starts_with(char::is_alphabetic) &amp;&amp; <span class="self">self</span>.env.function(name).is_none() {
-<a href=#91 id=91 data-nosnippet>91</a>            <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="macro">format!</span>(<span class="string">"there is no function '{name}'"</span>));
-<a href=#92 id=92 data-nosnippet>92</a>        }
-<a href=#93 id=93 data-nosnippet>93</a>        <span class="prelude-val">Ok</span>(())
-<a href=#94 id=94 data-nosnippet>94</a>    }
-<a href=#95 id=95 data-nosnippet>95</a>
-<a href=#96 id=96 data-nosnippet>96</a>    <span class="kw">fn </span>range(<span class="kw-2">&amp;</span><span class="self">self</span>, range: <span class="kw-2">&amp;</span>IdedExpr) -&gt; <span class="prelude-ty">Result</span>&lt;(), String&gt; {
-<a href=#97 id=97 data-nosnippet>97</a>        <span class="kw">let </span>items = <span class="kw">match </span><span class="kw-2">&amp;</span>range.expr {
-<a href=#98 id=98 data-nosnippet>98</a>            Expr::List(list) <span class="kw">if </span>!<span class="self">self</span>.in_loop() =&gt; list.elements.iter().collect(),
-<a href=#99 id=99 data-nosnippet>99</a>            <span class="kw">_ if </span>is_constant(range) =&gt; <span class="macro">vec!</span>[],
-<a href=#100 id=100 data-nosnippet>100</a>            <span class="kw">_ </span>=&gt; <span class="macro">vec!</span>[range],
-<a href=#101 id=101 data-nosnippet>101</a>        };
-<a href=#102 id=102 data-nosnippet>102</a>        <span class="kw">if </span>items.into_iter().all(|e| is_path(e) || is_constant(e)) {
-<a href=#103 id=103 data-nosnippet>103</a>            <span class="kw">return </span><span class="prelude-val">Ok</span>(());
-<a href=#104 id=104 data-nosnippet>104</a>        }
-<a href=#105 id=105 data-nosnippet>105</a>        <span class="prelude-val">Err</span>(
-<a href=#106 id=106 data-nosnippet>106</a>            <span class="string">"a loop runs over a variable or a part of one, such as 'payload.xs', or outside \
-<a href=#107 id=107 data-nosnippet>107</a>             any other loop over a list of those; for 'xs.filter(x, a).exists(x, b)' write \
-<a href=#108 id=108 data-nosnippet>108</a>             'xs.exists(x, a &amp;&amp; b)'"
-<a href=#109 id=109 data-nosnippet>109</a>                </span>.into(),
-<a href=#110 id=110 data-nosnippet>110</a>        )
-<a href=#111 id=111 data-nosnippet>111</a>    }
-<a href=#112 id=112 data-nosnippet>112</a>}
-<a href=#113 id=113 data-nosnippet>113</a>
-<a href=#114 id=114 data-nosnippet>114</a><span class="doccomment">/// `result + [x]` or `result + 1`, as `filter` and `exists_one` expand.
-<a href=#115 id=115 data-nosnippet>115</a></span><span class="kw">fn </span>keeps_or_counts(expr: <span class="kw-2">&amp;</span>IdedExpr, c: <span class="kw-2">&amp;</span>ComprehensionExpr) -&gt; bool {
-<a href=#116 id=116 data-nosnippet>116</a>    <span class="kw">let </span>is = |e: <span class="kw-2">&amp;</span>IdedExpr, name: <span class="kw-2">&amp;</span>str| <span class="macro">matches!</span>(<span class="kw-2">&amp;</span>e.expr, Expr::Ident(n) <span class="kw">if </span>n == name);
-<a href=#117 id=117 data-nosnippet>117</a>    <span class="kw">let </span>Expr::Call(call) = <span class="kw-2">&amp;</span>expr.expr <span class="kw">else </span>{
-<a href=#118 id=118 data-nosnippet>118</a>        <span class="kw">return </span><span class="bool-val">false</span>;
-<a href=#119 id=119 data-nosnippet>119</a>    };
-<a href=#120 id=120 data-nosnippet>120</a>    call.func_name == operators::ADD
-<a href=#121 id=121 data-nosnippet>121</a>        &amp;&amp; is(<span class="kw-2">&amp;</span>call.args[<span class="number">0</span>], <span class="kw-2">&amp;</span>c.accu_var)
-<a href=#122 id=122 data-nosnippet>122</a>        &amp;&amp; <span class="kw">match </span><span class="kw-2">&amp;</span>call.args[<span class="number">1</span>].expr {
-<a href=#123 id=123 data-nosnippet>123</a>            Expr::List(list) =&gt; list.elements.iter().all(|e| is(e, <span class="kw-2">&amp;</span>c.iter_var)),
-<a href=#124 id=124 data-nosnippet>124</a>            Expr::Literal(<span class="kw">_</span>) =&gt; <span class="bool-val">true</span>,
-<a href=#125 id=125 data-nosnippet>125</a>            <span class="kw">_ </span>=&gt; <span class="bool-val">false</span>,
-<a href=#126 id=126 data-nosnippet>126</a>        }
-<a href=#127 id=127 data-nosnippet>127</a>}
-<a href=#128 id=128 data-nosnippet>128</a>
-<a href=#129 id=129 data-nosnippet>129</a><span class="kw">fn </span>is_constant(expr: <span class="kw-2">&amp;</span>IdedExpr) -&gt; bool {
-<a href=#130 id=130 data-nosnippet>130</a>    <span class="kw">match </span><span class="kw-2">&amp;</span>expr.expr {
-<a href=#131 id=131 data-nosnippet>131</a>        Expr::Literal(<span class="kw">_</span>) =&gt; <span class="bool-val">true</span>,
-<a href=#132 id=132 data-nosnippet>132</a>        Expr::List(<span class="kw">_</span>) | Expr::Map(<span class="kw">_</span>) =&gt; children(expr).into_iter().all(is_constant),
-<a href=#133 id=133 data-nosnippet>133</a>        <span class="kw">_ </span>=&gt; <span class="bool-val">false</span>,
-<a href=#134 id=134 data-nosnippet>134</a>    }
-<a href=#135 id=135 data-nosnippet>135</a>}
-<a href=#136 id=136 data-nosnippet>136</a>
-<a href=#137 id=137 data-nosnippet>137</a><span class="doccomment">/// A variable, or a part of one: `x`, `x.y`, `x[0]`.
-<a href=#138 id=138 data-nosnippet>138</a></span><span class="kw">fn </span>is_path(expr: <span class="kw-2">&amp;</span>IdedExpr) -&gt; bool {
-<a href=#139 id=139 data-nosnippet>139</a>    <span class="kw">match </span><span class="kw-2">&amp;</span>expr.expr {
-<a href=#140 id=140 data-nosnippet>140</a>        Expr::Ident(<span class="kw">_</span>) =&gt; <span class="bool-val">true</span>,
-<a href=#141 id=141 data-nosnippet>141</a>        Expr::Select(select) =&gt; is_path(<span class="kw-2">&amp;</span>select.operand),
-<a href=#142 id=142 data-nosnippet>142</a>        Expr::Call(call) =&gt; call.func_name == operators::INDEX &amp;&amp; is_path(<span class="kw-2">&amp;</span>call.args[<span class="number">0</span>]),
-<a href=#143 id=143 data-nosnippet>143</a>        <span class="kw">_ </span>=&gt; <span class="bool-val">false</span>,
-<a href=#144 id=144 data-nosnippet>144</a>    }
-<a href=#145 id=145 data-nosnippet>145</a>}
-<a href=#146 id=146 data-nosnippet>146</a>
-<a href=#147 id=147 data-nosnippet>147</a><span class="doccomment">/// The expressions directly inside this one, a comprehension's excepted.
-<a href=#148 id=148 data-nosnippet>148</a></span><span class="kw">fn </span>children(expr: <span class="kw-2">&amp;</span>IdedExpr) -&gt; Vec&lt;<span class="kw-2">&amp;</span>IdedExpr&gt; {
-<a href=#149 id=149 data-nosnippet>149</a>    <span class="kw">match </span><span class="kw-2">&amp;</span>expr.expr {
-<a href=#150 id=150 data-nosnippet>150</a>        Expr::Call(call) =&gt; call
-<a href=#151 id=151 data-nosnippet>151</a>            .target
-<a href=#152 id=152 data-nosnippet>152</a>            .as_deref()
-<a href=#153 id=153 data-nosnippet>153</a>            .into_iter()
-<a href=#154 id=154 data-nosnippet>154</a>            .chain(<span class="kw-2">&amp;</span>call.args)
-<a href=#155 id=155 data-nosnippet>155</a>            .collect(),
-<a href=#156 id=156 data-nosnippet>156</a>        Expr::List(list) =&gt; list.elements.iter().collect(),
-<a href=#157 id=157 data-nosnippet>157</a>        Expr::Select(select) =&gt; <span class="macro">vec!</span>[<span class="kw-2">&amp;</span>select.operand],
-<a href=#158 id=158 data-nosnippet>158</a>        Expr::Map(map) =&gt; map.entries.iter().flat_map(entry).collect(),
-<a href=#159 id=159 data-nosnippet>159</a>        Expr::Struct(s) =&gt; s.entries.iter().flat_map(entry).collect(),
-<a href=#160 id=160 data-nosnippet>160</a>        Expr::Comprehension(<span class="kw">_</span>) | Expr::Ident(<span class="kw">_</span>) | Expr::Literal(<span class="kw">_</span>) | Expr::Unspecified =&gt; <span class="macro">vec!</span>[],
-<a href=#161 id=161 data-nosnippet>161</a>    }
-<a href=#162 id=162 data-nosnippet>162</a>}
-<a href=#163 id=163 data-nosnippet>163</a>
-<a href=#164 id=164 data-nosnippet>164</a><span class="kw">fn </span>entry(entry: <span class="kw-2">&amp;</span>IdedEntryExpr) -&gt; Vec&lt;<span class="kw-2">&amp;</span>IdedExpr&gt; {
-<a href=#165 id=165 data-nosnippet>165</a>    <span class="kw">match </span><span class="kw-2">&amp;</span>entry.expr {
-<a href=#166 id=166 data-nosnippet>166</a>        EntryExpr::StructField(field) =&gt; <span class="macro">vec!</span>[<span class="kw-2">&amp;</span>field.value],
-<a href=#167 id=167 data-nosnippet>167</a>        EntryExpr::MapEntry(entry) =&gt; <span class="macro">vec!</span>[<span class="kw-2">&amp;</span>entry.key, <span class="kw-2">&amp;</span>entry.value],
-<a href=#168 id=168 data-nosnippet>168</a>    }
-<a href=#169 id=169 data-nosnippet>169</a>}
+<a href=#83 id=83 data-nosnippet>83</a>        <span class="comment">// What `optMap` and `optFlatMap` expand to. They stay defined with
+<a href=#84 id=84 data-nosnippet>84</a>        // optional syntax off, and could then never give an answer.
+<a href=#85 id=85 data-nosnippet>85</a>        </span><span class="kw">if </span>name == <span class="string">"hasValue" </span>{
+<a href=#86 id=86 data-nosnippet>86</a>            <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"optional values are not supported; use 'has()'"</span>.into());
+<a href=#87 id=87 data-nosnippet>87</a>        }
+<a href=#88 id=88 data-nosnippet>88</a>        <span class="kw">if </span>name == <span class="string">"matches" </span>{
+<a href=#89 id=89 data-nosnippet>89</a>            <span class="comment">// `text.matches(pattern)`, or `matches(text, pattern)`.
+<a href=#90 id=90 data-nosnippet>90</a>            </span><span class="kw">let </span>pattern = call.args.last().map(|arg| <span class="kw-2">&amp;</span>arg.expr);
+<a href=#91 id=91 data-nosnippet>91</a>            <span class="kw">let </span><span class="prelude-val">Some</span>(Expr::Literal(LiteralValue::String(pattern))) = pattern <span class="kw">else </span>{
+<a href=#92 id=92 data-nosnippet>92</a>                <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"the pattern of 'matches' must be a string literal"</span>.into());
+<a href=#93 id=93 data-nosnippet>93</a>            };
+<a href=#94 id=94 data-nosnippet>94</a>            <span class="self">self</span>.patterns.push(pattern.inner().to_owned());
+<a href=#95 id=95 data-nosnippet>95</a>        } <span class="kw">else if </span>name.starts_with(char::is_alphabetic) &amp;&amp; <span class="self">self</span>.env.function(name).is_none() {
+<a href=#96 id=96 data-nosnippet>96</a>            <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="macro">format!</span>(<span class="string">"there is no function '{name}'"</span>));
+<a href=#97 id=97 data-nosnippet>97</a>        }
+<a href=#98 id=98 data-nosnippet>98</a>        <span class="prelude-val">Ok</span>(())
+<a href=#99 id=99 data-nosnippet>99</a>    }
+<a href=#100 id=100 data-nosnippet>100</a>
+<a href=#101 id=101 data-nosnippet>101</a>    <span class="kw">fn </span>range(<span class="kw-2">&amp;</span><span class="self">self</span>, range: <span class="kw-2">&amp;</span>IdedExpr) -&gt; <span class="prelude-ty">Result</span>&lt;(), String&gt; {
+<a href=#102 id=102 data-nosnippet>102</a>        <span class="kw">let </span>items = <span class="kw">match </span><span class="kw-2">&amp;</span>range.expr {
+<a href=#103 id=103 data-nosnippet>103</a>            Expr::List(list) <span class="kw">if </span>!<span class="self">self</span>.in_loop() =&gt; list.elements.iter().collect(),
+<a href=#104 id=104 data-nosnippet>104</a>            <span class="kw">_ if </span>is_constant(range) =&gt; <span class="macro">vec!</span>[],
+<a href=#105 id=105 data-nosnippet>105</a>            <span class="kw">_ </span>=&gt; <span class="macro">vec!</span>[range],
+<a href=#106 id=106 data-nosnippet>106</a>        };
+<a href=#107 id=107 data-nosnippet>107</a>        <span class="kw">if </span>items.into_iter().all(|e| is_path(e) || is_constant(e)) {
+<a href=#108 id=108 data-nosnippet>108</a>            <span class="kw">return </span><span class="prelude-val">Ok</span>(());
+<a href=#109 id=109 data-nosnippet>109</a>        }
+<a href=#110 id=110 data-nosnippet>110</a>        <span class="prelude-val">Err</span>(
+<a href=#111 id=111 data-nosnippet>111</a>            <span class="string">"a loop runs over a variable or a part of one, such as 'payload.xs', or outside \
+<a href=#112 id=112 data-nosnippet>112</a>             any other loop over a list of those; for 'xs.filter(x, a).exists(x, b)' write \
+<a href=#113 id=113 data-nosnippet>113</a>             'xs.exists(x, a &amp;&amp; b)'"
+<a href=#114 id=114 data-nosnippet>114</a>                </span>.into(),
+<a href=#115 id=115 data-nosnippet>115</a>        )
+<a href=#116 id=116 data-nosnippet>116</a>    }
+<a href=#117 id=117 data-nosnippet>117</a>}
+<a href=#118 id=118 data-nosnippet>118</a>
+<a href=#119 id=119 data-nosnippet>119</a><span class="doccomment">/// `result + [x]` or `result + 1`, as `filter` and `exists_one` expand.
+<a href=#120 id=120 data-nosnippet>120</a></span><span class="kw">fn </span>keeps_or_counts(expr: <span class="kw-2">&amp;</span>IdedExpr, c: <span class="kw-2">&amp;</span>ComprehensionExpr) -&gt; bool {
+<a href=#121 id=121 data-nosnippet>121</a>    <span class="kw">let </span>is = |e: <span class="kw-2">&amp;</span>IdedExpr, name: <span class="kw-2">&amp;</span>str| <span class="macro">matches!</span>(<span class="kw-2">&amp;</span>e.expr, Expr::Ident(n) <span class="kw">if </span>n == name);
+<a href=#122 id=122 data-nosnippet>122</a>    <span class="kw">let </span>Expr::Call(call) = <span class="kw-2">&amp;</span>expr.expr <span class="kw">else </span>{
+<a href=#123 id=123 data-nosnippet>123</a>        <span class="kw">return </span><span class="bool-val">false</span>;
+<a href=#124 id=124 data-nosnippet>124</a>    };
+<a href=#125 id=125 data-nosnippet>125</a>    call.func_name == operators::ADD
+<a href=#126 id=126 data-nosnippet>126</a>        &amp;&amp; is(<span class="kw-2">&amp;</span>call.args[<span class="number">0</span>], <span class="kw-2">&amp;</span>c.accu_var)
+<a href=#127 id=127 data-nosnippet>127</a>        &amp;&amp; <span class="kw">match </span><span class="kw-2">&amp;</span>call.args[<span class="number">1</span>].expr {
+<a href=#128 id=128 data-nosnippet>128</a>            Expr::List(list) =&gt; list.elements.iter().all(|e| is(e, <span class="kw-2">&amp;</span>c.iter_var)),
+<a href=#129 id=129 data-nosnippet>129</a>            Expr::Literal(<span class="kw">_</span>) =&gt; <span class="bool-val">true</span>,
+<a href=#130 id=130 data-nosnippet>130</a>            <span class="kw">_ </span>=&gt; <span class="bool-val">false</span>,
+<a href=#131 id=131 data-nosnippet>131</a>        }
+<a href=#132 id=132 data-nosnippet>132</a>}
+<a href=#133 id=133 data-nosnippet>133</a>
+<a href=#134 id=134 data-nosnippet>134</a><span class="kw">fn </span>is_constant(expr: <span class="kw-2">&amp;</span>IdedExpr) -&gt; bool {
+<a href=#135 id=135 data-nosnippet>135</a>    <span class="kw">match </span><span class="kw-2">&amp;</span>expr.expr {
+<a href=#136 id=136 data-nosnippet>136</a>        Expr::Literal(<span class="kw">_</span>) =&gt; <span class="bool-val">true</span>,
+<a href=#137 id=137 data-nosnippet>137</a>        Expr::List(<span class="kw">_</span>) | Expr::Map(<span class="kw">_</span>) =&gt; children(expr).into_iter().all(is_constant),
+<a href=#138 id=138 data-nosnippet>138</a>        <span class="kw">_ </span>=&gt; <span class="bool-val">false</span>,
+<a href=#139 id=139 data-nosnippet>139</a>    }
+<a href=#140 id=140 data-nosnippet>140</a>}
+<a href=#141 id=141 data-nosnippet>141</a>
+<a href=#142 id=142 data-nosnippet>142</a><span class="doccomment">/// A variable, or a part of one: `x`, `x.y`, `x[0]`.
+<a href=#143 id=143 data-nosnippet>143</a></span><span class="kw">fn </span>is_path(expr: <span class="kw-2">&amp;</span>IdedExpr) -&gt; bool {
+<a href=#144 id=144 data-nosnippet>144</a>    <span class="kw">match </span><span class="kw-2">&amp;</span>expr.expr {
+<a href=#145 id=145 data-nosnippet>145</a>        Expr::Ident(<span class="kw">_</span>) =&gt; <span class="bool-val">true</span>,
+<a href=#146 id=146 data-nosnippet>146</a>        Expr::Select(select) =&gt; is_path(<span class="kw-2">&amp;</span>select.operand),
+<a href=#147 id=147 data-nosnippet>147</a>        Expr::Call(call) =&gt; call.func_name == operators::INDEX &amp;&amp; is_path(<span class="kw-2">&amp;</span>call.args[<span class="number">0</span>]),
+<a href=#148 id=148 data-nosnippet>148</a>        <span class="kw">_ </span>=&gt; <span class="bool-val">false</span>,
+<a href=#149 id=149 data-nosnippet>149</a>    }
+<a href=#150 id=150 data-nosnippet>150</a>}
+<a href=#151 id=151 data-nosnippet>151</a>
+<a href=#152 id=152 data-nosnippet>152</a><span class="doccomment">/// The expressions directly inside this one, a comprehension's excepted.
+<a href=#153 id=153 data-nosnippet>153</a></span><span class="kw">fn </span>children(expr: <span class="kw-2">&amp;</span>IdedExpr) -&gt; Vec&lt;<span class="kw-2">&amp;</span>IdedExpr&gt; {
+<a href=#154 id=154 data-nosnippet>154</a>    <span class="kw">match </span><span class="kw-2">&amp;</span>expr.expr {
+<a href=#155 id=155 data-nosnippet>155</a>        Expr::Call(call) =&gt; call
+<a href=#156 id=156 data-nosnippet>156</a>            .target
+<a href=#157 id=157 data-nosnippet>157</a>            .as_deref()
+<a href=#158 id=158 data-nosnippet>158</a>            .into_iter()
+<a href=#159 id=159 data-nosnippet>159</a>            .chain(<span class="kw-2">&amp;</span>call.args)
+<a href=#160 id=160 data-nosnippet>160</a>            .collect(),
+<a href=#161 id=161 data-nosnippet>161</a>        Expr::List(list) =&gt; list.elements.iter().collect(),
+<a href=#162 id=162 data-nosnippet>162</a>        Expr::Select(select) =&gt; <span class="macro">vec!</span>[<span class="kw-2">&amp;</span>select.operand],
+<a href=#163 id=163 data-nosnippet>163</a>        Expr::Map(map) =&gt; map.entries.iter().flat_map(entry).collect(),
+<a href=#164 id=164 data-nosnippet>164</a>        Expr::Struct(s) =&gt; s.entries.iter().flat_map(entry).collect(),
+<a href=#165 id=165 data-nosnippet>165</a>        Expr::Comprehension(<span class="kw">_</span>) | Expr::Ident(<span class="kw">_</span>) | Expr::Literal(<span class="kw">_</span>) | Expr::Unspecified =&gt; <span class="macro">vec!</span>[],
+<a href=#166 id=166 data-nosnippet>166</a>    }
+<a href=#167 id=167 data-nosnippet>167</a>}
+<a href=#168 id=168 data-nosnippet>168</a>
+<a href=#169 id=169 data-nosnippet>169</a><span class="kw">fn </span>entry(entry: <span class="kw-2">&amp;</span>IdedEntryExpr) -&gt; Vec&lt;<span class="kw-2">&amp;</span>IdedExpr&gt; {
+<a href=#170 id=170 data-nosnippet>170</a>    <span class="kw">match </span><span class="kw-2">&amp;</span>entry.expr {
+<a href=#171 id=171 data-nosnippet>171</a>        EntryExpr::StructField(field) =&gt; <span class="macro">vec!</span>[<span class="kw-2">&amp;</span>field.value],
+<a href=#172 id=172 data-nosnippet>172</a>        EntryExpr::MapEntry(entry) =&gt; <span class="macro">vec!</span>[<span class="kw-2">&amp;</span>entry.key, <span class="kw-2">&amp;</span>entry.value],
+<a href=#173 id=173 data-nosnippet>173</a>    }
+<a href=#174 id=174 data-nosnippet>174</a>}
 </code></pre></div></section></main></body></html>
