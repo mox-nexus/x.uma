@@ -4,26 +4,26 @@
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<link rel="icon" href="../../favicon.svg" />
-		<link href="../../_app/immutable/entry/start.CVB5hpt3.js" rel="modulepreload">
-		<link href="../../_app/immutable/chunks/Cz1CAjqQ.js" rel="modulepreload">
+		<link href="../../_app/immutable/entry/start.D4AkWdna.js" rel="modulepreload">
+		<link href="../../_app/immutable/chunks/rxELoutS.js" rel="modulepreload">
 		<link href="../../_app/immutable/chunks/Bpu2n9uS.js" rel="modulepreload">
-		<link href="../../_app/immutable/chunks/CKTsl7pd.js" rel="modulepreload">
+		<link href="../../_app/immutable/chunks/D7DpQuUn.js" rel="modulepreload">
 		<link href="../../_app/immutable/chunks/-UyI9lYi.js" rel="modulepreload">
-		<link href="../../_app/immutable/entry/app.EByLaXim.js" rel="modulepreload">
+		<link href="../../_app/immutable/entry/app.Bxbc4N6B.js" rel="modulepreload">
 		<link href="../../_app/immutable/chunks/UvLSSn0x.js" rel="modulepreload">
 		<link href="../../_app/immutable/chunks/B_VMSjsS.js" rel="modulepreload">
 		<link href="../../_app/immutable/chunks/DZ5l5Npp.js" rel="modulepreload">
 		<link href="../../_app/immutable/chunks/D4XOtMCO.js" rel="modulepreload">
 		<link href="../../_app/immutable/chunks/BjssrpAp.js" rel="modulepreload">
-		<link href="../../_app/immutable/nodes/0.DwM6wKlF.js" rel="modulepreload">
+		<link href="../../_app/immutable/nodes/0.CxZzCsUo.js" rel="modulepreload">
 		<link href="../../_app/immutable/chunks/BlsrwPw9.js" rel="modulepreload">
 		<link href="../../_app/immutable/chunks/B6fv0Rl3.js" rel="modulepreload">
-		<link href="../../_app/immutable/chunks/DkELVawL.js" rel="modulepreload">
+		<link href="../../_app/immutable/chunks/CkO3SD7Z.js" rel="modulepreload">
 		<link href="../../_app/immutable/chunks/CVEAl0xr.js" rel="modulepreload">
-		<link href="../../_app/immutable/nodes/4.C0BmLCGf.js" rel="modulepreload">
+		<link href="../../_app/immutable/nodes/4.drpuey7i.js" rel="modulepreload">
 		<link href="../../_app/immutable/chunks/Cmb1_t-t.js" rel="modulepreload">
-		<link href="../../_app/immutable/chunks/Ty2NKdEk.js" rel="modulepreload">
-		<link href="../../_app/immutable/chunks/DMBL7R1H.js" rel="modulepreload">
+		<link href="../../_app/immutable/chunks/D69a7Q_Z.js" rel="modulepreload">
+		<link href="../../_app/immutable/chunks/CC5jqrfY.js" rel="modulepreload">
 		<!--11o795e--><meta name="description" content="Every field of the matcher config, and what it means."/><!----><title>Config format — x.uma</title>
 		<link href="../../_app/immutable/assets/0.Bd28AARH.css" rel="stylesheet">
 		<link href="../../_app/immutable/assets/Matcher.DyCrlm2j.css" rel="stylesheet">
@@ -506,8 +506,11 @@ hides an error on the other.<!--]--><!--]--><!----></p><!----><!--]--><!--]--><!
 <!--]--><!--[1--><!--[0--><!--[1--><!----><li><!--[--><!--[2-->an expression over 8,192 bytes or 32 levels deep;<!--]--><!--]--><!----></li><!----><!--]--><!--]--><!--]--><!--[2-->
 <!--]--><!--[1--><!--[0--><!--[1--><!----><li><!--[--><!--[2-->a function CEL here does not have, <!--]--><!--[1--><!--[0--><!--[1--><!----><code><!--[--><!--[2-->timestamp<!--]--><!--]--><!----></code><!----><!--]--><!--]--><!--]--><!--[2--> and <!--]--><!--[1--><!--[0--><!--[1--><!----><code><!--[--><!--[2-->duration<!--]--><!--]--><!----></code><!----><!--]--><!--]--><!--]--><!--[2--> included;<!--]--><!--]--><!----></li><!----><!--]--><!--]--><!--]--><!--[2-->
 <!--]--><!--[1--><!--[0--><!--[1--><!----><li><!--[--><!--[1--><!--[0--><!--[1--><!----><code><!--[--><!--[2-->matches<!--]--><!--]--><!----></code><!----><!--]--><!--]--><!--]--><!--[2--> with a pattern that is not a string literal;<!--]--><!--]--><!----></li><!----><!--]--><!--]--><!--]--><!--[2-->
-<!--]--><!--[1--><!--[0--><!--[1--><!----><li><!--[--><!--[2-->a loop over a value computed by or in another loop: write
+<!--]--><!--[1--><!--[0--><!--[1--><!----><li><!--[--><!--[2-->building a value inside a loop: no <!--]--><!--[1--><!--[0--><!--[1--><!----><code><!--[--><!--[2-->map<!--]--><!--]--><!----></code><!----><!--]--><!--]--><!--]--><!--[2-->, no <!--]--><!--[1--><!--[0--><!--[1--><!----><code><!--[--><!--[2-->+<!--]--><!--]--><!----></code><!----><!--]--><!--]--><!--]--><!--[2-->, and no list or map that is
+not all literals;<!--]--><!--]--><!----></li><!----><!--]--><!--]--><!--]--><!--[2-->
+<!--]--><!--[1--><!--[0--><!--[1--><!----><li><!--[--><!--[2-->a loop over anything but a variable, a part of one, or a list of those: write
 <!--]--><!--[1--><!--[0--><!--[1--><!----><code><!--[--><!--[2-->xs.exists(x, a &amp;&amp; b)<!--]--><!--]--><!----></code><!----><!--]--><!--]--><!--]--><!--[2-->, not <!--]--><!--[1--><!--[0--><!--[1--><!----><code><!--[--><!--[2-->xs.filter(x, a).exists(x, b)<!--]--><!--]--><!----></code><!----><!--]--><!--]--><!--]--><!--[2-->;<!--]--><!--]--><!----></li><!----><!--]--><!--]--><!--]--><!--[2-->
+<!--]--><!--[1--><!--[0--><!--[1--><!----><li><!--[--><!--[2-->optional syntax, such as <!--]--><!--[1--><!--[0--><!--[1--><!----><code><!--[--><!--[2-->payload.?claude_code<!--]--><!--]--><!----></code><!----><!--]--><!--]--><!--]--><!--[2-->: use <!--]--><!--[1--><!--[0--><!--[1--><!----><code><!--[--><!--[2-->has()<!--]--><!--]--><!----></code><!----><!--]--><!--]--><!--]--><!--[2-->;<!--]--><!--]--><!----></li><!----><!--]--><!--]--><!--]--><!--[2-->
 <!--]--><!--[1--><!--[0--><!--[1--><!----><li><!--[--><!--[1--><!--[0--><!--[1--><!----><code><!--[--><!--[2-->exprMatch<!--]--><!--]--><!----></code><!----><!--]--><!--]--><!--]--><!--[2--> given as a parsed or checked expression.<!--]--><!--]--><!----></li><!----><!--]--><!--]--><!--]--><!--[2-->
 <!--]--><!--]--><!----></ul><!----><!--]--><!--]--><!--]--><!--[2-->
 <!--]--><!--[1--><!--[0--><!--[1--><!----><p><!--[--><!--[2-->An evaluation that loops more than 1,000 times is an error.<!--]--><!--]--><!----></p><!----><!--]--><!--]--><!--]--><!--[2-->
@@ -696,7 +699,7 @@ structurally valid. Parse, don't validate.<!--]--><!--]--><!----></p><!----><!--
 			
 			<script>
 				{
-					__sveltekit_2cpu7q = {
+					__sveltekit_rgr3z3 = {
 						base: new URL("../..", location).pathname.slice(0, -1),
 						assets: "/x.uma/pr-preview/pr-76"
 					};
@@ -704,8 +707,8 @@ structurally valid. Parse, don't validate.<!--]--><!--]--><!----></p><!----><!--
 					const element = document.currentScript.parentElement;
 
 					Promise.all([
-						import("../../_app/immutable/entry/start.CVB5hpt3.js"),
-						import("../../_app/immutable/entry/app.EByLaXim.js")
+						import("../../_app/immutable/entry/start.D4AkWdna.js"),
+						import("../../_app/immutable/entry/app.Bxbc4N6B.js")
 					]).then(([kit, app]) => {
 						kit.start(app, element, {
 							node_ids: [0, 4],

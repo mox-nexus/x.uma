@@ -18,8 +18,8 @@ refuses three things, each with a message that says what to write instead:</p>
 included.</li>
 <li><strong><code>matches</code> with a pattern that is not a literal.</strong> Patterns are compiled
 once, with the engine’s own regex limits.</li>
-<li><strong>A loop over a value computed from another loop.</strong> Nested, such loops
-double a value at every level, and no count of iterations sees it.</li>
+<li><strong>A loop that builds a value, or runs over one just built.</strong> Such loops
+multiply a value, and no count of iterations sees it.</li>
 </ul>
 <p>At evaluation an expression may loop <a href="constant.MAX_ITERATIONS.html" title="constant rumi_cel::MAX_ITERATIONS"><code>MAX_ITERATIONS</code></a> times in all.</p>
 </div></details><h2 id="structs" class="section-header">Structs<a href="#structs" class="anchor">§</a></h2><dl class="item-table"><dt><a class="struct" href="struct.CelMatcher.html" title="struct rumi_cel::CelMatcher">CelMatcher</a></dt><dd>xDS <code>CelMatcher</code>: matches when its expression is <code>true</code>.</dd><dt><a class="struct" href="struct.CelMatcherConfig.html" title="struct rumi_cel::CelMatcherConfig">CelMatcher<wbr>Config</a></dt><dd><code>xds.type.matcher.v3.CelMatcher</code>.</dd><dt><a class="struct" href="struct.CelVariables.html" title="struct rumi_cel::CelVariables">CelVariables</a></dt><dd>The variables of one evaluation.</dd></dl><h2 id="constants" class="section-header">Constants<a href="#constants" class="anchor">§</a></h2><dl class="item-table"><dt><a class="constant" href="constant.DATA_TYPE.html" title="constant rumi_cel::DATA_TYPE">DATA_<wbr>TYPE</a></dt><dd>The <code>data_type</code> of an input that produces <a href="struct.CelVariables.html" title="struct rumi_cel::CelVariables"><code>CelVariables</code></a>.</dd><dt><a class="constant" href="constant.MAX_ITERATIONS.html" title="constant rumi_cel::MAX_ITERATIONS">MAX_<wbr>ITERATIONS</a></dt><dd>The most loop iterations one evaluation of an expression may make, nested
