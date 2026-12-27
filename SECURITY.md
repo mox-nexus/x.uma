@@ -76,9 +76,15 @@ the twenty characters of `((a{100}){100}){100}` describe a very large program.
 one: `map`, `+` and any list or map that is not all literals are refused there
 when the config loads, and a loop runs over a part of the payload, not over
 something computed. A value is then at most the expression's length times the
-payload's size, and an evaluation costs at most its iterations times that. That
-is a bound, not a promise of speed: a payload of megabytes read inside a loop
-is slow, so cap the payload.
+payload's size in memory, which can be thirty times its size as JSON.
+
+**Time is bounded, but not small.** An evaluation costs at most its iterations
+times the expression's length times the payload's size, and for `matches` times
+the compiled size of the regex too. Most regexes are far below that. One with a
+large counted repetition is not: `[ab]*a[ab]{2000}c` took 0.1 s on 10 kB of
+text, so a list of 300 such texts would take about half a minute, and both agent
+hosts read a hook that times out as permission. Keep counted repetitions small,
+and cap the payload where you can.
 
 ### Known gaps
 

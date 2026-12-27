@@ -158,6 +158,8 @@ fn an_expression_that_multiplies_a_value_is_refused() {
         "[tool][?0].optFlatMap(v, [v + v][?0]).hasValue()",
         "[tool][?0].optMap(v, v + v).hasValue()",
         "input.?command.hasValue()",
+        "tool.optMap(v, v) == tool",
+        "tool.optFlatMap(v, v) == tool",
     ] {
         refusal(optional);
     }

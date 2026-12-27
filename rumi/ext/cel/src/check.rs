@@ -21,8 +21,8 @@ pub(crate) fn check(expr: &IdedExpr, env: &Env) -> Result<Vec<String>, String> {
 }
 
 const BUILDS: &str = "a loop cannot build a value: inside one, use no 'map', no '+', and no \
-     list or map holding anything but literals; to test each item, use \
-     'xs.exists(x, ...)'";
+     list or map holding anything but literals; for 'xs.map(x, x.a)' write \
+     'xs.exists(x, x.a == ...)', and for 'x in [a, 'b']' write 'x == a || x == 'b''";
 
 struct Walk<'a> {
     env: &'a Env,
@@ -79,6 +79,11 @@ impl<'a> Walk<'a> {
         let name = call.func_name.as_str();
         if name == operators::ADD && self.in_loop() {
             return Err(BUILDS.into());
+        }
+        // What `optMap` and `optFlatMap` expand to. They stay defined with
+        // optional syntax off, and could then never give an answer.
+        if name == "hasValue" {
+            return Err("optional values are not supported; use 'has()'".into());
         }
         if name == "matches" {
             // `text.matches(pattern)`, or `matches(text, pattern)`.
