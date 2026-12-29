@@ -12,8 +12,8 @@ is patched.
 ## Checking what you installed
 
 Every release is built and uploaded by `release.yml` in this repository, from
-`main`, after a maintainer approves it, and the upload uses no stored registry
-token. The first version is the exception: the crates and the npm package at
+`main`. A new version reaches `main` only as a pull request that passed every
+check, and the upload uses no stored registry token. The first version is the exception: the crates and the npm package at
 `0.1.0-alpha.1` were uploaded by hand, because neither registry accepts this
 setup for a package that does not exist yet, so they carry no proof of origin.
 

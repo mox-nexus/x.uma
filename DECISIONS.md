@@ -8,6 +8,30 @@ in `scratch/` and gets summarized here.
 
 ---
 
+## 2026-12-29 · Releasing
+
+### D-087 · A release is a directive merged to `main`; CI has no approval step
+
+**Decided.** The maintainer directs a release. It is recorded as a pull request
+that raises the version and opens `CHANGELOG.md` with that version's section and
+the date of the directive. Merging it publishes to every registry. No one
+approves anything while CI runs. The maintainer's ruling of 2026-12-29. Revises
+D-084's gated, hand-started uploads.
+
+**Why.** The approval was a click by the same login that started the run, so it
+checked nothing. What protects a release is what `main` refuses: a change whose
+tests, security checks or release builds failed.
+
+**What it entails.** The release builds run on the pull request, so a broken
+package is found before the merge. After it, the packages must install from the
+registries before the tag is made. There is no input that publishes: running the
+workflow by hand only builds.
+
+**What it does not protect against.** Someone who can merge to `main` can
+release. The changelog line records a directive and cannot prove one.
+
+**Revisit when:** a second person can merge to `main`.
+
 ## 2026-12-29 · Supply chain
 
 ### D-086 · Nothing that can change under us runs with rights to publish

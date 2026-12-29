@@ -11,20 +11,6 @@ Match structured data against rule trees. Write the rules once; evaluate them in
 
 ## Install
 
-> **Not yet on registries.** No release has been cut, so `xuma-core` and
-> `xuma` do not resolve on crates.io or PyPI yet, nor `@mox-labs/xuma` on npm.
-> Build from source until the first release lands.
-
-```bash
-git clone https://github.com/mox-nexus/x.uma
-cd x.uma
-just build          # the engine
-just test           # the suites
-just docs-dev       # docs + playground on localhost:6200
-```
-
-Once released, the runtimes install as:
-
 **Rust** — the engine:
 ```bash
 cargo add xuma-core@0.1.0-alpha.1
@@ -40,6 +26,15 @@ uv add xuma==0.1.0a1
 **TypeScript** — the engine, compiled to WebAssembly:
 ```bash
 bun add @mox-labs/xuma@0.1.0-alpha.1
+```
+
+**From source**:
+```bash
+git clone https://github.com/mox-nexus/x.uma
+cd x.uma
+just build          # the engine
+just test           # the suites
+just docs-dev       # docs + playground on localhost:6200
 ```
 
 ## HTTP route matching — same rules, three languages

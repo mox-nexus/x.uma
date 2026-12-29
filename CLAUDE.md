@@ -174,8 +174,8 @@ config).match(context)` in Python and TypeScript, the `xuma` command, and the
 domains `kv`, `http` and `agent`. A config is an xDS `Matcher` or the authoring
 form (D-081), which compiles to one.
 
-**Publish status — 0.1.0-alpha.1 is going out, started 2026-12-29.** Check the
-registries for what has landed. There are **six** crates: `xuma-core` (library `xuma_core`), `xuma-config`,
+**Publish status — 0.1.0-alpha.1 is on crates.io, PyPI and npm (2026-12-29).**
+There are **six** crates: `xuma-core` (library `xuma_core`), `xuma-config`,
 `xuma-http`, `xuma-cel` (D-080), `xuma-agent`, `xuma` (the command, D-076).
 `xuma-agent` (D-075) holds the `agent` domain and its two host adapters. Older
 decisions and history call the engine and its crates `rumi` (D-084).
@@ -186,9 +186,10 @@ Outside Cargo: `xuma` on PyPI and `@mox-labs/xuma` on npm, one package each
 (D-077, D-085).
 
 `release.yml` publishes everything: six crates, the Python and npm packages, and
-prebuilt `xuma` binaries, at one version. It is dispatched by hand, and uploads
-only with `publish` on, from `main`. It has never published. README and getting-started pages carry pre-release notes until a
-release lands (D-015).
+prebuilt `xuma` binaries, at one version. **Merging a new version to `main`
+releases it** (D-087): raise the version and open `CHANGELOG.md` with its section
+only when the maintainer has directed that release, and never as part of other
+work. No one approves a step in CI.
 
 **Docsite** runs on SvelteKit, the cix pattern
 (`docs/content/` + `docs/experience/`), register `cix · operator`, brand tokens
@@ -343,7 +344,7 @@ crates/
 order `release.yml` uses and `scripts/check-publishable.mjs` enforces.
 
 The rest are `publish = false` *as Cargo crates*, which is not the same as
-unpublished: both crusts ship to PyPI and npm through `release-crust.yml` and
+unpublished: both crusts ship to PyPI and npm through `release.yml` and
 `wasm-pack`. 
 
 **Extension pattern:** a domain is a separate crate beside the core:
