@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["DATA_TYPE","MAX_ITERATIONS"],"struct":["CelMatcher","CelMatcherConfig","CelVariables"]};
