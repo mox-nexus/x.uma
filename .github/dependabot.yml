@@ -1,0 +1,21 @@
+# The cooldown lets a compromised release be noticed before it is proposed
+# here. Security updates do not wait for it.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
+    groups: { actions: { patterns: ["*"] } }
+
+  - package-ecosystem: cargo
+    directory: /crates
+    schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
+    groups: { cargo: { patterns: ["*"], update-types: [minor, patch] } }
+
+  - package-ecosystem: bun
+    directory: /docs/experience
+    schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
+    groups: { docs: { patterns: ["*"], update-types: [minor, patch] } }
