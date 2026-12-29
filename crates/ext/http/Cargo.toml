@@ -46,7 +46,7 @@ envoy-grpc-ext-proc = { version = "0.1", optional = true }
 k8s-gateway-api = { version = "0.16", optional = true }
 
 # k8s-openapi needs a version feature enabled
-k8s-openapi = { version = "0.20", features = ["v1_28"], optional = true }
+k8s-openapi = { version = "0.24", features = ["v1_28"], optional = true }
 
 [dev-dependencies]
 serde_json.workspace = true
