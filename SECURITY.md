@@ -6,8 +6,20 @@ Report vulnerabilities through [GitHub Security
 Advisories](https://github.com/mox-nexus/x.uma/security/advisories/new). Please
 do not open a public issue for anything exploitable.
 
-Nothing is published to crates.io, PyPI or npm yet, so there is no released
-version to patch. That changes at 0.1.0 and this section will change with it.
+Fixes go into the newest version. While x.uma is a prerelease, no older version
+is patched.
+
+## Checking what you installed
+
+Every release is built and uploaded by `release.yml` in this repository, from
+`main`, after a maintainer approves it, and the upload uses no stored registry
+token. The first version is the exception: the crates and the npm package at
+`0.1.0-alpha.1` were uploaded by hand, because neither registry accepts this
+setup for a package that does not exist yet, so they carry no proof of origin.
+
+- **`xuma` binaries**: `gh attestation verify <file> -R mox-nexus/x.uma`
+- **PyPI**: each file's page shows the workflow that built it
+- **npm**, from the second version: `npm audit signatures`
 
 ## What x.uma is, for threat-modelling purposes
 
@@ -129,6 +141,15 @@ The docs site has no URL-seeded state, so its playground is self-inflicted-only.
 graph renderer parses config without going through the loader and inherits no
 limits.
 
-`cargo audit` runs on every push. Note that a clean audit is not the same as
-safe: it flags neither an archived-but-unadvised dependency nor a pre-1.0 crate
-with 1,121 downloads sitting on a default feature path.
+## What is checked automatically
+
+On every pull request, on `main`, and daily:
+
+- **Dependencies.** `cargo deny` fails on a Rust crate that is vulnerable,
+  unsound, unmaintained or yanked, or that comes from anywhere but crates.io.
+  Each exception is in `crates/deny.toml` with its reason.
+- **Workflows.** `zizmor` fails on an action not pinned to a commit, on a token
+  with more access than its job needs, and on script injection.
+
+A clean result is not the same as safe: it says nothing about a flaw nobody has
+reported, or a crate few people have looked at.

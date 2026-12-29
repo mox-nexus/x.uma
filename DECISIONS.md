@@ -8,6 +8,32 @@ in `scratch/` and gets summarized here.
 
 ---
 
+## 2026-12-29 · Supply chain
+
+### D-086 · Nothing that can change under us runs with rights to publish
+
+**Decided.** Every GitHub Action is pinned to a commit. A job that can write
+runs no code from the repository, or only what publishing needs. Dependencies
+are checked for advisories daily as well as on each change, and an unsound or
+unmaintained crate fails the check unless `deny.toml` says why it is accepted.
+Released binaries carry a build attestation.
+
+**Why.** x.uma decides whether an agent's tool call goes ahead, so its users
+trust the package as much as the engine. An audit during the first release found
+the PyPI upload running an action by a movable branch name, the docs build
+holding a token that could write to the repository, and four advisories that
+`cargo audit` printed as warnings while CI stayed green. The release run was
+cancelled before it uploaded anything, so the first PyPI version is built with
+these in place.
+
+**What it entails.** `security.yml` runs `cargo deny` and `zizmor`; `just audit`
+and `just workflows` run the same. Dependabot proposes updates a week after
+they appear, so the pins do not go stale. `cargo audit` is dropped: `cargo deny`
+reads the same database and can fail on more than vulnerabilities.
+
+**Revisit when:** an exception in `deny.toml` stops being true, and before
+0.1.0 for `serde_yaml`, whose parser is unmaintained.
+
 ## 2026-12-29 · The npm name
 
 ### D-085 · The npm package is `@mox-labs/xuma`

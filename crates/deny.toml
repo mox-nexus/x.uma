@@ -1,6 +1,6 @@
-# INV-BANNED-CRATES — bans only; advisories are checked by `just audit`.
+# `just structure` checks the bans, `just audit` the advisories and sources.
 #
-# Checked against the default feature graph of every workspace crate:
+# INV-BANNED-CRATES: checked against the default feature graph of every workspace crate:
 # `xuma-http`'s opt-in `ext-proc` feature (`default = []`) is the only place
 # `envoy-grpc-ext-proc` (and transitively `tokio`) is permitted. Enabling
 # `ext-proc` by default or from another crate immediately fails this check.
@@ -21,3 +21,18 @@ deny = [
     { crate = "async-std", reason = "INV-BANNED-CRATES (rust-mastery §1): no async runtime in the workspace." },
     { crate = "smol", reason = "INV-BANNED-CRATES (rust-mastery §1): no async runtime in the workspace." },
 ]
+
+# Fails on a vulnerable, unsound, unmaintained or yanked crate anywhere in the
+# graph. An exception names its reason, and one that stops applying warns.
+[advisories]
+yanked = "deny"
+unmaintained = "all"
+unsound = "all" # the default looks at direct dependencies only
+ignore = [
+    { id = "RUSTSEC-2026-0543", reason = "chrono is unmaintained, not vulnerable. pbjson-types needs it for protobuf timestamps, which no x.uma config has." },
+    { id = "RUSTSEC-2024-0449", reason = "unsafe-libyaml is unmaintained, not vulnerable. Only the `xuma` command reads YAML, from a file its user names; both bindings read JSON. Replacing serde_yaml is planned." },
+]
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"

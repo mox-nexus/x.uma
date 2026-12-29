@@ -8,7 +8,7 @@ default:
 # CI differs only in how it installs tools, and in building the docs under the
 # deployed base path.
 [doc('Run every check CI runs')]
-ci: fmt-check lint-strict test test-full test-protojson test-http-conformance test-fixture-coverage lint-proto gen-check crust-compiles crust-check crust-pack bench-smoke features publishable publish-dry proto-field-types harness structure docs-commands docs-links docs-check docs-test docs-build docs-samples readme-agreement audit
+ci: fmt-check lint-strict test test-full test-protojson test-http-conformance test-fixture-coverage lint-proto gen-check crust-compiles crust-check crust-pack bench-smoke features publishable publish-dry proto-field-types harness structure docs-commands docs-links docs-check docs-test docs-build docs-samples readme-agreement audit workflows
 
 # Check every tool this repository needs is installed
 doctor:
@@ -302,9 +302,13 @@ verify-clean-clone:
     ./scripts/verify-clean-clone.sh
 
 # Cargo.lock is committed (D-031), so this audits what ships.
-[doc('Audit the committed lockfile for security advisories')]
+[doc('Check dependencies for advisories and unknown sources')]
 audit:
-    cargo audit --file crates/Cargo.lock
+    cargo deny --manifest-path crates/Cargo.toml --all-features check advisories sources
+
+# Check the GitHub workflows for unpinned actions, wide permissions and injection
+workflows:
+    zizmor --min-severity low .github
 
 # Cargo caches an unpacked crate by version and target directory, so with a
 # fixed one a changed crate is built against the last run's copy of another.
