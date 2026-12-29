@@ -12,8 +12,8 @@ description: >
 # x.uma maintainer
 
 x.uma is a matcher engine. It implements the xDS Unified Matcher API in one Rust engine,
-with two bindings published as `xuma`: PyO3 for Python, wasm-bindgen for
-JavaScript. Domains (HTTP, agent hooks, plain key-value maps) plug in at
+with two bindings: `xuma` for Python (PyO3) and `@mox-labs/xuma` for JavaScript
+(wasm-bindgen). Domains (HTTP, agent hooks, plain key-value maps) plug in at
 `TypedExtensionConfig`.
 
 It is a matcher engine, not a policy engine. It selects an action; it does not decide what the
@@ -56,7 +56,7 @@ including this one:
 - **Six crates on crates.io,** in dependency order: `xuma-core`, `xuma-config`, `xuma-http`,
   `xuma-cel`, `xuma-agent`, `xuma`. `scripts/check-publishable.mjs` derives the list from `cargo
   metadata` and fails if the release workflow disagrees.
-- **`xuma`** on PyPI and on npm.
+- **`xuma`** on PyPI and **`@mox-labs/xuma`** on npm.
 - **Not published:** the crusts as Cargo crates (`publish = false`) and the test harness.
 
 ---

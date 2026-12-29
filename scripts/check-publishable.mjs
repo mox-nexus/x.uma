@@ -108,7 +108,7 @@ console.log(`api docs: ${docCommands} \`cargo doc\` command(s), all naming the $
 // publisher.
 
 const INSTALL =
-	/^\s*(uv add|pip install|bun add|npm install|cargo add|cargo install)\s+([a-z0-9][a-z0-9@=./_-]*|\.)(?: --version (\S+))?/gm;
+	/^\s*(uv add|pip install|bun add|npm install|cargo add|cargo install)\s+(@?[a-z0-9][a-z0-9@=./_-]*|\.)(?: --version (\S+))?/gm;
 
 const DOC_ROOTS = [
 	"README.md",
@@ -125,12 +125,12 @@ const workflow = readFileSync(join(ROOT, ".github/workflows/release.yml"), "utf8
 
 /**
  * `registry:name` for everything the workflow uploads. Keyed by registry as well as
- * name, because `xuma` is a different artifact on each of the three.
+ * name, because `xuma` is a crate on crates.io and a different package on PyPI.
  */
 const published = new Set();
 if (/cargo publish --workspace --manifest-path/.test(workflow)) for (const n of wanted) published.add(`crates.io:${n}`);
 if (/gh-action-pypi-publish/.test(workflow)) published.add("pypi:xuma");
-if (/npm publish/.test(workflow)) published.add("npm:xuma");
+if (/npm publish/.test(workflow)) published.add("npm:@mox-labs/xuma");
 
 /** Which registry an install command reaches for. */
 const REGISTRY = {
@@ -154,7 +154,7 @@ const promises = new Map();
 for (const file of DOC_ROOTS) {
 	const text = readFileSync(join(ROOT, file), "utf8");
 	for (const m of text.matchAll(INSTALL)) {
-		const [name, version = m[3]] = m[2].split(/==|@/);
+		const [name, version = m[3]] = m[2].split(/==|(?<=.)@/);
 		const tool = m[1];
 		if (NOT_A_PACKAGE.has(name)) continue;
 		const key = `${REGISTRY[tool]}:${name}`;

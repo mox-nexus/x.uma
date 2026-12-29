@@ -5,7 +5,7 @@
  * # Why this exists
  *
  * `wasm-pack` names the package after the Cargo crate, `xuma-wasm`; the npm
- * package is `xuma` (D-077).
+ * package is `@mox-labs/xuma` (D-085).
  *
  * `wasm-pack` also writes its own `package.json` with a `files` array listing three
  * build outputs. npm always adds `README.md` and `package.json` on top of that
@@ -51,7 +51,7 @@ if (!existsSync(join(PKG, "package.json"))) {
 const manifestPath = join(PKG, "package.json");
 const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
 
-manifest.name = "xuma";
+manifest.name = "@mox-labs/xuma";
 
 // npm's implicit includes cover README and package.json but not a suffixed
 // LICENSE, so the licences are named explicitly.

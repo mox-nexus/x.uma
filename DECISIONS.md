@@ -8,6 +8,25 @@ in `scratch/` and gets summarized here.
 
 ---
 
+## 2026-12-29 · The npm name
+
+### D-085 · The npm package is `@mox-labs/xuma`
+
+**Decided.** The TypeScript binding is `@mox-labs/xuma` on npm. The crates and
+the PyPI package keep their names. The maintainer's ruling of 2026-12-29.
+Revises D-077 for npm only; one package per registry still holds.
+
+**Why.** npm refused `xuma` at first publish as too similar to `xml`, `bulma`,
+`umi`, `dumi` and `pump`. It checks this only on upload, so a 404 for a name
+does not mean the name can be used. Scoped names are exempt, and `mox-labs` is
+the organization the repository is meant to move to. `@xuma` is someone else's.
+
+**What it entails.** Install lines, imports, the tarball check and the release
+workflow carry the scoped name. The file names inside the package do not change.
+
+**Revisit when:** npm grants `xuma`. The scoped package would then need a
+deprecation, not a silent move.
+
 ## 2026-12-29 · The crate names
 
 ### D-084 · Every crate is `xuma-*`; the name rumi is retired
@@ -261,6 +280,8 @@ predicate; then its type URL is accepted too.
 ## 2026-12-20 · The package names
 
 ### D-077 · One package per registry, named `xuma`; no separate `xuma-crust`
+
+*Revised by D-085: on npm the name is `@mox-labs/xuma`.*
 
 **Decided.** The maintainer's ruling of 2026-12-20. The binding on PyPI is
 the package `xuma`, and the binding on npm is the package `xuma`. Neither

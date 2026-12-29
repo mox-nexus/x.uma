@@ -1,5 +1,5 @@
 [package]
-# The npm package is `xuma`; scripts/pack-wasm-crust.mjs names it. Cargo needs
+# The npm package is `@mox-labs/xuma`; scripts/pack-wasm-crust.mjs names it. Cargo needs
 # this one different, because the command's crate is `xuma` (D-076).
 name = "xuma-wasm"
 description = "Match a context against rules written as an xDS Matcher"

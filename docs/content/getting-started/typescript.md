@@ -1,6 +1,6 @@
 # TypeScript Quick Start
 
-Build an HTTP route matcher with `xuma`: the Rust engine, compiled to WebAssembly.
+Build an HTTP route matcher with `@mox-labs/xuma`: the Rust engine, compiled to WebAssembly.
 
 ## Install
 
@@ -9,7 +9,7 @@ Build an HTTP route matcher with `xuma`: the Rust engine, compiled to WebAssembl
 > See the [README](https://github.com/mox-nexus/x.uma#install).
 
 ```bash
-bun add xuma@0.1.0-alpha.1
+bun add @mox-labs/xuma@0.1.0-alpha.1
 ```
 
 Runs in Bun, Node 22 or later, and browsers. The examples here use Bun.
@@ -98,7 +98,7 @@ not YAML: bring your own parser (`bun add js-yaml`).
 
 ```typescript
 import { strict as assert } from "node:assert";
-import init, { Matcher } from "xuma";
+import init, { Matcher } from "@mox-labs/xuma";
 import yaml from "js-yaml";
 
 // The WASM module must be initialised before any class is used.
@@ -134,9 +134,9 @@ Node's `fetch` does not read files, so pass the module's bytes to `init`:
 
 ```typescript
 import { readFile } from "node:fs/promises";
-import init, { domains } from "xuma";
+import init, { domains } from "@mox-labs/xuma";
 
-const wasm = new URL("xuma_bg.wasm", import.meta.resolve("xuma"));
+const wasm = new URL("xuma_bg.wasm", import.meta.resolve("@mox-labs/xuma"));
 await init({ module_or_path: await readFile(wasm) });
 console.log(domains());
 ```
@@ -149,7 +149,7 @@ branch on and a `metadata` object; the message is for people and may change.
 
 ```typescript
 import { strict as assert } from "node:assert";
-import init, { type LoadError, Matcher } from "xuma";
+import init, { type LoadError, Matcher } from "@mox-labs/xuma";
 
 await init();
 
@@ -168,7 +168,7 @@ To see why a request matched, call `matcher.trace(context)` with the same value.
 
 <!-- doc-sample: compile -->
 ```typescript
-import init, { Matcher } from "xuma";
+import init, { Matcher } from "@mox-labs/xuma";
 import yaml from "js-yaml";
 
 await init();

@@ -1,4 +1,4 @@
-# xuma
+# @mox-labs/xuma
 
 The [x.uma](https://github.com/mox-nexus/x.uma) matcher engine for TypeScript and
 JavaScript: load rules written as an xDS `Matcher`, then match a context against
@@ -6,7 +6,7 @@ them. It is the Rust engine compiled to WebAssembly, held to the same conformanc
 suite as every other x.uma package.
 
 ```bash
-bun add xuma
+bun add @mox-labs/xuma
 ```
 
 ## Use
@@ -18,7 +18,7 @@ parse it and re-serialise.
 
 ```typescript
 import { strict as assert } from "node:assert";
-import init, { Matcher } from "xuma";
+import init, { Matcher } from "@mox-labs/xuma";
 
 await init();
 
@@ -70,9 +70,9 @@ Node's `fetch` does not read files, so pass the module's bytes to `init`:
 
 ```typescript
 import { readFile } from "node:fs/promises";
-import init, { domains } from "xuma";
+import init, { domains } from "@mox-labs/xuma";
 
-const wasm = new URL("xuma_bg.wasm", import.meta.resolve("xuma"));
+const wasm = new URL("xuma_bg.wasm", import.meta.resolve("@mox-labs/xuma"));
 await init({ module_or_path: await readFile(wasm) });
 console.log(domains());
 ```

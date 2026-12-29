@@ -132,7 +132,7 @@ matcher.evaluate(ctx);   // "read-handler"`
 		<tbody>
 			<tr><td><code>xuma-core</code></td><td>Rust</td><td>The engine. Reference implementation.</td></tr>
 			<tr><td><code>xuma</code></td><td>Python 3.12+</td><td>The engine, bound through PyO3.</td></tr>
-			<tr><td><code>xuma</code></td><td>TypeScript</td><td>The engine, compiled to WebAssembly.</td></tr>
+			<tr><td><code>@mox-labs/xuma</code></td><td>TypeScript</td><td>The engine, compiled to WebAssembly.</td></tr>
 		</tbody>
 	</table>
 	<p class="aside">

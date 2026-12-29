@@ -13,7 +13,7 @@ description: >
 # Rust mastery for x.uma
 
 x.uma is one Rust engine with two thin bindings over it: `xuma` for Python
-(PyO3) and for JavaScript (wasm-bindgen). The engine is where the work happens. The bindings
+(PyO3) and `@mox-labs/xuma` for JavaScript (wasm-bindgen). The engine is where the work happens. The bindings
 exist to carry a config in and a result out, as cheaply and as faithfully as possible.
 
 Most of what goes wrong in this repository goes wrong at that boundary, so most of this skill
