@@ -1,2 +1,2 @@
-window.ALL_CRATES = ["rumi_agent","rumi_cel","rumi_config","rumi_core","rumi_http","xuma"];
-//{"start":21,"fragment_lengths":[12,11,14,12,12,7]}
+window.ALL_CRATES = ["xuma","xuma_agent","xuma_cel","xuma_config","xuma_core","xuma_http"];
+//{"start":21,"fragment_lengths":[6,13,11,14,12,12]}

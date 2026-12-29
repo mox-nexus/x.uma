@@ -1,5 +1,5 @@
 (function() {
-    var type_impls = Object.fromEntries([["rumi_config",[]]]);
+    var type_impls = Object.fromEntries([["xuma_config",[]]]);
     if (window.register_type_impls) {
         window.register_type_impls(type_impls);
     } else {

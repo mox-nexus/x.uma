@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["STRING_LIST"],"struct":["AnyResolver","AnyResolverBuilder"],"trait":["TreeMessage"],"type":["TreeEntry"]};
