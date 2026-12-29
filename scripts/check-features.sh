@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Build and test each feature of rumi-http in isolation.
+# Build and test each feature of xuma-http in isolation.
 #
 # Everything was `--all-features` only, which is exactly why a feature split
 # could ship broken: `--features gateway` did not compile, and every test of the
@@ -35,7 +35,7 @@ for combo in "${COMBOS[@]}"; do
         args=(--no-default-features --features "$combo")
     fi
 
-    if cargo test -q -p rumi-http --manifest-path rumi/Cargo.toml "${args[@]}" >/dev/null 2>&1; then
+    if cargo test -q -p xuma-http --manifest-path crates/Cargo.toml "${args[@]}" >/dev/null 2>&1; then
         printf '  ok    %s\n' "$label"
     else
         printf '  FAIL  %s\n' "$label"
@@ -44,7 +44,7 @@ for combo in "${COMBOS[@]}"; do
 done
 
 # --all-features must work too.
-if cargo test -q -p rumi-http --manifest-path rumi/Cargo.toml --all-features >/dev/null 2>&1; then
+if cargo test -q -p xuma-http --manifest-path crates/Cargo.toml --all-features >/dev/null 2>&1; then
     printf '  ok    <all>\n'
 else
     printf '  FAIL  <all>\n'

@@ -2,11 +2,11 @@
 /**
  * Check workspace structural invariants over `cargo metadata` and `buf.gen*.yaml`:
  *
- *   1. INV-CORE-DEPS: `rumi-core` declares no normal dependencies outside
+ *   1. INV-CORE-DEPS: `xuma-core` declares no normal dependencies outside
  *      {regex, serde, serde_json}, and no required normal dep other than `regex`.
  *   2. INV-LAYER-GRAPH: every workspace crate is explicitly ranked in LAYER_RANK,
  *      and every normal workspace edge flows strictly downward (rank(dep) < rank(pkg)).
- *      `rumi-core` exposes no domain feature (D-073).
+ *      `xuma-core` exposes no domain feature (D-073).
  *   3. INV-LOCKSTEP-PINS: `xuma-wasm` exact-pins `wasm-bindgen` (`=x.y.z`), and
  *      `buf.gen.yaml` / `buf.gen.rust.yaml` carry identical `:vX.Y.Z` plugin tags
  *      with `clean: true` in `buf.gen.yaml` only.
@@ -36,16 +36,16 @@ const ROOT = new URL("..", import.meta.url).pathname.replace(/\/$/, "");
  *   4 = leaf binaries, bindings, and doc-test harness
  */
 const LAYER_RANK = {
-	"rumi-core": 0,
-	"rumi-config": 1,
-	"rumi-cel": 1,
-	"rumi-http": 2,
-	"rumi-agent": 2,
-	"rumi-test": 3,
+	"xuma-core": 0,
+	"xuma-config": 1,
+	"xuma-cel": 1,
+	"xuma-http": 2,
+	"xuma-agent": 2,
+	"xuma-test": 3,
 	"xuma": 4,
 	"xuma-python": 4,
 	"xuma-wasm": 4,
-	"rumi-docs-tests": 4,
+	"xuma-docs-tests": 4,
 };
 
 const CORE_ALLOWED_DEPS = new Set(["regex", "serde", "serde_json"]);
@@ -54,9 +54,9 @@ const CORE_ALLOWED_FEATURES = new Set(["default", "serde", "registry"]);
 
 function checkCoreDeps(meta) {
 	const problems = [];
-	const core = meta.packages.find((p) => p.name === "rumi-core");
+	const core = meta.packages.find((p) => p.name === "xuma-core");
 	if (!core) {
-		problems.push("INV-CORE-DEPS: workspace package `rumi-core` not found in cargo metadata");
+		problems.push("INV-CORE-DEPS: workspace package `xuma-core` not found in cargo metadata");
 		return problems;
 	}
 
@@ -65,12 +65,12 @@ function checkCoreDeps(meta) {
 		if (dep.kind !== null) continue;
 		if (!CORE_ALLOWED_DEPS.has(dep.name)) {
 			problems.push(
-				`INV-CORE-DEPS (design-mastery §4, rust-mastery §5): rumi-core declares forbidden normal dependency \`${dep.name}\` (allowed: ${[...CORE_ALLOWED_DEPS].join(", ")})`,
+				`INV-CORE-DEPS (design-mastery §4, rust-mastery §5): xuma-core declares forbidden normal dependency \`${dep.name}\` (allowed: ${[...CORE_ALLOWED_DEPS].join(", ")})`,
 			);
 		}
 		if (!dep.optional && !CORE_REQUIRED_DEPS.has(dep.name)) {
 			problems.push(
-				`INV-CORE-DEPS (rust-mastery §1): rumi-core normal dependency \`${dep.name}\` must be optional so --no-default-features depends only on \`regex\``,
+				`INV-CORE-DEPS (rust-mastery §1): xuma-core normal dependency \`${dep.name}\` must be optional so --no-default-features depends only on \`regex\``,
 			);
 		}
 	}
@@ -105,11 +105,11 @@ function checkLayerGraph(meta, layerRank) {
 		}
 	}
 
-	const core = meta.packages.find((p) => p.name === "rumi-core");
+	const core = meta.packages.find((p) => p.name === "xuma-core");
 	for (const feature of Object.keys(core?.features ?? {})) {
 		if (!CORE_ALLOWED_FEATURES.has(feature)) {
 			problems.push(
-				`INV-LAYER-GRAPH/core-no-domain-feature (D-073): rumi-core exposes non-core feature \`${feature}\` (allowed: ${[...CORE_ALLOWED_FEATURES].join(", ")})`,
+				`INV-LAYER-GRAPH/core-no-domain-feature (D-073): xuma-core exposes non-core feature \`${feature}\` (allowed: ${[...CORE_ALLOWED_FEATURES].join(", ")})`,
 			);
 		}
 	}
@@ -201,61 +201,61 @@ function makeCleanFixture() {
 		meta: {
 			packages: [
 				{
-					name: "rumi-core",
+					name: "xuma-core",
 					features: { default: ["registry"], serde: ["dep:serde"], registry: ["serde", "dep:serde_json"] },
 					dependencies: [
 						{ name: "regex", kind: null, optional: false, req: "^1" },
 						{ name: "serde", kind: null, optional: true, req: "^1" },
 						{ name: "serde_json", kind: null, optional: true, req: "^1" },
-						{ name: "rumi-config", kind: "dev", optional: false, req: "*" },
+						{ name: "xuma-config", kind: "dev", optional: false, req: "*" },
 					],
 				},
 				{
-					name: "rumi-config",
+					name: "xuma-config",
 					features: {},
-					dependencies: [{ name: "rumi-core", kind: null, optional: false, req: "^0.0.2" }],
+					dependencies: [{ name: "xuma-core", kind: null, optional: false, req: "^0.0.2" }],
 				},
 				{
-					name: "rumi-agent",
+					name: "xuma-agent",
 					features: { registry: [] },
 					dependencies: [
-						{ name: "rumi-core", kind: null, optional: false, req: "^0.0.2" },
-						{ name: "rumi-config", kind: null, optional: true, req: "^0.0.2" },
+						{ name: "xuma-core", kind: null, optional: false, req: "^0.0.2" },
+						{ name: "xuma-config", kind: null, optional: true, req: "^0.0.2" },
 					],
 				},
 				{
-					name: "rumi-http",
+					name: "xuma-http",
 					features: { registry: [] },
 					dependencies: [
-						{ name: "rumi-core", kind: null, optional: false, req: "^0.0.2" },
-						{ name: "rumi-config", kind: null, optional: true, req: "^0.0.2" },
+						{ name: "xuma-core", kind: null, optional: false, req: "^0.0.2" },
+						{ name: "xuma-config", kind: null, optional: true, req: "^0.0.2" },
 					],
 				},
 				{
-					name: "rumi-test",
+					name: "xuma-test",
 					features: {},
 					dependencies: [
-						{ name: "rumi-core", kind: null, optional: false, req: "^0.0.2" },
-						{ name: "rumi-http", kind: null, optional: true, req: "^0.0.2" },
-						{ name: "rumi-config", kind: null, optional: true, req: "^0.0.2" },
+						{ name: "xuma-core", kind: null, optional: false, req: "^0.0.2" },
+						{ name: "xuma-http", kind: null, optional: true, req: "^0.0.2" },
+						{ name: "xuma-config", kind: null, optional: true, req: "^0.0.2" },
 					],
 				},
 				{
 					name: "xuma",
 					features: {},
 					dependencies: [
-						{ name: "rumi-core", kind: null, optional: false, req: "^0.0.2" },
-						{ name: "rumi-http", kind: null, optional: false, req: "^0.0.2" },
-						{ name: "rumi-config", kind: null, optional: false, req: "^0.0.2" },
+						{ name: "xuma-core", kind: null, optional: false, req: "^0.0.2" },
+						{ name: "xuma-http", kind: null, optional: false, req: "^0.0.2" },
+						{ name: "xuma-config", kind: null, optional: false, req: "^0.0.2" },
 					],
 				},
 				{
 					name: "xuma-python",
 					features: {},
 					dependencies: [
-						{ name: "rumi-core", kind: null, optional: false, req: "*" },
-						{ name: "rumi-http", kind: null, optional: false, req: "*" },
-						{ name: "rumi-config", kind: null, optional: false, req: "^0.0.2" },
+						{ name: "xuma-core", kind: null, optional: false, req: "*" },
+						{ name: "xuma-http", kind: null, optional: false, req: "*" },
+						{ name: "xuma-config", kind: null, optional: false, req: "^0.0.2" },
 					],
 				},
 				{
@@ -263,15 +263,15 @@ function makeCleanFixture() {
 					features: {},
 					dependencies: [
 						{ name: "wasm-bindgen", kind: null, optional: false, req: "=0.2.127" },
-						{ name: "rumi-core", kind: null, optional: false, req: "*" },
-						{ name: "rumi-http", kind: null, optional: false, req: "*" },
-						{ name: "rumi-config", kind: null, optional: false, req: "^0.0.2" },
+						{ name: "xuma-core", kind: null, optional: false, req: "*" },
+						{ name: "xuma-http", kind: null, optional: false, req: "*" },
+						{ name: "xuma-config", kind: null, optional: false, req: "^0.0.2" },
 					],
 				},
 				{
-					name: "rumi-docs-tests",
+					name: "xuma-docs-tests",
 					features: {},
-					dependencies: [{ name: "rumi-core", kind: "dev", optional: false, req: "*" }],
+					dependencies: [{ name: "xuma-core", kind: "dev", optional: false, req: "*" }],
 				},
 			],
 		},
@@ -320,7 +320,7 @@ function selfTest() {
 			"INV-LAYER-GRAPH unranked workspace crate",
 			"INV-LAYER-GRAPH",
 			(f) => {
-				f.meta.packages.push({ name: "rumi-mystery", features: {}, dependencies: [] });
+				f.meta.packages.push({ name: "xuma-mystery", features: {}, dependencies: [] });
 			},
 		],
 		[
@@ -328,8 +328,8 @@ function selfTest() {
 			"INV-LAYER-GRAPH",
 			(f) => {
 				f.meta.packages
-					.find((p) => p.name === "rumi-http")
-					.dependencies.push({ name: "rumi-agent", kind: null, optional: false, req: "^0.0.2" });
+					.find((p) => p.name === "xuma-http")
+					.dependencies.push({ name: "xuma-agent", kind: null, optional: false, req: "^0.0.2" });
 			},
 		],
 		[
@@ -337,8 +337,8 @@ function selfTest() {
 			"INV-LAYER-GRAPH",
 			(f) => {
 				f.meta.packages
-					.find((p) => p.name === "rumi-config")
-					.dependencies.push({ name: "rumi-http", kind: null, optional: false, req: "^0.0.2" });
+					.find((p) => p.name === "xuma-config")
+					.dependencies.push({ name: "xuma-http", kind: null, optional: false, req: "^0.0.2" });
 			},
 		],
 		[
@@ -410,7 +410,7 @@ if (process.argv.includes("--self-test")) selfTest();
 const meta = JSON.parse(
 	execFileSync(
 		"cargo",
-		["metadata", "--no-deps", "--manifest-path", "rumi/Cargo.toml", "--format-version", "1"],
+		["metadata", "--no-deps", "--manifest-path", "crates/Cargo.toml", "--format-version", "1"],
 		{ cwd: ROOT, encoding: "utf8", maxBuffer: 32 * 1024 * 1024 },
 	),
 );

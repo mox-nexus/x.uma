@@ -3,28 +3,28 @@
 ## What is x.uma?
 
 A matcher engine implementing the xDS Unified Matcher API: one Rust engine,
-`rumi`, with bindings for Python and TypeScript, and domains that plug in at
+with bindings for Python and TypeScript, and domains that plug in at
 `TypedExtensionConfig`.
 
 ### One engine, two bindings
 
 | Package | Language | What it is |
 |---------|----------|------------|
-| **rumi** | Rust | The engine. Reference implementation. |
-| **xuma** | Python | The engine, bound through PyO3 (`rumi/crusts/python/`) |
-| **xuma** | TypeScript | The engine, compiled to WebAssembly (`rumi/crusts/wasm/`) |
+| **xuma-core** and its domains | Rust | The engine. Reference implementation. |
+| **xuma** | Python | The engine, bound through PyO3 (`crates/crusts/python/`) |
+| **xuma** | TypeScript | The engine, compiled to WebAssembly (`crates/crusts/wasm/`) |
 
 Until 2026-09-08 the tree also held a pure-Python and a pure-TypeScript
 engine, each a complete reimplementation. They were retired under D-051: never decided into existence, they triplicated every spec
 change, and with nothing published their removal cost no user anything. The
 reasoning is in `DECISIONS.md`; the history is in `git log` before that date.
 
-**Write engine and domain code in `rumi` only.** A binding hands a config
+**Write engine and domain code in `crates/` only.** A binding hands a config
 document to the engine and a decision back; it interprets neither.
 
 **Conformance.** The engine and both bindings run `spec/tests/07_protojson/`,
 the canonical config suite, through the same reader. `spec/tests/05_http/`
-(Gateway API route matches through the domain compiler) runs in rumi, where the
+(Gateway API route matches through the domain compiler) runs in the engine, where the
 compiler lives. Every fixture carries a required `implementations:` ledger, and
 every runner enforces it in **both** directions: a fixture that omits you must
 also fail for you, so a stale exception cannot hide a finished migration.
@@ -54,7 +54,7 @@ this core, not copies of it.
                                     │
                     ┌───────────────▼─────────────────┐
                     │            CORE                 │
-                    │         rumi engine            │
+                    │         xuma-core               │
                     │   Matcher · Predicate · Tree    │
                     │      (pure, domain-agnostic)    │
                     └─────────────────────────────────┘
@@ -107,7 +107,7 @@ x.uma/
 │   └── xuma/                   # x.uma extensions (namespace: xuma.*)
 ├── spec/
 │   └── tests/                  # conformance test fixtures (YAML)
-├── rumi/                       # Rust workspace (core + extensions + crusts + proto)
+├── crates/                     # Rust workspace (core + extensions + crusts + proto)
 │   ├── crusts/python/          # xuma for PyPI (PyO3)
 │   ├── crusts/wasm/            # xuma for npm (wasm-bindgen)
 │   └── config/src/gen/         # buf-generated Rust types (prost + prost-serde)
@@ -130,12 +130,12 @@ x.uma/
 | 4 | HTTP Domain (ext_proc model) | ✅ Done |
 | 5, 6 | Pure Python and pure TypeScript engines | Retired 2026-09-08 (D-051) |
 | 7 | xuma: PyO3 Python bindings | ✅ Done |
-| 7.5 | Trace; the `agent` domain with Claude Code and Antigravity hooks (`rumi-agent`) | ✅ Done |
+| 7.5 | Trace; the `agent` domain with Claude Code and Antigravity hooks (`xuma-agent`) | ✅ Done |
 | 8 | xuma: wasm-bindgen TypeScript bindings | ✅ Done |
 | 9 | Benchmarks: engine and both bindings | ⚠️ Runs, not guarded |
 | 10 | TypedExtensionConfig Registry (`DataInputFactory`, `RegistryBuilder`) | ✅ Done |
 | 11 | Test audit (removed 18 ineffective tests → 216 total) | ✅ Done |
-| 12 | Proto Alignment: buf codegen, `rumi-config`, `AnyResolver`, xDS Matcher loading | ✅ Done |
+| 12 | Proto Alignment: buf codegen, `xuma-config`, `AnyResolver`, xDS Matcher loading | ✅ Done |
 | 13 | Config/Registry across all implementations | ✅ Done |
 | 14 | Config-path benchmarks: engine and both bindings | ⚠️ Runs, not guarded |
 | 15 | Crate restructure + publish prep | ✅ Done |
@@ -151,8 +151,8 @@ and performance is exactly what a benchmark is supposed to guard.
 
 The general rule, learned the expensive way: **any phase whose subject is
 outside CI's reach is unverified by construction.** Phase 12 sat at ✅ for
-months while `rumi-config` had never once compiled — nothing ran it, so nothing
-could say otherwise. It is ✅ now because CI runs `-p rumi-config` and a codegen
+months while `xuma-config` had never once compiled — nothing ran it, so nothing
+could say otherwise. It is ✅ now because CI runs `-p xuma-config` and a codegen
 drift check.
 
 What each ⚠️ needs to become ✅:
@@ -175,19 +175,17 @@ domains `kv`, `http` and `agent`. A config is an xDS `Matcher` or the authoring
 form (D-081), which compiles to one.
 
 **Publish status — nothing is published yet.** Names are *chosen, not reserved*.
-There are **six** crates: `rumi-core` (library `rumi_core`), `rumi-config`,
-`rumi-http`, `rumi-cel` (D-080), `rumi-agent`, `xuma` (the command, D-076). `rumi-kv` folded into `rumi-config` and
-`rumi-proto` became `rumi-config` under D-073. `rumi-agent` (D-075) holds the
-`agent` domain and its two host adapters.
+There are **six** crates: `xuma-core` (library `xuma_core`), `xuma-config`,
+`xuma-http`, `xuma-cel` (D-080), `xuma-agent`, `xuma` (the command, D-076).
+`xuma-agent` (D-075) holds the `agent` domain and its two host adapters. Older
+decisions and history call the engine and its crates `rumi` (D-084).
 `scripts/check-publishable.mjs` derives the list from
 `cargo metadata` and fails if the workflow disagrees.
 
-Outside Cargo: `xuma` on PyPI and npm, one package each (D-077). Both were
-**unclaimed (404)** when checked on 2026-12-14.
-The crates.io names could *not* be checked: the registry answered 403, which is
-a rejected request, not an absent crate.
+Outside Cargo: `xuma` on PyPI and npm, one package each (D-077). All eight
+names were **unclaimed (404)** when checked on 2026-12-29.
 
-`release.yml` publishes everything: five crates, the Python and npm packages, and
+`release.yml` publishes everything: six crates, the Python and npm packages, and
 prebuilt `xuma` binaries, at one version. It is dispatched by hand, and uploads
 only with `publish` on, from `main`. It has never published. README and getting-started pages carry pre-release notes until a
 release lands (D-015).
@@ -207,7 +205,7 @@ in `measure.ts` (D-006 to D-009, D-024).
 | Proto codegen | buf.build |
 | Rust | Cargo workspace |
 | Python | uv + maturin |
-| WASM (optional) | wasm-pack (build target of rumi) |
+| WASM (optional) | wasm-pack (build target of the engine) |
 | Task orchestration | just |
 | Conformance tests | YAML fixtures, native runners |
 
@@ -216,11 +214,11 @@ in `measure.ts` (D-006 to D-009, D-024).
 | Implementation | Language | Role |
 |----------------|----------|------|
 | Envoy | C++ | Original, production-proven |
-| rumi | Rust | Our reference |
+| x.uma | Rust | Our reference |
 
 Envoy source: `~/oss/reference/envoy/source/common/matcher/`
 
-## rumi Type System (Envoy-Inspired)
+## Type System (Envoy-Inspired)
 
 **Key insight from spike**: Type erasure at the **data level**, not the predicate level.
 
@@ -254,7 +252,7 @@ pub struct SinglePredicate<Ctx> {
 
 From official Envoy xDS proto research:
 
-| Concept | xDS Semantics | rumi Implementation |
+| Concept | xDS Semantics | x.uma Implementation |
 |---------|---------------|---------------------|
 | **OnMatch exclusivity** | `oneof { Matcher matcher = 1; Action action = 2; }` | `enum OnMatch<Ctx, A> { Action(A), Matcher(Box<Matcher>) }` |
 | **Nested matcher failure** | If nested matcher returns no-match, parent OnMatch fails | Continue to next field_matcher (no fallback) |
@@ -292,7 +290,7 @@ Policy lives ABOVE the matcher (Istio pattern), not inside it.
 | **No "Policy" type in core** | The `A` parameter is the composition seam. Core doesn't interpret actions. |
 | **Use "matcher engine" in docs** | Not "policy engine". Align vocabulary with what the code actually does. |
 | **`NamedMatcher` over `Policy`** | If naming metadata is ever needed, use truthful names (Karman). |
-| **Domain compilers own the vocabulary** | `rumi-http` has `HttpRouteMatch`. |
+| **Domain compilers own the vocabulary** | `xuma-http` has `HttpRouteMatch`. |
 | **Cross-domain = pipeline** | Different `Ctx` types are incomparable. Combine actions, not contexts. |
 
 **Strategic path:** Build domain compilers now. Extract policy abstraction only when a second integration reveals cross-domain pain. The deliberation report is not in the repo; this table is the record of it.
@@ -307,19 +305,19 @@ Each domain adapter provides a **compiler** that transforms user-friendly config
 
 The compiler is the "door handle" — it makes the matcher engine usable without manual tree construction.
 
-## rumi Crate Structure
+## Crate Structure
 
 Workspace with core + extension crates:
 
 ```
-rumi/
+crates/
 ├── Cargo.toml          # Workspace manifest
-├── core/               # Core engine (package: rumi-core, library: rumi_core) ▲
+├── core/               # Core engine (package: xuma-core, library: xuma_core) ▲
 │   ├── Cargo.toml
 │   └── src/
 │       ├── lib.rs
 │       └── matcher.rs, predicate.rs, ...
-├── config/             # Config types, loading, the kv domain (package: rumi-config) ▲
+├── config/             # Config types, loading, the kv domain (package: xuma-config) ▲
 │   ├── Cargo.toml
 │   └── src/
 │       ├── lib.rs              # Module tree for generated types
@@ -329,10 +327,10 @@ rumi/
 │       ├── kv.rs               # The key-value domain (xuma.core.v1.MapInput)
 │       └── gen/                # buf-generated prost + prost-serde code
 ├── ext/
-│   ├── http/           # rumi-http (HTTP matching) ▲
-│   ├── cel/            # rumi-cel (the xDS CelMatcher) ▲
-│   ├── agent/          # rumi-agent (agent events; claude_code and antigravity adapters) ▲
-│   └── test/           # rumi-test (conformance harness)
+│   ├── http/           # xuma-http (HTTP matching) ▲
+│   ├── cel/            # xuma-cel (the xDS CelMatcher) ▲
+│   ├── agent/          # xuma-agent (agent events; claude_code and antigravity adapters) ▲
+│   └── test/           # xuma-test (conformance harness)
 ├── cli/                # xuma — the `xuma` command ▲
 ├── docs-tests/         # compiles the Rust blocks in docs/content
 └── crusts/             # Language bindings (🦀 crustacean → crusty)
@@ -341,7 +339,7 @@ rumi/
 ```
 
 **▲ marks the six crates published to crates.io**, in dependency order:
-`rumi-core` → `rumi-config` → `rumi-http` → `rumi-cel` → `rumi-agent` → `xuma`. That is the
+`xuma-core` → `xuma-config` → `xuma-http` → `xuma-cel` → `xuma-agent` → `xuma`. That is the
 order `release.yml` uses and `scripts/check-publishable.mjs` enforces.
 
 The rest are `publish = false` *as Cargo crates*, which is not the same as
@@ -352,13 +350,13 @@ unpublished: both crusts ship to PyPI and npm through `release-crust.yml` and
 
 ```toml
 [dependencies]
-rumi-core = "0.1.0-alpha.1"
-rumi-http = "0.1.0-alpha.1"
+xuma-core = "0.1.0-alpha.1"
+xuma-http = "0.1.0-alpha.1"
 ```
 
 ```rust
-use rumi_core::prelude::*;
-use rumi_http::{HeaderInput, HttpMessage};
+use xuma_core::prelude::*;
+use xuma_http::{HeaderInput, HttpMessage};
 ```
 
 ## Craft Judgment
@@ -369,7 +367,7 @@ Principles distilled from 13 elite Rust codebases. Each prevents a form of self-
 |-----------|-----------------------------------|------|
 | **Measure Before Optimizing** | "This will be faster" — but you haven't profiled | Is there benchmark evidence? |
 | **Config Format Is Frozen** | "We can iterate" — but every user's config and three runtimes consume it | Does this change what `from_config` accepts? |
-| **Foundation Crates Migrate Last** | "It's just a version bump" — but it cascades everywhere | Does this change a dep in `rumi/core/Cargo.toml`? |
+| **Foundation Crates Migrate Last** | "It's just a version bump" — but it cascades everywhere | Does this change a dep in `crates/core/Cargo.toml`? |
 | **Protocol Obligations Over Convenience** | "This shortcut is safe" — but it violates an invariant | Does this skip validate, reorder eval, or bypass None→false? |
 | **Hold Position Until Evidence** | "Let's add this now" — but no second integration demands it | Is there concrete evidence, or is this speculative? |
 | **Reversions Encode Wisdom** | "I'll push through" — but the architecture is pushing back | Did you try, discover it doesn't fit, and document why? |
@@ -407,7 +405,7 @@ unreliable as the claims they replaced, and they failed the *same way twice*:
 - Claimed "nothing compiles a code sample in `docs/content` in any language",
   built an argument on it, and told the maintainer the repo had been declared
   ready on a false basis. The grep had *errored* — a bad `--include` glob — and
-  the empty output was read as a finding. `rumi-docs-tests` had been compiling
+  the empty output was read as a finding. `xuma-docs-tests` had been compiling
   the Rust blocks since PR #26.
 
 The pattern is specific and worth naming: **a correction feels like diligence,
@@ -441,10 +439,10 @@ failing open (D-050). When a fixture and a security property disagree, the
 fixture is the thing that is wrong.
 
 Coverage is deliberate rather than accidental: `07_protojson/` runs in the
-engine and both bindings; `05_http/` runs in rumi, which has the Gateway API
+engine and both bindings; `05_http/` runs in the engine, which has the Gateway API
 compiler. Every fixture carries a required `implementations:` ledger and every
 runner enforces it in both directions. Until 2026-08-31 `05_http/` had neither
-a ledger nor a rumi runner, which is how the fixture above got to require a
+a ledger nor an engine runner, which is how the fixture above got to require a
 fail-open of everyone while the reference implementation was not reading the
 file that said so.
 
@@ -466,8 +464,8 @@ On new session, read `PLAN.md` top to bottom and confirm understanding with the 
 1. **Always fix, never skip** — when lints/checks fail, fix immediately. Don't ask whether to skip.
 2. **clippy --fix then fmt** — always run both in sequence before committing:
    ```bash
-   cargo clippy --fix --allow-dirty --manifest-path rumi/Cargo.toml -- -W clippy::pedantic
-   cargo fmt --manifest-path rumi/Cargo.toml --all
+   cargo clippy --fix --allow-dirty --manifest-path crates/Cargo.toml -- -W clippy::pedantic
+   cargo fmt --manifest-path crates/Cargo.toml --all
    ```
 3. **CI is the gate** — there is no pre-commit hook. Before opening a pull request, run
    `set -o pipefail; just ci`, which runs everything CI runs.

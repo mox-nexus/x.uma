@@ -9,7 +9,7 @@ produce the same answers.
 One config per domain with the contexts, results, trace steps and error
 reasons a host sees (D-070). It is JSON, unlike the rest, so that each
 language reads it with its own parser. The engine runs it today, through
-`rumi_config::domain`; the bindings do when they move to that surface.
+`xuma_config::domain`; the bindings do when they move to that surface.
 
 ## `proto_matcher:` — the format
 
@@ -100,12 +100,12 @@ disagreement still means something while a migration is in flight.
 Gateway API `HttpRouteMatch` values fed through `compile_route_matches`; the
 plural takes a list and ORs them. **Not a config format** — they are inputs to a
 compiler API, which is why D-026 does not touch them and why they are still
-here. Loaded by `rumi/ext/test/src/http_fixture.rs`; the bindings do not expose
+here. Loaded by `crates/ext/test/src/http_fixture.rs`; the bindings do not expose
 the compiler, so these fixtures list `[rust]`.
 
 ## Coverage is checked
 
-`rumi/ext/test/tests/fixture_coverage.rs` fails when a message in
+`crates/ext/test/tests/fixture_coverage.rs` fails when a message in
 `proto/xuma/**` has no fixture, or a field of one is never set. Messages with no
 fixture are listed there with a reason, and that list is checked for staleness
 in both directions.

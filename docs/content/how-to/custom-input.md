@@ -23,7 +23,7 @@ pub trait DataInput<Ctx>: Send + Sync + Debug {
 ## Write the input
 
 ```rust
-use rumi_core::prelude::*;
+use xuma_core::prelude::*;
 
 #[derive(Debug)]
 struct RegionInput;

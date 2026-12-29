@@ -2,7 +2,7 @@
 name: rust-mastery
 description: >
   How to write Rust in x.uma, and above all how to build the boundary between the engine and
-  its Python and TypeScript bindings. Load it when writing or reviewing code in rumi (the
+  its Python and TypeScript bindings. Load it when writing or reviewing code in crates/ (the
   engine, its domain crates, the CLI) or in either crust (PyO3, wasm-bindgen); when designing a
   trait, an error type or a registry; when choosing or pinning a dependency; when a change
   crosses the FFI boundary; or before any performance work. Overrides generic Rust advice
@@ -12,7 +12,7 @@ description: >
 
 # Rust mastery for x.uma
 
-x.uma is one Rust engine, `rumi`, with two thin bindings over it: `xuma` for Python
+x.uma is one Rust engine with two thin bindings over it: `xuma` for Python
 (PyO3) and for JavaScript (wasm-bindgen). The engine is where the work happens. The bindings
 exist to carry a config in and a result out, as cheaply and as faithfully as possible.
 
@@ -258,7 +258,7 @@ before they exist.
 
 ### Constants and limits come from the engine
 
-**Principle.** A binding imports every limit it enforces from `rumi` (pattern lengths, depth,
+**Principle.** A binding imports every limit it enforces from the engine (pattern lengths, depth,
 budgets). It never declares its own copy.
 
 **Why.** A copied constant has no compile-time link to the original. When the engine's limit
@@ -480,7 +480,7 @@ inside the engine forgets to handle them.
 
 ### Adding a dependency
 
-**Principle.** Assume the answer is no. A dependency in `rumi-core` needs a guarantee nobody
+**Principle.** Assume the answer is no. A dependency in `xuma-core` needs a guarantee nobody
 can hand-write cheaply, the way the regex crate's linear-time matching is one. Domain crates
 may carry heavier dependencies that only their users need.
 
@@ -493,8 +493,8 @@ breaking releases become yours. Foundation crates should change last.
 
 ### The CLI
 
-**Principle.** The library prints nothing. In `rumi`, results go to stdout and commentary to
-stderr. The exit code is decided in exactly one place. A closed output pipe (`rumi … | head`)
+**Principle.** The library prints nothing. In the command, results go to stdout and commentary to
+stderr. The exit code is decided in exactly one place. A closed output pipe (`xuma … | head`)
 ends the program quietly, not with a panic.
 
 **Why.** Exit codes and output are contract for scripts and for hosts like Claude Code. When

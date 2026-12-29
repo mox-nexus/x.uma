@@ -1,6 +1,6 @@
 # Rust Quick Start
 
-Build an HTTP route matcher with `rumi` and `rumi-http`.
+Build an HTTP route matcher with `xuma-core` and `xuma-http`.
 
 ## Install
 
@@ -10,16 +10,16 @@ Build an HTTP route matcher with `rumi` and `rumi-http`.
 
 ```toml
 [dependencies]
-rumi-core = "0.1.0-alpha.1"
-rumi-http = { version = "0.1.0-alpha.1", features = ["registry"] }   # add "gateway" for the compiler
+xuma-core = "0.1.0-alpha.1"
+xuma-http = { version = "0.1.0-alpha.1", features = ["registry"] }   # add "gateway" for the compiler
 ```
 
-`rumi-http` brings in `rumi-core` as a transitive dependency. The library is `rumi_core`, so you write `use rumi_core::prelude::*`.
+`xuma-http` brings in `xuma-core` as a transitive dependency. The library is `xuma_core`, so you write `use xuma_core::prelude::*`.
 
 The CLI is a separate binary:
 
 ```bash
-cargo install --path rumi/cli
+cargo install --path crates/cli
 ```
 
 ## Write a Config
@@ -120,13 +120,13 @@ $ echo '{"headers": {":method": "DELETE", ":path": "/api/users"}}' | xuma match 
 The same config file works programmatically via the Registry API:
 
 ```rust,no_run
-use rumi_core::prelude::*;
-use rumi_core::RegistryBuilder;
-use rumi_http::{register, HttpMessageBuilder};
-use rumi_config::any_resolver::{AnyResolver, AnyResolverBuilder};
-use rumi_config::convert::convert_matcher;
-use rumi_config::protojson::parse_matcher;
-use rumi_config::xuma;
+use xuma_core::prelude::*;
+use xuma_core::RegistryBuilder;
+use xuma_http::{register, HttpMessageBuilder};
+use xuma_config::any_resolver::{AnyResolver, AnyResolverBuilder};
+use xuma_config::convert::convert_matcher;
+use xuma_config::protojson::parse_matcher;
+use xuma_config::xuma;
 
 /// Every type URL a config may name, and the one action type this engine ships.
 fn resolver() -> AnyResolver {
@@ -139,10 +139,10 @@ fn resolver() -> AnyResolver {
 
 struct NamedActionFactory;
 
-impl rumi_core::ActionFactory<String> for NamedActionFactory {
+impl xuma_core::ActionFactory<String> for NamedActionFactory {
     type Config = xuma::core::v1::NamedAction;
 
-    fn from_config(config: Self::Config) -> Result<String, rumi_core::MatcherError> {
+    fn from_config(config: Self::Config) -> Result<String, xuma_core::MatcherError> {
         Ok(config.name)
     }
 }
@@ -151,7 +151,7 @@ fn main() {
     // Build registry with HTTP inputs, and the action registry NamedAction
     // resolves through.
     let registry = register(RegistryBuilder::new()).build();
-    let actions = rumi_core::ActionRegistryBuilder::new()
+    let actions = xuma_core::ActionRegistryBuilder::new()
         .action::<NamedActionFactory>("xuma.core.v1.NamedAction")
         .build();
 
@@ -182,8 +182,8 @@ error listing available types.
 For type-safe HTTP matching without config files, use the Gateway API compiler:
 
 ```rust,no_run
-use rumi_core::prelude::*;
-use rumi_http::{compile_route_matches, HttpPathMatch, HttpRouteMatch};
+use xuma_core::prelude::*;
+use xuma_http::{compile_route_matches, HttpPathMatch, HttpRouteMatch};
 
 // Declarative config. Note `PathPrefix`, not `Prefix` — these are the Gateway
 // API's own names, and `method` is a plain String.
@@ -207,11 +207,11 @@ the config path uses. Build one with `HttpMessageBuilder` from a plain program;
 an ext_proc filter gets one from the `ProcessingRequest` it is handed (feature
 `ext-proc`).
 
-This requires `rumi-http` with the `gateway` feature. Nothing is enabled by
+This requires `xuma-http` with the `gateway` feature. Nothing is enabled by
 default — `default = []` — so ask for what you need:
 
 ```toml
-rumi-http = { version = "0.1.0-alpha.1", features = ["registry", "gateway"] }
+xuma-http = { version = "0.1.0-alpha.1", features = ["registry", "gateway"] }
 ```
 
 The `ext-proc` feature is separate and pulls tonic, tokio and hyper. You want it

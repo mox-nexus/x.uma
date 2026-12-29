@@ -1,5 +1,5 @@
 /**
- * The engine behind every live example on this site: rumi, compiled to
+ * The engine behind every live example on this site, compiled to
  * WebAssembly. The docs run the same code a user installs as `xuma`.
  *
  * WebAssembly instantiates asynchronously, so callers await `ready()` once

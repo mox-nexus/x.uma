@@ -1,0 +1,22 @@
+[package]
+name = "xuma"
+description = "Match JSON against xDS matcher rules, and answer agent hooks with them"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+readme = "README.md"
+keywords = ["xds", "matcher", "envoy", "cli"]
+categories = ["command-line-utilities"]
+
+[[bin]]
+name = "xuma"
+path = "src/main.rs"
+
+[dependencies]
+xuma-config.workspace = true
+xuma-http = { workspace = true, features = ["registry"] }
+xuma-agent.workspace = true
+serde_json = { workspace = true }
+serde_yaml = { workspace = true }

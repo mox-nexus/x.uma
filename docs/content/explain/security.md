@@ -14,9 +14,9 @@ Matcher configs can come from untrusted sources — user-provided routing rules,
 
 | Runtime | Regex Engine | Guarantee |
 |---------|-------------|-----------|
-| rumi (Rust) | `regex` crate (DFA) | Linear time, proven |
-| xuma (Python) | Rust `regex` via PyO3 | Same as rumi |
-| xuma (TypeScript) | Rust `regex` via WASM | Same as rumi |
+| xuma-core (Rust) | `regex` crate (DFA) | Linear time, proven |
+| xuma (Python) | Rust `regex` via PyO3 | Same as Rust |
+| xuma (TypeScript) | Rust `regex` via WASM | Same as Rust |
 
 No implementation uses a backtracking regex engine. Patterns that would cause catastrophic backtracking in PCRE/Python `re`/JavaScript `RegExp` are either rejected or matched in linear time.
 

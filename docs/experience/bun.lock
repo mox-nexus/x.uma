@@ -17,7 +17,7 @@
         "roughjs": "^4.6.6",
         "shiki": "^3.22.0",
         "svelte-exmarkdown": "^5.0.2",
-        "xuma": "../../rumi/crusts/wasm/pkg",
+        "xuma": "../../crates/crusts/wasm/pkg",
       },
       "devDependencies": {
         "@sveltejs/kit": "^2.50.1",
@@ -537,7 +537,7 @@
 
     "web-namespaces": ["web-namespaces@2.0.1", "", {}, "sha512-bKr1DkiNa2krS7qxNtdrtHAmzuYGFQLiQ13TsorsdT6ULTkPLKuu5+GsFpDlg6JFjUTwX2DyhMPG2be8uPrqsQ=="],
 
-    "xuma": ["xuma-wasm@file:../../rumi/crusts/wasm/pkg", {}],
+    "xuma": ["xuma-wasm@file:../../crates/crusts/wasm/pkg", {}],
 
     "zimmerframe": ["zimmerframe@1.1.4", "", {}, "sha512-B58NGBEoc8Y9MWWCQGl/gq9xBCe4IiKM0a2x7GZdQKOW5Exr8S1W24J6OgM1njK8xCRGvAJIL/MxXHf6SkmQKQ=="],
 

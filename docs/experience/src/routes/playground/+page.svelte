@@ -145,7 +145,7 @@
 
   <footer class="footer">
     <span class="muted">
-      Powered by <a href="https://github.com/mox-nexus/x.uma" target="_blank" rel="noopener">rumi</a>,
+      Powered by <a href="https://github.com/mox-nexus/x.uma" target="_blank" rel="noopener">x.uma</a>,
       the Rust engine, compiled to WebAssembly. No server.
     </span>
   </footer>

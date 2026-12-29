@@ -66,7 +66,7 @@ function readHelp() {
 	if (helpIdx !== -1) return readFileSync(process.argv[helpIdx + 1], "utf8");
 	const res = spawnSync(
 		"cargo",
-		["run", "-q", "--manifest-path", "rumi/Cargo.toml", "-p", "xuma", "--", "--help"],
+		["run", "-q", "--manifest-path", "crates/Cargo.toml", "-p", "xuma", "--", "--help"],
 		{ cwd: ROOT, encoding: "utf8" },
 	);
 	const text = res.stdout ?? "";

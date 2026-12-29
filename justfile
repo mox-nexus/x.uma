@@ -27,7 +27,7 @@ gen:
 # Generated code is committed, which is honest only if regenerating reproduces it.
 [doc('Regenerate the proto code and fail if the committed tree differs')]
 gen-check: gen
-    git diff --exit-code -- rumi/config/src/gen
+    git diff --exit-code -- crates/config/src/gen
 
 # Lint the proto files
 lint-proto:
@@ -44,49 +44,49 @@ proto-field-types:
     node scripts/check-proto-field-types.mjs
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# Rust (rumi)
+# Rust
 # ═══════════════════════════════════════════════════════════════════════════════
 
 # Build the default workspace members
 build:
-    cargo build --manifest-path rumi/Cargo.toml
+    cargo build --manifest-path crates/Cargo.toml
 
 # Build with all features
 build-full:
-    cargo build --manifest-path rumi/Cargo.toml --all-features
+    cargo build --manifest-path crates/Cargo.toml --all-features
 
-# rumi-config is outside default-members, so it needs its own line.
+# xuma-config is outside default-members, so it needs its own line.
 [doc('Run the Rust tests')]
 test:
-    cargo test --manifest-path rumi/Cargo.toml
-    cargo test --manifest-path rumi/Cargo.toml -p rumi-config
+    cargo test --manifest-path crates/Cargo.toml
+    cargo test --manifest-path crates/Cargo.toml -p xuma-config
 
 # Run the Rust tests with all features
 test-full:
-    cargo test --manifest-path rumi/Cargo.toml --all-features
+    cargo test --manifest-path crates/Cargo.toml --all-features
 
 # Run clippy with pedantic warnings
 lint:
-    cargo clippy --manifest-path rumi/Cargo.toml -- -W clippy::pedantic
+    cargo clippy --manifest-path crates/Cargo.toml -- -W clippy::pedantic
 
 # Run clippy as CI enforces it: all targets, warnings denied
 lint-strict:
-    cargo clippy --manifest-path rumi/Cargo.toml --all-targets -- -D warnings
+    cargo clippy --manifest-path crates/Cargo.toml --all-targets -- -D warnings
 
 # Format the Rust code
 fmt:
-    cargo fmt --manifest-path rumi/Cargo.toml --all
+    cargo fmt --manifest-path crates/Cargo.toml --all
 
 # Check the Rust formatting
 fmt-check:
-    cargo fmt --manifest-path rumi/Cargo.toml --all -- --check
+    cargo fmt --manifest-path crates/Cargo.toml --all -- --check
 
 # Run lint, fmt-check and test
 check: lint fmt-check test
 
 # --all-features samples one corner of the feature lattice; a feature that
 # removes an item instead of adding one only shows up when built alone.
-[doc('Build and test each rumi-http feature in isolation')]
+[doc('Build and test each xuma-http feature in isolation')]
 features:
     ./scripts/check-features.sh
 
@@ -94,15 +94,15 @@ features:
 # and their API is documented by their stubs.
 [doc('Build and open the Rust API docs for the published crates')]
 doc:
-    cargo doc --manifest-path rumi/Cargo.toml --no-deps -p rumi-core -p rumi-config -p rumi-http -p rumi-cel -p rumi-agent -p xuma --open
+    cargo doc --manifest-path crates/Cargo.toml --no-deps -p xuma-core -p xuma-config -p xuma-http -p xuma-cel -p xuma-agent -p xuma --open
 
 # Rebuild on change
 watch:
-    cargo watch --manifest-path rumi/Cargo.toml -x build
+    cargo watch --manifest-path crates/Cargo.toml -x build
 
 # Remove the Rust build artifacts
 clean:
-    cargo clean --manifest-path rumi/Cargo.toml
+    cargo clean --manifest-path crates/Cargo.toml
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # Bindings (crusts)
@@ -117,30 +117,30 @@ clean:
 # wasm-pack or wasm32 target and takes seconds.
 [doc('Check that both crusts still compile')]
 crust-compiles:
-    cargo check --manifest-path rumi/crusts/python/Cargo.toml --features bench
-    cargo check --manifest-path rumi/crusts/wasm/Cargo.toml --features bench
+    cargo check --manifest-path crates/crusts/python/Cargo.toml --features bench
+    cargo check --manifest-path crates/crusts/wasm/Cargo.toml --features bench
 
 # --benchmark-disable runs each benchmark once as a plain test, so one that has
 # stopped running fails here. stubtest holds the stubs to the compiled module.
 # --no-sync, or uv first reinstalls the package without the bench feature.
 [doc('Build the PyO3 crust and run its tests and benchmarks')]
 crust-py-check:
-    cd rumi/crusts/python && maturin develop --uv --features bench
-    cd rumi/crusts/python && uv run --no-sync pytest tests/ -q --benchmark-disable
-    cd rumi/crusts/python && uv run --no-sync python -m mypy.stubtest xuma --allowlist stubtest-allowlist.txt
+    cd crates/crusts/python && maturin develop --uv --features bench
+    cd crates/crusts/python && uv run --no-sync pytest tests/ -q --benchmark-disable
+    cd crates/crusts/python && uv run --no-sync python -m mypy.stubtest xuma --allowlist stubtest-allowlist.txt
 
 [doc('Build the wasm crust and run its tests and benchmarks')]
 crust-wasm-check:
-    cd rumi/crusts/wasm && wasm-pack build --target web --out-name xuma -- --features bench
-    cd rumi/crusts/wasm && bun install --frozen-lockfile && bun test
-    cd rumi/crusts/wasm && bun run bench/floor.bench.ts && bun run bench/match.bench.ts
+    cd crates/crusts/wasm && wasm-pack build --target web --out-name xuma -- --features bench
+    cd crates/crusts/wasm && bun install --frozen-lockfile && bun test
+    cd crates/crusts/wasm && bun run bench/floor.bench.ts && bun run bench/match.bench.ts
 
 # Build and test both crusts
 crust-check: crust-py-check crust-wasm-check
 
 # Build the wasm crust as it is published
 crust-wasm-build:
-    cd rumi/crusts/wasm && wasm-pack build --target web --out-name xuma
+    cd crates/crusts/wasm && wasm-pack build --target web --out-name xuma
 
 # Needs a wasm-pack build to have run.
 [doc('Check the npm tarball for xuma contains exactly what it promises')]
@@ -153,19 +153,19 @@ crust-pack:
 
 # Each fixture names the implementations expected to pass it, and a runner not
 # on that list must fail it, so a stale exception is caught either way.
-[doc('Run the protojson conformance fixtures in rumi')]
+[doc('Run the protojson conformance fixtures in the engine')]
 test-protojson:
-    cargo test --manifest-path rumi/Cargo.toml -p rumi-test --test proto_conformance --features rumi-test/registry,rumi-test/fixtures
+    cargo test --manifest-path crates/Cargo.toml -p xuma-test --test proto_conformance --features xuma-test/registry,xuma-test/fixtures
 
 # Run the Gateway API fixtures through the HTTP domain compiler
 test-http-conformance:
-    cargo test --manifest-path rumi/Cargo.toml -p rumi-test --test http_conformance --features rumi-test/http,rumi-test/fixtures
+    cargo test --manifest-path crates/Cargo.toml -p xuma-test --test http_conformance --features xuma-test/http,xuma-test/fixtures
 
 # The fixtures are the contract the bindings are held to, so every config
 # message must appear in one or be listed as a gap with a reason.
 [doc('Check the fixtures cover every config message')]
 test-fixture-coverage:
-    cargo test --manifest-path rumi/Cargo.toml -p rumi-test --test fixture_coverage --features rumi-test/registry,rumi-test/fixtures
+    cargo test --manifest-path crates/Cargo.toml -p xuma-test --test fixture_coverage --features xuma-test/registry,xuma-test/fixtures
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # Documentation
@@ -219,10 +219,10 @@ readme-agreement:
     node scripts/check-readme-agreement.mjs
 
 # Same crate list as `doc`: a bare `cargo doc` documents the default members,
-# which include unpublished crates and omit rumi-config.
+# which include unpublished crates and omit xuma-config.
 [doc('Generate the Rust API docs for the published crates')]
 docs-rust:
-    cargo doc --manifest-path rumi/Cargo.toml --no-deps -p rumi-core -p rumi-config -p rumi-http -p rumi-cel -p rumi-agent -p xuma
+    cargo doc --manifest-path crates/Cargo.toml --no-deps -p xuma-core -p xuma-config -p xuma-http -p xuma-cel -p xuma-agent -p xuma
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # Benchmarks
@@ -233,21 +233,21 @@ docs-rust:
 # longer parses. The crust benchmarks get the same check in `crust-check`.
 [doc('Run every Rust benchmark once, to prove it still runs')]
 bench-smoke:
-    cargo bench --manifest-path rumi/Cargo.toml --all-features -- --test
+    cargo bench --manifest-path crates/Cargo.toml --all-features -- --test
 
 # Run the Rust benchmarks
 bench-rust:
-    cargo bench --manifest-path rumi/Cargo.toml
-    cargo bench --manifest-path rumi/Cargo.toml --bench config --features registry
+    cargo bench --manifest-path crates/Cargo.toml
+    cargo bench --manifest-path crates/Cargo.toml --bench config --features registry
 
 # --release matters: a debug extension inverts every comparison drawn from it.
 [doc('Run the PyO3 crust benchmarks')]
 bench-xuma-py:
-    cd rumi/crusts/python && maturin develop --release --features bench && uv run --no-sync pytest tests/test_bench_match.py tests/test_bench_floor.py --benchmark-only --benchmark-disable-gc
+    cd crates/crusts/python && maturin develop --release --features bench && uv run --no-sync pytest tests/test_bench_match.py tests/test_bench_floor.py --benchmark-only --benchmark-disable-gc
 
 # Run the wasm crust benchmarks
 bench-xuma-wasm:
-    cd rumi/crusts/wasm && wasm-pack build --target web --out-name xuma -- --features bench && bun run bench/match.bench.ts && bun run bench/floor.bench.ts
+    cd crates/crusts/wasm && wasm-pack build --target web --out-name xuma -- --features bench && bun run bench/match.bench.ts && bun run bench/floor.bench.ts
 
 # Run all benchmarks
 bench-all: bench-rust bench-xuma-py bench-xuma-wasm
@@ -288,7 +288,7 @@ harness:
 structure:
     node scripts/check-structure.mjs --self-test
     node scripts/check-structure.mjs
-    cargo deny --manifest-path rumi/Cargo.toml check bans
+    cargo deny --manifest-path crates/Cargo.toml check bans
     ast-grep test --skip-snapshot-tests
     ast-grep scan --report-style short
 
@@ -304,10 +304,10 @@ verify-clean-clone:
 # Cargo.lock is committed (D-031), so this audits what ships.
 [doc('Audit the committed lockfile for security advisories')]
 audit:
-    cargo audit --file rumi/Cargo.lock
+    cargo audit --file crates/Cargo.lock
 
 # Cargo caches an unpacked crate by version and target directory, so with a
 # fixed one a changed crate is built against the last run's copy of another.
 [doc('Package every published crate and build each from the packaged others')]
 publish-dry:
-    cargo publish --workspace --dry-run --allow-dirty --manifest-path rumi/Cargo.toml --target-dir "$(mktemp -d)"
+    cargo publish --workspace --dry-run --allow-dirty --manifest-path crates/Cargo.toml --target-dir "$(mktemp -d)"

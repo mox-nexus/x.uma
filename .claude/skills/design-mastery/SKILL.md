@@ -295,7 +295,7 @@ tolerance that is never tested decays. It is this skill's inference from them, n
 the sources behind it.
 
 **What it helps you catch.** An input that reads a host's payload by field name and works for
-every field the host sends today, but has never been fed a field rumi has never heard of. A
+every field the host sends today, but has never been fed a field x.uma has never heard of. A
 registry that has only ever loaded built-in types.
 
 **Why it helps.** It turns "it should handle new fields" into a test that fails if it doesn't.
@@ -393,7 +393,7 @@ those who choose it.
 **Why.** A flaw in a shared platform reaches every program on it. You make that less likely
 mainly by making the platform smaller and cleaner; you cannot make it zero.
 
-**What it helps you catch.** Features added to `rumi-core` that one domain needs. Dependencies
+**What it helps you catch.** Features added to `xuma-core` that one domain needs. Dependencies
 added to core for convenience: each is supply-chain exposure for every user. The engine keeps
 its dependencies to a few, and each one earns its place: a linear-time regex crate, because its
 guarantee against runaway matching protects everyone, and serde for config loading, on by
@@ -507,7 +507,7 @@ implementation exists to defend.
 
 ### Identifiers handed out should not encode implementation choices
 
-**Principle.** Names, type URLs and IDs that users hold say what a thing is, not how rumi
+**Principle.** Names, type URLs and IDs that users hold say what a thing is, not how x.uma
 implements it.
 
 **Why.** An identifier that encodes an implementation detail freezes that detail. Changing the

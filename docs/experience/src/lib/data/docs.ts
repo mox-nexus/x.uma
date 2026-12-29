@@ -52,7 +52,7 @@ export const DOCS: DocsEntry[] = [
 		slug: 'rust',
 		file: 'getting-started/rust',
 		title: 'Rust',
-		description: 'Build an HTTP route matcher with rumi-core and rumi-http.',
+		description: 'Build an HTTP route matcher with xuma-core and xuma-http.',
 		kind: 'tutorial',
 		readMinutes: 6
 	},

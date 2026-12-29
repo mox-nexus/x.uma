@@ -11,7 +11,7 @@ Match structured data against rule trees. Write the rules once; evaluate them in
 
 ## Install
 
-> **Not yet on registries.** No release has been cut, so `rumi-core` and
+> **Not yet on registries.** No release has been cut, so `xuma-core` and
 > `xuma` do not resolve on crates.io, PyPI, or npm yet. Build from source
 > until the first release lands.
 
@@ -27,8 +27,8 @@ Once released, the runtimes install as:
 
 **Rust** — the engine:
 ```bash
-cargo add rumi-core@0.1.0-alpha.1
-cargo add rumi-http@0.1.0-alpha.1
+cargo add xuma-core@0.1.0-alpha.1
+cargo add xuma-http@0.1.0-alpha.1
 cargo install xuma --version 0.1.0-alpha.1   # the command
 ```
 
@@ -81,14 +81,14 @@ onNoMatch:
 
 **Rust:**
 ```rust,ignore
-use rumi_core::prelude::*;
-use rumi_http::{register, HttpMessageBuilder};
-use rumi_config::{any_resolver::AnyResolverBuilder, convert::convert_matcher, protojson::parse_matcher};
+use xuma_core::prelude::*;
+use xuma_http::{register, HttpMessageBuilder};
+use xuma_config::{any_resolver::AnyResolverBuilder, convert::convert_matcher, protojson::parse_matcher};
 
 let resolver = AnyResolverBuilder::new()
-    .register::<rumi_config::xuma::http::v1::PathInput>("xuma.http.v1.PathInput")
-    .register::<rumi_config::xuma::http::v1::MethodInput>("xuma.http.v1.MethodInput")
-    .register::<rumi_config::xuma::core::v1::NamedAction>("xuma.core.v1.NamedAction")
+    .register::<xuma_config::xuma::http::v1::PathInput>("xuma.http.v1.PathInput")
+    .register::<xuma_config::xuma::http::v1::MethodInput>("xuma.http.v1.MethodInput")
+    .register::<xuma_config::xuma::core::v1::NamedAction>("xuma.core.v1.NamedAction")
     .build();
 
 let registry = register(RegistryBuilder::new()).build();

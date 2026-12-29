@@ -3,9 +3,9 @@ language: Rust
 severity: error
 message: "INV-NON-EXHAUSTIVE (design-mastery §1 'A list the caller receives must be able to grow', rust-mastery §5, D-064, D-072): published error, MatchingData, and trace enums must carry #[non_exhaustive]."
 files:
-  - rumi/core/src/**/*.rs
+  - crates/core/src/**/*.rs
 ignores:
-  - rumi/config/src/gen/**
+  - crates/config/src/gen/**
 rule:
   kind: enum_item
   all:

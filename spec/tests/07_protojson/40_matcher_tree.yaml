@@ -275,7 +275,7 @@ description: >
   this the default for `prefix_match_map`, "to bring it in line with the
   behavior of matcher_list": a list continues past a rule whose nested
   matcher misses, and a prefix tree is a list of prefixes ordered by length.
-  rumi stopped at the longest prefix until D-055.
+  x.uma stopped at the longest prefix until D-055.
 
   The trace must show every prefix tried (D-063), so a reader can see that
   `/api` was consulted and passed over before `/` answered.

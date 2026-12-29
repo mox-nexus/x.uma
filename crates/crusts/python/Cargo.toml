@@ -1,0 +1,27 @@
+[package]
+name = "xuma-python"
+description = "The xuma Python package: the engine behind PyO3"
+publish = false
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[lib]
+name = "xuma"
+crate-type = ["cdylib"]
+
+[features]
+default = []
+# No-op crossings that measure the boundary's floor per return shape (D-066).
+# Bench builds only; the published artifact has no such surface.
+bench = []
+
+[dependencies]
+# abi3: one wheel per platform serves Python 3.12 and every later version.
+pyo3 = { version = "0.29", features = ["extension-module", "abi3-py312"] }
+xuma-config.workspace = true
+xuma-http = { workspace = true, features = ["registry"] }
+xuma-agent.workspace = true
+serde_json = { workspace = true }

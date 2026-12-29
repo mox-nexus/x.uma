@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Prepare `rumi/crusts/wasm/pkg` for npm, then assert the tarball is right.
+ * Prepare `crates/crusts/wasm/pkg` for npm, then assert the tarball is right.
  *
  * # Why this exists
  *
@@ -30,7 +30,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const ROOT = new URL("..", import.meta.url).pathname.replace(/\/$/, "");
-const PKG = join(ROOT, "rumi/crusts/wasm/pkg");
+const PKG = join(ROOT, "crates/crusts/wasm/pkg");
 
 /** Exactly what the tarball must contain. Not a minimum — the whole set. */
 const EXPECTED = new Set([
@@ -67,7 +67,7 @@ writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
 
 // The version is the workspace version, carried through by wasm-pack. Checked
 // because publishing the wrong one cannot be undone.
-const cargo = readFileSync(join(ROOT, "rumi/Cargo.toml"), "utf8");
+const cargo = readFileSync(join(ROOT, "crates/Cargo.toml"), "utf8");
 const wanted = /^version\s*=\s*"([^"]+)"/m.exec(cargo)?.[1];
 if (manifest.version !== wanted) {
 	console.error(`pack-wasm-crust: pkg version ${manifest.version} does not match the workspace's ${wanted}`);
