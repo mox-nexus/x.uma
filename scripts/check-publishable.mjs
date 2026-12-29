@@ -15,7 +15,7 @@ const ROOT = new URL("..", import.meta.url).pathname.replace(/\/$/, "");
 const meta = JSON.parse(
 	execFileSync(
 		"cargo",
-		["metadata", "--no-deps", "--manifest-path", "rumi/Cargo.toml", "--format-version", "1"],
+		["metadata", "--no-deps", "--manifest-path", "crates/Cargo.toml", "--format-version", "1"],
 		{ cwd: ROOT, encoding: "utf8", maxBuffer: 32 * 1024 * 1024 },
 	),
 );
@@ -55,7 +55,7 @@ const wanted = publishable.map((p) => p.name);
 // ═══════════════════════════════════════════════════════════════════════════
 //
 // `cargo doc` with no crate list documents `default-members`, which put two
-// `publish = false` internals on the public site and left out `rumi-config`.
+// `publish = false` internals on the public site and left out `xuma-config`.
 // The fix is a named list — which now exists in three places (`just doc`,
 // `just docs-rust`, and `docs.yml`, which cannot call `just` because no
 // workflow in this repo has it on the image). Three hand-maintained copies of
@@ -115,10 +115,10 @@ const DOC_ROOTS = [
 	"docs/content/getting-started/python.md",
 	"docs/content/getting-started/typescript.md",
 	"docs/content/getting-started/rust.md",
-	"rumi/core/README.md",
-	"rumi/cli/README.md",
-	"rumi/crusts/python/README.md",
-	"rumi/crusts/wasm/README.md",
+	"crates/core/README.md",
+	"crates/cli/README.md",
+	"crates/crusts/python/README.md",
+	"crates/crusts/wasm/README.md",
 ];
 
 const workflow = readFileSync(join(ROOT, ".github/workflows/release.yml"), "utf8");

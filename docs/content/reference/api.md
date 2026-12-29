@@ -16,8 +16,8 @@ That runs `cargo doc` over the published crates by name.
 method is documented. An editor shows them, or read them in the source:
 
 ```bash
-less rumi/crusts/python/xuma.pyi
+less crates/crusts/python/xuma.pyi
 ```
 
 **TypeScript** — `just crust-wasm-build` writes the typed surface to
-`rumi/crusts/wasm/pkg/xuma.d.ts`.
+`crates/crusts/wasm/pkg/xuma.d.ts`.

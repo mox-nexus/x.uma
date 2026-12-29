@@ -21,8 +21,8 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-PY = ROOT / "rumi/crusts/python"
-WASM = ROOT / "rumi/crusts/wasm"
+PY = ROOT / "crates/crusts/python"
+WASM = ROOT / "crates/crusts/wasm"
 RAW = ROOT / "bench/raw"
 
 PY_SUITES = ["tests/test_bench_match.py", "tests/test_bench_floor.py"]

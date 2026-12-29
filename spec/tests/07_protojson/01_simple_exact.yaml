@@ -199,7 +199,7 @@ description: >
   a rule that silently never fires. The positive case, a `MapInput` declared
   `type: bool`, is `map_input_typed` (D-069).
 
-  It could not be written until 2026-08-18: rumi had checked this since the
+  It could not be written until 2026-08-18: x.uma had checked this since the
   beginning and the other implementations of the time had not, so the same
   config was a load error in one and a silent no-op elsewhere.
 

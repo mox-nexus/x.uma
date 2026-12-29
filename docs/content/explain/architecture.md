@@ -74,7 +74,7 @@ The architecture follows four properties:
 
 ## What Core Owns
 
-The core engine, `rumi`, provides:
+The core engine, `xuma-core`, provides:
 
 - **Matcher** — first-match-wins evaluation over a list of field matchers
 - **Predicate** — Boolean tree (Single, And, Or, Not) with short-circuit evaluation
@@ -125,7 +125,7 @@ Matchers can be built two ways:
 
 ```rust
 # fn main() -> Result<(), Box<dyn std::error::Error>> {
-use rumi_http::{compile_route_matches, HttpPathMatch, HttpRouteMatch};
+use xuma_http::{compile_route_matches, HttpPathMatch, HttpRouteMatch};
 
 let routes = vec![HttpRouteMatch {
     path: Some(HttpPathMatch::PathPrefix { value: "/api".into() }),
@@ -167,7 +167,7 @@ Both paths produce the same `Matcher`. The compiler path is for programmatic con
 
 | Package | Language | What it is |
 |---------|----------|------------|
-| **rumi** | Rust | The engine. Reference implementation. |
+| **xuma-core** | Rust | The engine. Reference implementation. |
 | **xuma** | Python | The engine, bound through PyO3 |
 | **xuma** | TypeScript | The engine, compiled to WebAssembly |
 

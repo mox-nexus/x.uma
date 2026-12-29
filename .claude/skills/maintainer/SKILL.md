@@ -12,7 +12,7 @@ description: >
 # x.uma maintainer
 
 x.uma is a matcher engine. It implements the xDS Unified Matcher API in one Rust engine,
-`rumi`, with two bindings published as `xuma`: PyO3 for Python, wasm-bindgen for
+with two bindings published as `xuma`: PyO3 for Python, wasm-bindgen for
 JavaScript. Domains (HTTP, agent hooks, plain key-value maps) plug in at
 `TypedExtensionConfig`.
 
@@ -37,24 +37,24 @@ including this one:
 |---|---|
 | `proto/xuma/<area>/v1/` | The schema users write configs against. The contract. |
 | `spec/tests/07_protojson/` | The conformance suite. Runs in the engine and both bindings. |
-| `spec/tests/05_http/` | Gateway API route matches through the HTTP domain compiler. Runs in rumi. |
-| `rumi/core/` | The engine: package `rumi-core`, library `rumi_core`. |
-| `rumi/config/` | Generated proto types (`src/gen/`, committed) plus config loading (`convert.rs`, `any_resolver.rs`, `protojson.rs`) and the key-value domain (`kv.rs`). |
-| `rumi/ext/http/` | The HTTP domain crate. |
-| `rumi/ext/agent/` | The agent domain crate, with the Claude Code and Antigravity host adapters. |
-| `rumi/ext/test/` | The conformance harness. Not published. |
-| `rumi/cli/` | The `xuma` command: `match`, `hook`, `check`, `info`. Holds no domain code. |
-| `rumi/crusts/python/`, `rumi/crusts/wasm/` | The two bindings. |
-| `rumi/docs-tests/` | Compiles the Rust code blocks in `docs/content/`. |
+| `spec/tests/05_http/` | Gateway API route matches through the HTTP domain compiler. Runs in the engine. |
+| `crates/core/` | The engine: package `xuma-core`, library `xuma_core`. |
+| `crates/config/` | Generated proto types (`src/gen/`, committed) plus config loading (`convert.rs`, `any_resolver.rs`, `protojson.rs`) and the key-value domain (`kv.rs`). |
+| `crates/ext/http/` | The HTTP domain crate. |
+| `crates/ext/agent/` | The agent domain crate, with the Claude Code and Antigravity host adapters. |
+| `crates/ext/test/` | The conformance harness. Not published. |
+| `crates/cli/` | The `xuma` command: `match`, `hook`, `check`, `info`. Holds no domain code. |
+| `crates/crusts/python/`, `crates/crusts/wasm/` | The two bindings. |
+| `crates/docs-tests/` | Compiles the Rust code blocks in `docs/content/`. |
 | `docs/content/`, `docs/experience/` | The docs as plain Markdown, and the SvelteKit site that renders them, including the playground. |
-| `bench/` | Committed benchmark artifacts and `RESULTS.md`. The benchmarks themselves live with the code they measure: `rumi/core/benches/` and the crusts' test folders. |
+| `bench/` | Committed benchmark artifacts and `RESULTS.md`. The benchmarks themselves live with the code they measure: `crates/core/benches/` and the crusts' test folders. |
 | `scripts/` | The repository's own checks, called from the `justfile`. |
 | `reference/` | Evidence that `PLAN.md` and `DECISIONS.md` cite, such as the security review. Tracked. |
 | `scratch/` | Session notes and working documents. Not tracked. |
 
 **What will be published** (nothing is yet):
-- **Six crates on crates.io,** in dependency order: `rumi-core`, `rumi-config`, `rumi-http`,
-  `rumi-cel`, `rumi-agent`, `xuma`. `scripts/check-publishable.mjs` derives the list from `cargo
+- **Six crates on crates.io,** in dependency order: `xuma-core`, `xuma-config`, `xuma-http`,
+  `xuma-cel`, `xuma-agent`, `xuma`. `scripts/check-publishable.mjs` derives the list from `cargo
   metadata` and fails if the release workflow disagrees.
 - **`xuma`** on PyPI and on npm.
 - **Not published:** the crusts as Cargo crates (`publish = false`) and the test harness.
@@ -65,10 +65,10 @@ including this one:
 
 | You are adding | It goes in | Because |
 |---|---|---|
-| Evaluation logic, a matcher kind, a limit | `rumi/core/` | Domain-agnostic, shared by everything |
+| Evaluation logic, a matcher kind, a limit | `crates/core/` | Domain-agnostic, shared by everything |
 | A new input or action for an existing domain | that domain's crate, plus its message in `proto/xuma/<area>/v1/` | Domains own their vocabulary |
 | A new domain | a new `proto/xuma/<area>/v1/` package and a domain crate (or a core feature, if it brings no heavy dependency) | New domains must land without touching the engine's interfaces |
-| Config loading or `Any` handling | `rumi/config/` | One load path for files and control planes |
+| Config loading or `Any` handling | `crates/config/` | One load path for files and control planes |
 | Anything a binding needs to know | the engine, exposed to both bindings | Bindings interpret nothing |
 | A behaviour test | a fixture in `spec/tests/07_protojson/` first | The suite is the source of truth for all three implementations |
 | A rule about the repository | a check in `scripts/`, called from `just ci` | A rule nothing checks is a wish |
@@ -201,7 +201,7 @@ use.
 
 ## 7. Reference implementations
 
-Envoy is the original, and rumi follows it unless a D-entry says otherwise:
+Envoy is the original, and x.uma follows it unless a D-entry says otherwise:
 - the protos: `~/oss/reference/cncf-xds/xds/type/matcher/v3/`;
 - the C++ implementation: `~/oss/reference/envoy/source/common/matcher/` and
   `~/oss/reference/envoy/envoy/matcher/`.

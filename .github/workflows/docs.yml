@@ -31,7 +31,7 @@ jobs:
 
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: rumi
+          workspaces: crates
 
       - name: Install wasm-pack
         run: cargo install wasm-pack --locked --version 0.15.0
@@ -40,7 +40,7 @@ jobs:
       # evaluate through the wasm crust, a `file:` dependency that has to exist
       # before the app installs.
       - name: Build the wasm crust
-        working-directory: rumi/crusts/wasm
+        working-directory: crates/crusts/wasm
         run: wasm-pack build --target web --out-name xuma
 
       - name: Build docs site
@@ -50,8 +50,8 @@ jobs:
         run: bun install --frozen-lockfile && bun run build
 
       # Named crates, not a bare `cargo doc`: that documents `default-members`,
-      # which put `rumi_docs_tests` and `rumi_test` — both `publish = false`
-      # internals — on the public site, and left out `rumi-config`, which is
+      # which put `xuma_docs_tests` and `xuma_test` — both `publish = false`
+      # internals — on the public site, and left out `xuma-config`, which is
       # published.
       #
       # Spelled out rather than `just docs-rust`, because no workflow in this
@@ -60,13 +60,13 @@ jobs:
       # docs-rust` is not left to vigilance: check-publishable.mjs asserts both
       # lists equal the set of publishable crates.
       - name: Build Rust API docs
-        run: cargo doc --manifest-path rumi/Cargo.toml --no-deps -p rumi-core -p rumi-config -p rumi-http -p rumi-cel -p rumi-agent -p xuma
+        run: cargo doc --manifest-path crates/Cargo.toml --no-deps -p xuma-core -p xuma-config -p xuma-http -p xuma-cel -p xuma-agent -p xuma
 
       - name: Assemble site
         run: |
           mkdir -p site
           cp -r docs/experience/build/. site/
-          mkdir -p site/api/rust && cp -r rumi/target/doc/. site/api/rust/
+          mkdir -p site/api/rust && cp -r crates/target/doc/. site/api/rust/
           echo "assembled:" && ls site
 
       - name: Deploy PR preview

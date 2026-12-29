@@ -7,7 +7,7 @@ engine.
 ## Installation
 
 ```bash
-cargo install --path rumi/cli
+cargo install --path crates/cli
 ```
 
 ## Commands

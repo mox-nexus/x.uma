@@ -1,0 +1,21 @@
+[package]
+name = "xuma-docs-tests"
+description = "Compiles the Rust snippets in docs/content so they cannot rot"
+publish = false
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[dependencies]
+
+[dev-dependencies]
+xuma-core = { workspace = true, features = ["registry"] }
+# "gateway", not "ext-proc": the docs use compile_route_matches and the
+# Gateway API types, not the data plane. Pinning ext-proc here would unify it
+# into every workspace build and mask a gateway-only build that does not compile.
+xuma-http = { path = "../ext/http", features = ["registry", "gateway"], default-features = false }
+xuma-config = { path = "../config" }
+serde_yaml.workspace = true
+serde_json.workspace = true

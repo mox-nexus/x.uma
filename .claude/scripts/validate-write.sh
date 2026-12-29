@@ -12,9 +12,9 @@ decide() {
 }
 
 case "$path" in
-  */rumi/*.rs|*/rumi/*Cargo.toml)
+  */crates/*.rs|*/crates/*Cargo.toml)
     if printf '%s' "$text" | grep -Eq 'fancy[-_]regex'; then
-      decide deny "fancy-regex is not allowed in rumi: it backtracks, so a config could hang the process. Use the regex crate."
+      decide deny "fancy-regex is not allowed here: it backtracks, so a config could hang the process. Use the regex crate."
     fi ;;
   */proto/xuma/*.proto)
     if printf '%s' "$text" | grep -Eq '^package[[:space:]]+' &&

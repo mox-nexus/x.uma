@@ -92,7 +92,7 @@ matcher.evaluate(ctx);   // "read-handler"`
 <section class="demo">
 	<h2>It runs here</h2>
 	<p class="lede">
-		This is the real engine: rumi, compiled to WebAssembly and running in your browser, loading
+		This is the real engine, compiled to WebAssembly and running in your browser, loading
 		the config beside it. Change the method to <code>POST</code>, or to something else entirely,
 		and watch the decision change.
 	</p>
@@ -130,7 +130,7 @@ matcher.evaluate(ctx);   // "read-handler"`
 			<tr><th>Package</th><th>Language</th><th>What it is</th></tr>
 		</thead>
 		<tbody>
-			<tr><td><code>rumi-core</code></td><td>Rust</td><td>The engine. Reference implementation.</td></tr>
+			<tr><td><code>xuma-core</code></td><td>Rust</td><td>The engine. Reference implementation.</td></tr>
 			<tr><td><code>xuma</code></td><td>Python 3.12+</td><td>The engine, bound through PyO3.</td></tr>
 			<tr><td><code>xuma</code></td><td>TypeScript</td><td>The engine, compiled to WebAssembly.</td></tr>
 		</tbody>

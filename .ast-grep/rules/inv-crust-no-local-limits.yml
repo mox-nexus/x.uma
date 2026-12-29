@@ -1,11 +1,11 @@
 id: inv-crust-no-local-limits
 language: Rust
 severity: error
-message: "INV-CRUST-NO-LOCAL-LIMITS (rust-mastery §4 'Constants and limits come from the engine'): do not declare numeric-literal MAX_* / *_LIMIT constants in crusts; import or re-export them from rumi."
+message: "INV-CRUST-NO-LOCAL-LIMITS (rust-mastery §4 'Constants and limits come from the engine'): do not declare numeric-literal MAX_* / *_LIMIT constants in crusts; import or re-export them from the engine."
 files:
-  - rumi/crusts/*/src/**/*.rs
+  - crates/crusts/*/src/**/*.rs
 ignores:
-  - rumi/config/src/gen/**
+  - crates/config/src/gen/**
 utils:
   in-test:
     any:

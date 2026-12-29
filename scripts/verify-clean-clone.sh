@@ -24,21 +24,21 @@ cd "$STAGE"
 echo "clean-clone: files from git archive: $(find . -type f | wc -l | tr -d ' ')"
 
 echo "clean-clone: cargo build"
-cargo build --manifest-path rumi/Cargo.toml
+cargo build --manifest-path crates/Cargo.toml
 
 echo "clean-clone: crusts check"
-cargo check --manifest-path rumi/crusts/python/Cargo.toml
-cargo check --manifest-path rumi/crusts/wasm/Cargo.toml
+cargo check --manifest-path crates/crusts/python/Cargo.toml
+cargo check --manifest-path crates/crusts/wasm/Cargo.toml
 
 echo "clean-clone: wasm crust install --frozen-lockfile"
-(cd rumi/crusts/wasm && bun install --frozen-lockfile)
+(cd crates/crusts/wasm && bun install --frozen-lockfile)
 
-# The docs app links the wasm package from rumi/crusts/wasm/pkg, which exists
+# The docs app links the wasm package from crates/crusts/wasm/pkg, which exists
 # only once wasm-pack has run. Without wasm-pack the docs half is not checkable
 # here, and that is said rather than skipped silently.
 if command -v wasm-pack >/dev/null 2>&1; then
     echo "clean-clone: wasm crust build"
-    (cd rumi/crusts/wasm && wasm-pack build --target web --out-name xuma >/dev/null 2>&1)
+    (cd crates/crusts/wasm && wasm-pack build --target web --out-name xuma >/dev/null 2>&1)
     echo "clean-clone: docs app install --frozen-lockfile"
     (cd docs/experience && bun install --frozen-lockfile >/dev/null)
 else

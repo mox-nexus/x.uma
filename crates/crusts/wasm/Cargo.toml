@@ -1,0 +1,34 @@
+[package]
+# The npm package is `xuma`; scripts/pack-wasm-crust.mjs names it. Cargo needs
+# this one different, because the command's crate is `xuma` (D-076).
+name = "xuma-wasm"
+description = "Match a context against rules written as an xDS Matcher"
+publish = false
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[lib]
+name = "xuma_wasm"
+crate-type = ["cdylib"]
+
+[features]
+default = []
+# No-op crossings that measure the boundary's floor per return shape (D-066).
+# Bench builds only; the published artifact has no such surface.
+bench = []
+
+[dependencies]
+# enable-interning caches the field names of the result object, compile-time
+# constants, so they are not transcoded on every match.
+#
+# Pinned exactly: the wasm-bindgen CLI that wasm-pack runs must be the same
+# version as this library, and a caret lets `cargo update` move one of them.
+wasm-bindgen = { version = "=0.2.127", features = ["enable-interning"] }
+js-sys = "0.3"
+serde_json = { workspace = true }
+xuma-config.workspace = true
+xuma-http = { workspace = true, features = ["registry"] }
+xuma-agent.workspace = true

@@ -48,9 +48,9 @@ function run(label, cmd, args, opts = {}) {
 	return (res.stdout || "").trim();
 }
 
-const WASM_PKG = join(ROOT, "rumi/crusts/wasm/pkg/xuma.js");
+const WASM_PKG = join(ROOT, "crates/crusts/wasm/pkg/xuma.js");
 if (!existsSync(WASM_PKG)) {
-	console.error("check-readme-agreement: rumi/crusts/wasm/pkg is not built — run `just crust-wasm-build`");
+	console.error("check-readme-agreement: crates/crusts/wasm/pkg is not built — run `just crust-wasm-build`");
 	process.exit(1);
 }
 
@@ -89,7 +89,7 @@ const rust = CASES.map((c) => {
 	const out = run(
 		"rust",
 		"cargo",
-		["run", "-q", "--manifest-path", "rumi/Cargo.toml", "-p", "xuma", "--", "match", configPath],
+		["run", "-q", "--manifest-path", "crates/Cargo.toml", "-p", "xuma", "--", "match", configPath],
 		{ input: context },
 	);
 	return JSON.parse(out).action?.name ?? "(none)";
@@ -98,7 +98,7 @@ const rust = CASES.map((c) => {
 // Python — the PyO3 binding, from the project that has it installed.
 const pyFile = join(dir, "run.py");
 writeFileSync(pyFile, PY);
-const python = run("python", "uv", ["run", "--no-sync", "--project", "rumi/crusts/python", "python", pyFile, configPath, ...specs])
+const python = run("python", "uv", ["run", "--no-sync", "--project", "crates/crusts/python", "python", pyFile, configPath, ...specs])
 	.split("\n")
 	.map((s) => s.trim())
 	.filter(Boolean);

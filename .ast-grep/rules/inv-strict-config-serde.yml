@@ -1,4 +1,4 @@
-# PENDING (D-073): the CEL stubs in rumi-config go away with rumi-cel, and
+# PENDING (D-073): the CEL stubs in xuma-config go away with xuma-cel, and
 # BoolMatcherConfig and StringMatcherConfig remain to fix. Flip to
 # `severity: error` after that.
 id: inv-strict-config-serde
@@ -6,14 +6,14 @@ language: Rust
 severity: warning
 message: "INV-STRICT-CONFIG-SERDE (protocol-mastery §3 'Unknown fields are rejected', design-mastery §3): hand-written config structs deriving Deserialize must carry #[serde(deny_unknown_fields)] and must not silently default fields via #[serde(default)]."
 files:
-  - rumi/core/src/**/*.rs
-  - rumi/config/src/**/*.rs
-  - rumi/ext/http/src/**/*.rs
-  - rumi/cli/src/**/*.rs
-  - rumi/crusts/*/src/**/*.rs
+  - crates/core/src/**/*.rs
+  - crates/config/src/**/*.rs
+  - crates/ext/http/src/**/*.rs
+  - crates/cli/src/**/*.rs
+  - crates/crusts/*/src/**/*.rs
 ignores:
-  - rumi/config/src/gen/**
-  - rumi/ext/test/**
+  - crates/config/src/gen/**
+  - crates/ext/test/**
 utils:
   in-test:
     any:

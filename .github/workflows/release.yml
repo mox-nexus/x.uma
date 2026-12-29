@@ -7,6 +7,10 @@ name: Release
 # Each upload runs in its own environment (crates-io, pypi, npm), which accepts
 # only main and waits for a maintainer to approve.
 #
+# Uploads use trusted publishing, which crates.io and npm set only on a package
+# that exists. A new one is first published by hand, and the upload jobs skip a
+# version that is already there.
+#
 # If an upload fails, use "Re-run failed jobs": the jobs that uploaded are not
 # run again.
 
@@ -51,7 +55,7 @@ jobs:
       - name: Read the workspace version
         id: read
         run: |
-          VERSION=$(grep -m1 '^version' rumi/Cargo.toml | cut -d'"' -f2)
+          VERSION=$(grep -m1 '^version' crates/Cargo.toml | cut -d'"' -f2)
           if git rev-parse -q --verify "refs/tags/v$VERSION" >/dev/null; then
             echo "::error::v$VERSION is already released."
             exit 1
@@ -76,9 +80,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: rumi
+          workspaces: crates
       # Builds each crate from the packaged copies of the ones it depends on.
-      - run: cargo publish --workspace --dry-run --manifest-path rumi/Cargo.toml
+      - run: cargo publish --workspace --dry-run --manifest-path crates/Cargo.toml
 
   command:
     name: Command (${{ matrix.target }})
@@ -102,14 +106,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: rustup target add ${{ matrix.target }}
-        working-directory: rumi
-      - run: cargo build --release --locked -p xuma --target ${{ matrix.target }} --manifest-path rumi/Cargo.toml
+        working-directory: crates
+      - run: cargo build --release --locked -p xuma --target ${{ matrix.target }} --manifest-path crates/Cargo.toml
       - name: Pack
         run: |
           mkdir "$NAME"
           EXE=xuma${{ runner.os == 'Windows' && '.exe' || '' }}
-          cp "rumi/target/${{ matrix.target }}/release/$EXE" "$NAME"/
-          cp rumi/cli/README.md LICENSE-MIT LICENSE-APACHE "$NAME"/
+          cp "crates/target/${{ matrix.target }}/release/$EXE" "$NAME"/
+          cp crates/cli/README.md LICENSE-MIT LICENSE-APACHE "$NAME"/
           tar -czf "$NAME.tar.gz" "$NAME"
       - name: Try the packed command
         run: |
@@ -147,16 +151,16 @@ jobs:
           target: ${{ matrix.target }}
           args: --release --locked --out dist
           manylinux: auto
-          working-directory: rumi/crusts/python
+          working-directory: crates/crusts/python
       - name: Try the wheel
-        working-directory: rumi/crusts/python/dist
+        working-directory: crates/crusts/python/dist
         run: |
           pip install --no-index --find-links . --pre xuma
           python -c "import xuma; assert set(xuma.domains()) == {'kv', 'http', 'agent'}"
       - uses: actions/upload-artifact@v4
         with:
           name: python-${{ matrix.target }}
-          path: rumi/crusts/python/dist/*.whl
+          path: crates/crusts/python/dist/*.whl
           if-no-files-found: error
 
   sdist:
@@ -171,16 +175,16 @@ jobs:
         with:
           command: sdist
           args: --out dist
-          working-directory: rumi/crusts/python
+          working-directory: crates/crusts/python
       - name: Build from it, as pip does where no wheel fits
-        working-directory: rumi/crusts/python/dist
+        working-directory: crates/crusts/python/dist
         run: |
           pip install ./*.tar.gz
           python -c "import xuma; assert set(xuma.domains()) == {'kv', 'http', 'agent'}"
       - uses: actions/upload-artifact@v4
         with:
           name: python-sdist
-          path: rumi/crusts/python/dist/*.tar.gz
+          path: crates/crusts/python/dist/*.tar.gz
           if-no-files-found: error
 
   npm-package:
@@ -192,17 +196,17 @@ jobs:
         with:
           node-version: "24"
       - run: cargo install wasm-pack --locked --version 0.15.0
-      - working-directory: rumi/crusts/wasm
+      - working-directory: crates/crusts/wasm
         run: wasm-pack build --target web --out-name xuma
       # Names the package, adds the licences, and fails unless the tarball
       # holds exactly the files it should.
       - run: node scripts/pack-wasm-crust.mjs
-      - working-directory: rumi/crusts/wasm/pkg
+      - working-directory: crates/crusts/wasm/pkg
         run: npm pack
       - uses: actions/upload-artifact@v4
         with:
           name: npm
-          path: rumi/crusts/wasm/pkg/*.tgz
+          path: crates/crusts/wasm/pkg/*.tgz
           if-no-files-found: error
 
   # ── Upload ────────────────────────────────────────────────────────
@@ -212,12 +216,28 @@ jobs:
     needs: [version, crates, command, wheel, sdist, npm-package]
     runs-on: ubuntu-latest
     environment: crates-io
+    permissions:
+      contents: read
+      id-token: write # crates.io trusted publisher
     steps:
       - uses: actions/checkout@v4
+      # `xuma` depends on every other crate, so it is the last one uploaded.
+      - name: Look for this version
+        id: there
+        run: |
+          STATUS=$(curl -sS -o "$RUNNER_TEMP/index" -w '%{http_code}' https://index.crates.io/xu/ma/xuma)
+          case "$STATUS" in 200|404) ;; *) echo "::error::crates.io answered $STATUS"; exit 1 ;; esac
+          if [ "$STATUS" = 200 ] && grep -qF '"vers":"${{ needs.version.outputs.version }}"' "$RUNNER_TEMP/index"; then
+            echo "skip=true" | tee -a "$GITHUB_OUTPUT"
+          fi
+      - uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1
+        if: steps.there.outputs.skip != 'true'
+        id: auth
       # Uploads in dependency order and waits for each crate to be available.
-      - run: cargo publish --workspace --manifest-path rumi/Cargo.toml
+      - run: cargo publish --workspace --manifest-path crates/Cargo.toml
+        if: steps.there.outputs.skip != 'true'
         env:
-          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+          CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
 
   publish-pypi:
     name: PyPI
@@ -252,12 +272,17 @@ jobs:
         with:
           name: npm
           path: npm
-      # npm tries the trusted publisher first and the token second. A trusted
-      # publisher is set on an existing package, so the first upload needs the
-      # token.
+      - name: Look for this version
+        id: there
+        run: |
+          STATUS=$(curl -sS -o /dev/null -w '%{http_code}' "https://registry.npmjs.org/xuma/${{ needs.version.outputs.version }}")
+          case "$STATUS" in
+            200) echo "skip=true" | tee -a "$GITHUB_OUTPUT" ;;
+            404) ;;
+            *) echo "::error::npm answered $STATUS"; exit 1 ;;
+          esac
       - run: npm publish ./npm/*.tgz --access public --tag "${{ needs.version.outputs.npm-tag }}"
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        if: steps.there.outputs.skip != 'true'
 
   release:
     name: Tag and GitHub release

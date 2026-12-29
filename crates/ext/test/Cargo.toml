@@ -1,0 +1,38 @@
+[package]
+name = "xuma-test"
+description = "Conformance fixture loading for the x.uma test suite"
+publish = false
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[features]
+default = []
+fixtures = ["serde", "serde_yaml", "serde_json"]
+registry = ["xuma-core/registry", "serde", "dep:xuma-config", "dep:xuma-http"]
+# `05_http` goes through the Gateway API compiler, which is xuma-http's
+# `gateway` feature — a different door from the `registry` config path the
+# protojson fixtures use.
+http = ["dep:xuma-http", "xuma-http/gateway", "serde"]
+
+[dependencies]
+xuma-core.workspace = true
+# The protojson fixtures cover the HTTP domain through the config path; the
+# `05_http` dialect covers it through the compiler.
+xuma-http = { workspace = true, features = ["registry"], optional = true }
+serde = { workspace = true, optional = true }
+serde_json = { workspace = true, optional = true }
+serde_yaml = { workspace = true, optional = true }
+xuma-config = { workspace = true, optional = true }
+
+[dev-dependencies]
+# The client surface fixtures run every domain a host ships.
+xuma-config = { path = "../../config" }
+xuma-http = { path = "../http", features = ["registry"] }
+xuma-agent = { path = "../agent" }
+boon = "0.6"
+serde.workspace = true
+serde_json.workspace = true
+serde_yaml.workspace = true

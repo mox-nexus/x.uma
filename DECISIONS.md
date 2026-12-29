@@ -8,6 +8,35 @@ in `scratch/` and gets summarized here.
 
 ---
 
+## 2026-12-29 · The crate names
+
+### D-084 · Every crate is `xuma-*`; the name rumi is retired
+
+**Decided.** The library crates are `xuma-core`, `xuma-config`, `xuma-http`,
+`xuma-cel` and `xuma-agent`, beside the command `xuma`. The engine has no name
+of its own: it is x.uma's engine, and its crate is `xuma-core`. The Rust
+workspace moves from `rumi/` to `crates/`. The maintainer's ruling of
+2026-12-29. Revises D-073 and D-076, which kept `rumi-*` for the libraries.
+Entries below this one keep the names they were written with.
+
+**Why.** An unrelated project, `ELEOptics/rumi`, published about twenty
+`rumi-*` crates on 2026-12-27, `rumi-core` and `rumi-cli` among them. The core
+crate had to be renamed, and four crates left as `rumi-*` would read as part
+of that project. `xuma` is already the name on every registry (D-077).
+
+The folder is not `xuma/`, because from the repository root Python would
+import it as an empty namespace package wherever the real one is missing.
+
+**What it entails.** Type URLs, the proto packages and the config format do
+not change. The first version of each crates.io and npm package is published
+by hand, since neither registry sets a trusted publisher on a package that
+does not exist. `release.yml` uploads every version after that with no stored
+token, and skips a version that is already up.
+
+**Revisit if.** One of the names is taken before first publish.
+
+---
+
 ## 2026-12-27 · The authoring form
 
 ### D-081 · The authoring form: a header, rules in the domain's words, one compiler

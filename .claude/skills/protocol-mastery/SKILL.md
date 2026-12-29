@@ -5,7 +5,7 @@ description: >
   Matcher API and Envoy's semantics for it, TypedExtensionConfig and google.protobuf.Any, type
   URLs, and canonical protojson. Load it when adding or changing a .proto message or field,
   touching buf.yaml or the buf.gen templates, regenerating code, changing how configs load,
-  resolving an Any, or deciding what an xDS field means for rumi. design-mastery covers whether
+  resolving an Any, or deciding what an xDS field means for x.uma. design-mastery covers whether
   a schema change should happen; rust-mastery covers the Rust around it.
 ---
 
@@ -27,7 +27,7 @@ That ordering is the first principle, and everything else follows from it.
 **Principle.** When the proto and the code disagree, the code is wrong. A field's meaning is
 written in the `.proto` comment above it, and the code implements that comment.
 
-**Why.** Users, control planes and other implementations read the schema, not rumi's source.
+**Why.** Users, control planes and other implementations read the schema, not x.uma's source.
 Behaviour that lives only in code is a second, undocumented contract. And the schema, the type
 URLs and the config format all freeze at first publish.
 
@@ -35,7 +35,7 @@ URLs and the config format all freeze at first publish.
 - A behaviour added in Rust with no comment in the proto.
 - A comment that says one thing while the converter does another.
 - A field that exists in the proto but is silently ignored. That is why the loader refuses
-  `keep_matching: true` rather than accepting it: rumi does not implement it, and accepting it
+  `keep_matching: true` rather than accepting it: x.uma does not implement it, and accepting it
   would let a config read one way and behave another.
 
 **Why it helps.** The maintainer can review a schema change by reading the proto diff alone.
@@ -80,7 +80,7 @@ and once it runs in CI, it holds without anyone remembering.
 
 ### One generated tree, for the one engine
 
-**Principle.** buf generates Rust only, into `rumi/config/src/gen/`, and the generated code is
+**Principle.** buf generates Rust only, into `crates/config/src/gen/`, and the generated code is
 committed. Python and TypeScript have no generated types: the bindings hand protojson text to
 the engine, which reads it through this one tree.
 
@@ -109,7 +109,7 @@ CI fails if the committed tree differs from a fresh generation.
 - **Floating plugin versions** have already broken the build once. A newer prost plugin derived
   `Eq` and `Hash` on messages that hold an `Any`, which does not implement them, so xDS's
   `TypedExtensionConfig` stopped compiling.
-- **The pinned plugin** matches the `prost` runtime version in `rumi/config`.
+- **The pinned plugin** matches the `prost` runtime version in `crates/config`.
 
 **What it helps you catch.**
 - Adding `clean` to the second template.
@@ -140,14 +140,14 @@ which they emit. Comparing raw strings makes two correct configs disagree.
 
 **Why it helps.** "Works from a file, fails from a control plane" never becomes a bug report.
 
-### Canonical protojson writes `Any` expanded; rumi reads it through binary
+### Canonical protojson writes `Any` expanded; x.uma reads it through binary
 
 **Principle.**
 - **Canonical protojson writes an `Any` expanded:** the payload's own fields inline, beside an
   `@type` key.
 - **The serde code generated for x.uma's protos writes it packed:** a `typeUrl` beside base64
   of the binary encoding.
-- **rumi converts expanded documents to packed form** through the same registry that decodes
+- **x.uma converts expanded documents to packed form** through the same registry that decodes
   `Any` payloads. Every config, from a file or from a control plane, then meets at one proto
   `Matcher` value and goes through one conversion walk.
 
@@ -188,21 +188,21 @@ type, an ignore-unknown-fields option, a hand-written reader.
 `name` is a label for humans and traces, and nothing resolves by it.
 
 **Why.** That is the xDS contract. Envoy resolves extensions by type URL, so resolving by name
-would make a config mean different things in Envoy and in rumi.
+would make a config mean different things in Envoy and in x.uma.
 
 **What it helps you catch.** Code that dispatches on `name`, or a docs example implying it
 matters.
 
-**Why it helps.** Configs stay portable between rumi and Envoy.
+**Why it helps.** Configs stay portable between x.uma and Envoy.
 
 ---
 
-## 4. Envoy's matcher semantics, as rumi implements them
+## 4. Envoy's matcher semantics, as x.uma implements them
 
 The reference is Envoy: the protos under `~/oss/reference/cncf-xds/xds/type/matcher/v3/`, and
 the implementation under `~/oss/reference/envoy/source/common/matcher/` and
 `~/oss/reference/envoy/envoy/matcher/`. When a behaviour is unclear, read Envoy's code before
-deciding. When rumi departs from it, the departure is a decision with a D-entry.
+deciding. When x.uma departs from it, the departure is a decision with a D-entry.
 
 **Read the spec before designing on it.** The Unified Matcher API is defined by the xDS protos,
 not by Envoy's C++ and not by this repo's notes about either. Before proposing an input, an
@@ -215,12 +215,12 @@ borrowed Envoy's `InsufficientData` for a case Envoy calls no match. The maintai
 three by asking whether the spec had been read.
 
 The spec says matching ends in one of two ways: a final `OnMatch`, or no match. Anything else a
-result carries (which rule, whether the fallback fired, a third state) is rumi's, and is named
-as rumi's.
+result carries (which rule, whether the fallback fired, a third state) is x.uma's, and is named
+as x.uma's.
 
-What rumi implements of the spec, so a gap is a known gap:
+What x.uma implements of the spec, so a gap is a known gap:
 
-| Spec piece | rumi |
+| Spec piece | x.uma |
 |---|---|
 | `Matcher`, `MatcherList`, `FieldMatcher`, `OnMatch`, `on_no_match` | implemented |
 | `Predicate`: single, `and_matcher`, `or_matcher`, `not_matcher` | implemented |
@@ -232,12 +232,12 @@ What rumi implements of the spec, so a gap is a known gap:
 | `ListStringMatcher` | loads as an `or` of its patterns |
 | `StringMatcher.custom` | refused at load |
 | `Int64Range` on one predicate | implemented through `xuma.core.v1.Int64Matcher` (D-078) |
-| `CelMatcher` | implemented in `rumi-cel`, from `cel_expr_string` only; read through `xuma.agent.v1.CelInput` (D-080) |
+| `CelMatcher` | implemented in `xuma-cel`, from `cel_expr_string` only; read through `xuma.agent.v1.CelInput` (D-080) |
 | `IPMatcher`, `ServerNameMatcher`, the `int32` and `double` range matchers | not implemented |
 
 Update this table in the change that moves a row.
 
-| Concept | xDS / Envoy | rumi |
+| Concept | xDS / Envoy | x.uma |
 |---|---|---|
 | `OnMatch` | `oneof { matcher; action }`, never both | `enum OnMatch { Action(A), Matcher(Box<…>) }` |
 | Nested matcher misses | the parent's `OnMatch` fails, and evaluation continues with the next field matcher | same |
@@ -245,13 +245,13 @@ Update this table in the change that moves a row.
 | List vs tree | `oneof matcher_type` | `MatcherKind::List` or `MatcherKind::Tree`, exclusive |
 | First match wins | yes; `keep_matching` records an action and continues | first match wins; `keep_matching: true` is refused at load because it is not implemented |
 | Prefix tree | on a nested miss under the longest prefix, retry the next shorter (Envoy 1.35) | every matching prefix is tried, longest first, and the trace records each attempt |
-| Missing data | three states: not available, more might arrive, all available | an absent value makes a predicate false, as in Envoy when all data is available. For a `required` input it leaves the match undecided: that is rumi's addition (D-069, as corrected by D-072), not Envoy's. Envoy's single-field matcher returns `InsufficientData` only when the data is not yet available, or when it did not match and more might arrive, and its and, or and not matchers pass that result up; rumi does not implement that streaming case |
+| Missing data | three states: not available, more might arrive, all available | an absent value makes a predicate false, as in Envoy when all data is available. For a `required` input it leaves the match undecided: that is x.uma's addition (D-069, as corrected by D-072), not Envoy's. Envoy's single-field matcher returns `InsufficientData` only when the data is not yet available, or when it did not match and more might arrive, and its and, or and not matchers pass that result up; x.uma does not implement that streaming case |
 | Regex | RE2 | Rust's `regex` crate: linear time, close to RE2 but not identical |
 
-**What the table helps you catch.** A "fix" that makes rumi friendlier but different from
+**What the table helps you catch.** A "fix" that makes x.uma friendlier but different from
 Envoy, such as a fallback per `OnMatch`, or continuing after a match.
 
-**Why it helps.** Users who know Envoy can trust rumi to mean the same thing, and the
+**Why it helps.** Users who know Envoy can trust x.uma to mean the same thing, and the
 maintainer can settle a semantic question by pointing at Envoy's code.
 
 ---
@@ -263,8 +263,8 @@ maintainer can settle a semantic question by pointing at Envoy's code.
   (`google.protobuf`), xDS (`xds.type.matcher.v3`) and Envoy (`envoy.config.core.v3`).
 - **Schemas:** `proto/xuma/<area>/v1/*.proto`. Upstream xDS and protoc-gen-validate arrive as
   buf dependencies (`buf.yaml`); never vendor them.
-- **Generated code:** `rumi/config/src/gen/`, machine-written. Hand-written code beside it
-  converts the proto `Matcher` to rumi's internal form (`convert.rs`), resolves `Any`
+- **Generated code:** `crates/config/src/gen/`, machine-written. Hand-written code beside it
+  converts the proto `Matcher` to x.uma's internal form (`convert.rs`), resolves `Any`
   (`any_resolver.rs`) and handles protojson (`protojson.rs`).
 - **A domain's context:** JSON, described in the comments of the inputs that read it, as
   `xuma.agent.v1.FieldInput` does.

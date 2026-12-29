@@ -6,7 +6,7 @@
  * exist, or pins a claim to a file:line anchor misleads the next reader. Prose cannot fail
  * a build, so this does, on four things:
  *
- *   1. a retired name (puma, bumi, r-umi) in a skill, agent, command or script;
+ *   1. a retired name (puma, bumi, rumi) in a skill, agent, command or script;
  *   2. a file:line anchor in a skill, which goes stale with the next edit to that file;
  *   3. a `just <recipe>` that the justfile does not define;
  *   4. a repository path in backticks that does not exist.
@@ -21,10 +21,10 @@ import { spawnSync } from "node:child_process";
 
 const ROOT = new URL("..", import.meta.url).pathname.replace(/\/$/, "");
 
-const RETIRED = /\b(puma|bumi|r-umi)\b/i;
+const RETIRED = /\b(puma|bumi|r-?umi)\b/i;
 const ANCHOR = /\b[\w./-]+\.(rs|toml|py|ts|mjs|js|ya?ml|proto|json|sh):\d+/;
 const JUST = /`(?:set -o pipefail; )?just ([a-z][a-z0-9-]*)/g;
-const PATH = /`((?:rumi|proto|spec|docs|scripts|bench|reference|\.claude)\/[^`\s<>*{}]*)`/g;
+const PATH = /`((?:crates|proto|spec|docs|scripts|bench|reference|\.claude)\/[^`\s<>*{}]*)`/g;
 
 function files(dir) {
   if (!existsSync(dir)) return [];
@@ -75,12 +75,12 @@ function check(name, text, { isSkill, retiredApplies }, known, pathExists) {
 
 function selfTest() {
   const known = new Set(["ci", "gen"]);
-  const exists = (p) => p === "rumi/core/";
+  const exists = (p) => p === "crates/core/";
   const cases = [
     ["a retired name", "use the puma engine", { isSkill: true, retiredApplies: true }],
     ["an anchor", "see `matcher.rs:64`", { isSkill: true, retiredApplies: true }],
     ["a missing recipe", "run `just check-no-std`", { isSkill: false, retiredApplies: false }],
-    ["a missing path", "lives in `rumi/src/adapters/`", { isSkill: false, retiredApplies: false }],
+    ["a missing path", "lives in `crates/src/adapters/`", { isSkill: false, retiredApplies: false }],
   ];
   let failed = false;
   for (const [what, text, opts] of cases) {
@@ -89,7 +89,7 @@ function selfTest() {
       failed = true;
     }
   }
-  const clean = "run `just ci`, then `just gen`; code is in `rumi/core/`";
+  const clean = "run `just ci`, then `just gen`; code is in `crates/core/`";
   if (check("t", clean, { isSkill: true, retiredApplies: true }, known, exists).length !== 0) {
     console.error("self-test: clean text was flagged");
     failed = true;

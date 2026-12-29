@@ -23,7 +23,7 @@ env:
 
 jobs:
   rust:
-    name: rust (rumi)
+    name: rust
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -34,41 +34,41 @@ jobs:
 
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: rumi
+          workspaces: crates
 
       - name: Format
-        run: cargo fmt --manifest-path rumi/Cargo.toml --all -- --check
+        run: cargo fmt --manifest-path crates/Cargo.toml --all -- --check
 
       # --all-targets covers test and bench code, where dead scaffolding hides.
       - name: Clippy
-        run: cargo clippy --manifest-path rumi/Cargo.toml --all-targets -- -D warnings
+        run: cargo clippy --manifest-path crates/Cargo.toml --all-targets -- -D warnings
 
       - name: Build
-        run: cargo build --manifest-path rumi/Cargo.toml
+        run: cargo build --manifest-path crates/Cargo.toml
 
       - name: Test
-        run: cargo test --manifest-path rumi/Cargo.toml
+        run: cargo test --manifest-path crates/Cargo.toml
 
-      # rumi-config is outside default-members, so the step above never sees it.
-      - name: Test rumi-config
-        run: cargo test --manifest-path rumi/Cargo.toml -p rumi-config
+      # xuma-config is outside default-members, so the step above never sees it.
+      - name: Test xuma-config
+        run: cargo test --manifest-path crates/Cargo.toml -p xuma-config
 
       - name: Test (all features)
-        run: cargo test --manifest-path rumi/Cargo.toml --all-features
+        run: cargo test --manifest-path crates/Cargo.toml --all-features
 
       # The crusts build for real in their own jobs. `cargo check` neither links
       # nor builds a cdylib, so this needs none of their toolchain and fails
       # within seconds when a core change stops them compiling.
       - name: Crusts still compile
         run: |
-          cargo check --manifest-path rumi/crusts/python/Cargo.toml --features bench
-          cargo check --manifest-path rumi/crusts/wasm/Cargo.toml --features bench
+          cargo check --manifest-path crates/crusts/python/Cargo.toml --features bench
+          cargo check --manifest-path crates/crusts/wasm/Cargo.toml --features bench
 
       # Not regression detection: there is no baseline, so a slower benchmark
       # passes. It catches one that panics, calls a vanished API or carries a
       # config that no longer parses. The crust jobs do the same for theirs.
       - name: Benchmarks still run
-        run: cargo bench --manifest-path rumi/Cargo.toml --all-features -- --test
+        run: cargo bench --manifest-path crates/Cargo.toml --all-features -- --test
 
       - name: Feature combinations
         run: ./scripts/check-features.sh
@@ -76,7 +76,7 @@ jobs:
       # Each crate is built from the packaged copies of the others, which finds
       # a missing file, version or dependency before a release does.
       - name: Crates can be published
-        run: cargo publish --workspace --dry-run --manifest-path rumi/Cargo.toml
+        run: cargo publish --workspace --dry-run --manifest-path crates/Cargo.toml
 
       - name: Publishable
         run: node scripts/check-publishable.mjs
@@ -87,21 +87,21 @@ jobs:
       # The protojson fixtures, and the ledger of which implementations are
       # expected to run them. Strict in both directions — see proto_fixture.rs.
       - name: Conformance fixtures (protojson)
-        run: cargo test --manifest-path rumi/Cargo.toml -p rumi-test --test proto_conformance --features rumi-test/registry,rumi-test/fixtures
+        run: cargo test --manifest-path crates/Cargo.toml -p xuma-test --test proto_conformance --features xuma-test/registry,xuma-test/fixtures
 
       # spec/tests/05_http through the Gateway API compiler.
       - name: Conformance fixtures (Gateway API compiler)
-        run: cargo test --manifest-path rumi/Cargo.toml -p rumi-test --test http_conformance --features rumi-test/http,rumi-test/fixtures
+        run: cargo test --manifest-path crates/Cargo.toml -p xuma-test --test http_conformance --features xuma-test/http,xuma-test/fixtures
 
       # Every config message is fixtured, or listed as a gap with a reason.
       # See DECISIONS.md D-038 for why this check is not optional.
       - name: Fixture coverage spans the schema
-        run: cargo test --manifest-path rumi/Cargo.toml -p rumi-test --test fixture_coverage --features rumi-test/registry,rumi-test/fixtures
+        run: cargo test --manifest-path crates/Cargo.toml -p xuma-test --test fixture_coverage --features xuma-test/registry,xuma-test/fixtures
 
-      # The Rust snippets in docs/content are compiled by rumi-docs-tests, which
+      # The Rust snippets in docs/content are compiled by xuma-docs-tests, which
       # include!s the Markdown so rustdoc sees them.
       - name: Doc snippets compile
-        run: cargo test --doc --manifest-path rumi/Cargo.toml -p rumi-docs-tests
+        run: cargo test --doc --manifest-path crates/Cargo.toml -p xuma-docs-tests
 
       - name: Doc commands match --help
         run: node scripts/check-doc-commands.mjs
@@ -126,7 +126,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: rumi
+          workspaces: crates
 
       - name: Install wasm-pack
         run: cargo install wasm-pack --locked --version 0.15.0
@@ -135,7 +135,7 @@ jobs:
       # evaluate through the wasm crust, a `file:` dependency that has to exist
       # before the app installs.
       - name: Build the wasm crust
-        working-directory: rumi/crusts/wasm
+        working-directory: crates/crusts/wasm
         run: wasm-pack build --target web --out-name xuma
 
       - name: Install
@@ -177,9 +177,9 @@ jobs:
         uses: EmbarkStudios/cargo-deny-action@v2
         with:
           command: check bans
-          manifest-path: rumi/Cargo.toml
+          manifest-path: crates/Cargo.toml
           # The action defaults to --all-features, which would pull tokio in
-          # through rumi-http's opt-in ext-proc feature. deny.toml sets the graph.
+          # through xuma-http's opt-in ext-proc feature. deny.toml sets the graph.
           arguments: ""
 
       # The rule tests run first: a rule that stopped matching its own bad
@@ -210,7 +210,7 @@ jobs:
           RUSTUP_TOOLCHAIN: stable
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
-          working-directory: rumi
+          working-directory: crates
 
   codegen:
     name: codegen is current
@@ -258,7 +258,7 @@ jobs:
       # benchmark once as a test, and stubtest holds the stubs to the module.
       # --no-sync, or uv first reinstalls the package without the feature.
       - name: Build and test
-        working-directory: rumi/crusts/python
+        working-directory: crates/crusts/python
         run: |
           uv sync --all-groups
           uv pip install maturin
@@ -279,14 +279,14 @@ jobs:
 
       # `bench` is for this test build only.
       - name: Build and test
-        working-directory: rumi/crusts/wasm
+        working-directory: crates/crusts/wasm
         run: |
           wasm-pack build --target web --out-name xuma -- --features bench
           bun install --frozen-lockfile
           bun test
 
       - name: Benchmarks still run
-        working-directory: rumi/crusts/wasm
+        working-directory: crates/crusts/wasm
         run: |
           bun run bench/floor.bench.ts
           bun run bench/match.bench.ts
@@ -313,13 +313,13 @@ jobs:
         run: cargo install wasm-pack --locked --version 0.15.0
 
       - name: Build the wasm crust
-        working-directory: rumi/crusts/wasm
+        working-directory: crates/crusts/wasm
         run: |
           wasm-pack build --target web --out-name xuma
           bun install --frozen-lockfile
 
       - name: Build the python crust
-        working-directory: rumi/crusts/python
+        working-directory: crates/crusts/python
         run: |
           uv sync --all-groups
           uv run maturin develop --uv

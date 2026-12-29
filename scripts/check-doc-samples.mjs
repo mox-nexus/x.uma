@@ -5,7 +5,7 @@
  *
  * # Why this exists
  *
- * `rumi-docs-tests` compiles the *Rust* blocks in `docs/content` via
+ * `xuma-docs-tests` compiles the *Rust* blocks in `docs/content` via
  * `include_str!` + doctest. Nothing else does the same for Python or
  * TypeScript, and an ungated language drifts: a document can name a function
  * that exists in neither crust, or two documents can disagree about whether it
@@ -52,7 +52,7 @@ const TIMEOUT_MS = 30_000;
 function ownerOf(lang) {
 	if (lang === "python") return "crust-py";
 	if (lang === "typescript") return "crust-wasm";
-	return null; // rust is covered by rumi-docs-tests; bash/yaml/toml are not code
+	return null; // rust is covered by xuma-docs-tests; bash/yaml/toml are not code
 }
 
 /** Extract fenced blocks, carrying the opt-out marker that precedes them. */
@@ -77,8 +77,8 @@ function blocks(md) {
  * reader's own file would be.
  */
 const SANDBOX = {
-	"crust-py": "rumi/crusts/python/.doc-samples",
-	"crust-wasm": "rumi/crusts/wasm/.doc-samples",
+	"crust-py": "crates/crusts/python/.doc-samples",
+	"crust-wasm": "crates/crusts/wasm/.doc-samples",
 };
 
 const PAGES = [
@@ -89,8 +89,8 @@ const PAGES = [
 	// The package READMEs are the *first* page a reader sees — npm and PyPI
 	// render them on the landing page, before any doc site is reached, and an
 	// example that is read but not run can carry defects that only running finds.
-	"rumi/crusts/python/README.md",
-	"rumi/crusts/wasm/README.md",
+	"crates/crusts/python/README.md",
+	"crates/crusts/wasm/README.md",
 	// Gating only the getting-started pages would let a repair like a
 	// `console.assert` edit drop its `assert` import unnoticed. The fragment
 	// noise on these four pages is small and nameable: the genuinely
@@ -133,7 +133,7 @@ for (const page of PAGES) {
 		// present until it is built. Skipping is honest locally; in CI the
 		// --require-all flag turns it into a failure, because "checked
 		// somewhere else" is how the crusts broke three times in one day.
-		if (owner === "crust-wasm" && !existsSync(join(ROOT, "rumi/crusts/wasm/pkg"))) {
+		if (owner === "crust-wasm" && !existsSync(join(ROOT, "crates/crusts/wasm/pkg"))) {
 			const why = `${page} block ${b.index} (crust-wasm) — pkg/ not built, run \`just crust-wasm-check\``;
 			if (requireAll) failures.push(why);
 			else skipped.push(why);

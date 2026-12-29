@@ -57,8 +57,8 @@ Run these **in this order** before committing. `clippy --fix` rewrites code, so
 formatting must come after it:
 
 ```bash
-cargo clippy --fix --allow-dirty --manifest-path rumi/Cargo.toml -- -W clippy::pedantic
-cargo fmt --manifest-path rumi/Cargo.toml --all
+cargo clippy --fix --allow-dirty --manifest-path crates/Cargo.toml -- -W clippy::pedantic
+cargo fmt --manifest-path crates/Cargo.toml --all
 ```
 
 Other conventions, and the reasoning behind them, are in `CLAUDE.md`:
@@ -70,7 +70,7 @@ Other conventions, and the reasoning behind them, are in `CLAUDE.md`:
 - **Core traits take `&self`.** `&mut self` breaks the `Arc<T>` wrapper algebra
   and the FFI bindings.
 - **Features are strictly additive.** A feature never changes behaviour. One
-  that did — `rumi-http` deleting trait impls when `proto` was enabled — was a
+  that did — `xuma-http` deleting trait impls when `proto` was enabled — was a
   bug, not a design.
 - **Limits live in the constructor** of the type that holds the resource, never
   in a loader. A limit enforced in a loader is advisory to every other caller.

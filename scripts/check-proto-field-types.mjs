@@ -22,7 +22,7 @@
  *
  * An enum declared in the same file is allowed (D-033, as revised): a name
  * round-trips as itself and a number comes back as its name, which is the one
- * value both spell. `rumi-agent`'s `a_verdict_survives_the_config_path` is the
+ * value both spell. `xuma-agent`'s `a_verdict_survives_the_config_path` is the
  * round-trip fixture that replaced the ban.
  *
  * int64 is a string too, and is allowed along with xDS's Int64Range (D-078):
