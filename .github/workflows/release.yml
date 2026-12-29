@@ -4,6 +4,9 @@ name: Release
 # uploaded, because no registry lets a version be uploaded twice. The tag and
 # the GitHub release come last, so a tag means the version is out.
 #
+# Each upload runs in its own environment (crates-io, pypi, npm), which accepts
+# only main and waits for a maintainer to approve.
+#
 # If an upload fails, use "Re-run failed jobs": the jobs that uploaded are not
 # run again.
 
@@ -208,6 +211,7 @@ jobs:
     if: inputs.publish
     needs: [version, crates, command, wheel, sdist, npm-package]
     runs-on: ubuntu-latest
+    environment: crates-io
     steps:
       - uses: actions/checkout@v4
       # Uploads in dependency order and waits for each crate to be available.
@@ -220,6 +224,7 @@ jobs:
     if: inputs.publish
     needs: [version, crates, command, wheel, sdist, npm-package]
     runs-on: ubuntu-latest
+    environment: pypi # named in the PyPI trusted publisher
     permissions:
       id-token: write # PyPI trusted publisher
     steps:
@@ -235,6 +240,7 @@ jobs:
     if: inputs.publish
     needs: [version, crates, command, wheel, sdist, npm-package]
     runs-on: ubuntu-latest
+    environment: npm
     permissions:
       id-token: write # npm trusted publisher
     steps:
