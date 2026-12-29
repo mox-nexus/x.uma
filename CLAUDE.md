@@ -12,7 +12,7 @@ with bindings for Python and TypeScript, and domains that plug in at
 |---------|----------|------------|
 | **xuma-core** and its domains | Rust | The engine. Reference implementation. |
 | **xuma** | Python | The engine, bound through PyO3 (`crates/crusts/python/`) |
-| **xuma** | TypeScript | The engine, compiled to WebAssembly (`crates/crusts/wasm/`) |
+| **@mox-labs/xuma** | TypeScript | The engine, compiled to WebAssembly (`crates/crusts/wasm/`) |
 
 Until 2026-09-08 the tree also held a pure-Python and a pure-TypeScript
 engine, each a complete reimplementation. They were retired under D-051: never decided into existence, they triplicated every spec
@@ -109,7 +109,7 @@ x.uma/
 │   └── tests/                  # conformance test fixtures (YAML)
 ├── crates/                     # Rust workspace (core + extensions + crusts + proto)
 │   ├── crusts/python/          # xuma for PyPI (PyO3)
-│   ├── crusts/wasm/            # xuma for npm (wasm-bindgen)
+│   ├── crusts/wasm/            # @mox-labs/xuma for npm (wasm-bindgen)
 │   └── config/src/gen/         # buf-generated Rust types (prost + prost-serde)
 ├── buf.gen.yaml                # codegen config (Rust only)
 ├── docs/
@@ -174,16 +174,16 @@ config).match(context)` in Python and TypeScript, the `xuma` command, and the
 domains `kv`, `http` and `agent`. A config is an xDS `Matcher` or the authoring
 form (D-081), which compiles to one.
 
-**Publish status — nothing is published yet.** Names are *chosen, not reserved*.
-There are **six** crates: `xuma-core` (library `xuma_core`), `xuma-config`,
+**Publish status — 0.1.0-alpha.1 is going out, started 2026-12-29.** Check the
+registries for what has landed. There are **six** crates: `xuma-core` (library `xuma_core`), `xuma-config`,
 `xuma-http`, `xuma-cel` (D-080), `xuma-agent`, `xuma` (the command, D-076).
 `xuma-agent` (D-075) holds the `agent` domain and its two host adapters. Older
 decisions and history call the engine and its crates `rumi` (D-084).
 `scripts/check-publishable.mjs` derives the list from
 `cargo metadata` and fails if the workflow disagrees.
 
-Outside Cargo: `xuma` on PyPI and npm, one package each (D-077). All eight
-names were **unclaimed (404)** when checked on 2026-12-29.
+Outside Cargo: `xuma` on PyPI and `@mox-labs/xuma` on npm, one package each
+(D-077, D-085).
 
 `release.yml` publishes everything: six crates, the Python and npm packages, and
 prebuilt `xuma` binaries, at one version. It is dispatched by hand, and uploads
@@ -335,7 +335,7 @@ crates/
 ├── docs-tests/         # compiles the Rust blocks in docs/content
 └── crusts/             # Language bindings (🦀 crustacean → crusty)
     ├── python/         # PyO3 → xuma wheel on PyPI (maturin)
-    └── wasm/           # wasm-bindgen → xuma on npm (wasm-pack)
+    └── wasm/           # wasm-bindgen → @mox-labs/xuma on npm (wasm-pack)
 ```
 
 **▲ marks the six crates published to crates.io**, in dependency order:

@@ -1,4 +1,4 @@
-import type { ActionMatchResult } from "xuma";
+import type { ActionMatchResult } from "@mox-labs/xuma";
 
 /** Which context a config is evaluated against: a string map, or an HTTP request. */
 export type ModeKind = "kv" | "http";

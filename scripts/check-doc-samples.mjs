@@ -71,7 +71,7 @@ function blocks(md) {
  * Where a runtime's samples are written.
  *
  * Inside the owning package, not a temp dir: `bun run /tmp/x.ts` cannot resolve
- * `xuma`, because resolution walks up from the file and finds no node_modules.
+ * `@mox-labs/xuma`, because resolution walks up from the file and finds no node_modules.
  * A sample that fails on module resolution rather than on its own content is
  * exactly the noise that gets a gate disabled, so the sample is placed where a
  * reader's own file would be.
@@ -161,11 +161,11 @@ for (const page of PAGES) {
 		const name = b.lang === "python" ? `b${b.index}.py` : `b${b.index}.ts`;
 		let code = b.code;
 		if (owner === "crust-wasm") {
-			// Published as `xuma`; built locally to `pkg/`. Rewriting the
+			// Published as `@mox-labs/xuma`; built locally to `pkg/`. Rewriting the
 			// specifier is the one liberty this gate takes, and it is recorded
 			// here rather than hidden: everything else about the sample —
 			// including whether it initialises the module — is checked as written.
-			code = code.replace(/["']xuma["']/g, '"../pkg/xuma.js"');
+			code = code.replace(/["']@mox-labs\/xuma["']/g, '"../pkg/xuma.js"');
 		}
 		writeFileSync(join(dir, name), code);
 

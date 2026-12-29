@@ -12,8 +12,8 @@ Match structured data against rule trees. Write the rules once; evaluate them in
 ## Install
 
 > **Not yet on registries.** No release has been cut, so `xuma-core` and
-> `xuma` do not resolve on crates.io, PyPI, or npm yet. Build from source
-> until the first release lands.
+> `xuma` do not resolve on crates.io or PyPI yet, nor `@mox-labs/xuma` on npm.
+> Build from source until the first release lands.
 
 ```bash
 git clone https://github.com/mox-nexus/x.uma
@@ -39,7 +39,7 @@ uv add xuma==0.1.0a1
 
 **TypeScript** — the engine, compiled to WebAssembly:
 ```bash
-bun add xuma@0.1.0-alpha.1
+bun add @mox-labs/xuma@0.1.0-alpha.1
 ```
 
 ## HTTP route matching — same rules, three languages
@@ -123,7 +123,7 @@ assert found.fallback
 **TypeScript:**
 ```typescript
 import { strict as assert } from "node:assert";
-import init, { Matcher } from "xuma";
+import init, { Matcher } from "@mox-labs/xuma";
 import yaml from "js-yaml";
 
 await init();

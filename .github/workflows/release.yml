@@ -275,7 +275,7 @@ jobs:
       - name: Look for this version
         id: there
         run: |
-          STATUS=$(curl -sS -o /dev/null -w '%{http_code}' "https://registry.npmjs.org/xuma/${{ needs.version.outputs.version }}")
+          STATUS=$(curl -sS -o /dev/null -w '%{http_code}' "https://registry.npmjs.org/@mox-labs/xuma/${{ needs.version.outputs.version }}")
           case "$STATUS" in
             200) echo "skip=true" | tee -a "$GITHUB_OUTPUT" ;;
             404) ;;
