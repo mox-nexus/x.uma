@@ -20,7 +20,7 @@ bench = []
 
 [dependencies]
 # abi3: one wheel per platform serves Python 3.12 and every later version.
-pyo3 = { version = "0.29", features = ["extension-module", "abi3-py312"] }
+pyo3 = { version = "0.30", features = ["extension-module", "abi3-py312"] }
 xuma-config.workspace = true
 xuma-http = { workspace = true, features = ["registry"] }
 xuma-agent.workspace = true
