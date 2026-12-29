@@ -4,10 +4,6 @@ Build an HTTP route matcher with `xuma`: the Rust engine, bound through PyO3.
 
 ## Install
 
-> **Not yet on registries.** No release has been cut, so these packages do not
-> resolve yet. Until the first release, clone the repo and run `just build`.
-> See the [README](https://github.com/mox-nexus/x.uma#install).
-
 ```bash
 uv add xuma==0.1.0a1
 ```

@@ -52,7 +52,7 @@ including this one:
 | `reference/` | Evidence that `PLAN.md` and `DECISIONS.md` cite, such as the security review. Tracked. |
 | `scratch/` | Session notes and working documents. Not tracked. |
 
-**What will be published** (nothing is yet):
+**What is published:**
 - **Six crates on crates.io,** in dependency order: `xuma-core`, `xuma-config`, `xuma-http`,
   `xuma-cel`, `xuma-agent`, `xuma`. `scripts/check-publishable.mjs` derives the list from `cargo
   metadata` and fails if the release workflow disagrees.
@@ -181,8 +181,9 @@ use.
   - "runs, not guarded" means CI executes it but cannot see it get worse.
 - **Performance claims:** never write a number from memory. Cite a committed benchmark
   artifact, or say nothing.
-- **The pre-release state:** nothing is published yet, and package names are chosen, not
-  reserved. README and getting-started pages say so until a release lands.
+- **Releases:** merging a new version to `main` publishes it, and a published version is
+  permanent. Raise the version and add its `CHANGELOG.md` section only when the maintainer has
+  directed that release, in a pull request that does nothing else.
 
 ---
 

@@ -4,10 +4,6 @@ Build an HTTP route matcher with `xuma-core` and `xuma-http`.
 
 ## Install
 
-> **Not yet on registries.** No release has been cut, so these packages do not
-> resolve yet. Until the first release, clone the repo and run `just build`.
-> See the [README](https://github.com/mox-nexus/x.uma#install).
-
 ```toml
 [dependencies]
 xuma-core = "0.1.0-alpha.1"
@@ -19,7 +15,7 @@ xuma-http = { version = "0.1.0-alpha.1", features = ["registry"] }   # add "gate
 The CLI is a separate binary:
 
 ```bash
-cargo install --path crates/cli
+cargo install xuma --version 0.1.0-alpha.1
 ```
 
 ## Write a Config

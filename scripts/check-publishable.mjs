@@ -3,7 +3,8 @@
  * Check what `just publish-dry` cannot: that each published crate has the
  * metadata crates.io shows, that the API docs cover exactly the published
  * crates, and that every install line in the docs names a package the release
- * workflow publishes, at the version it would publish.
+ * workflow publishes, at the version it would publish. Also that CHANGELOG.md
+ * opens with this version and the directive to release it (D-087).
  */
 
 import { execFileSync } from "node:child_process";
@@ -149,6 +150,11 @@ const NOT_A_PACKAGE = new Set([".", "--path"]);
 const VERSION = publishable[0].version;
 /** PEP 440 spells `0.1.0-alpha.1` as `0.1.0a1`. */
 const PYTHON_VERSION = VERSION.replace(/-(alpha|beta|rc)\.(\d+)$/, (_, kind, n) => `${{ alpha: "a", beta: "b", rc: "rc" }[kind]}${n}`);
+
+const [heading, , directive] = readFileSync(join(ROOT, "CHANGELOG.md"), "utf8").split(/^## /m)[1]?.split("\n") ?? [];
+if (heading !== VERSION || !/^Directed by the maintainer on \d{4}-\d{2}-\d{2}\.$/.test(directive)) {
+	problems.push(`CHANGELOG.md must open with "## ${VERSION}", a blank line, and "Directed by the maintainer on <date>."`);
+}
 
 const promises = new Map();
 for (const file of DOC_ROOTS) {
