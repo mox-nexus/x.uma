@@ -12,7 +12,7 @@ authors.workspace = true
 
 [dependencies]
 prost = "0.13"
-pbjson = "0.7"
+pbjson = "0.9"
 serde = { workspace = true }
 serde_json = { workspace = true }
 xuma-core = { workspace = true, features = ["registry"] }
